@@ -24,9 +24,10 @@ def test_closed_loop_hierarchical_rollout():
     env = UAVTrajectoryEnv(air_cfg=air_cfg)
     nmpc_params = NMPCParams(N_mpc=5, dt=0.5, V_max=20.0, A_max=5.0)
     tracker = NMPCTracker(params=nmpc_params)
-    agent = ActorCritic(state_dim=12, action_dim=3)
+    agent = ActorCritic(state_dim=13, action_dim=3)
     
     obs, _ = env.reset()
+    assert obs.shape == (13,), f"Expected 13-dim observation, got {obs.shape}"
     L_step = 5.0  # Tactical waypoint step size (m)
     N_horizon = nmpc_params.N_mpc
     
@@ -66,6 +67,12 @@ def test_closed_loop_hierarchical_rollout():
         
         # 4. Low-level physical step in environment using optimal acceleration
         obs, reward, terminated, truncated, info = env.step_with_acc(a_opt_0)
+        assert obs.shape == (13,), f"Expected 13-dim obs, got {obs.shape}"
+        assert env.current_step == step_count, f"step_with_acc failed to increment current_step ({env.current_step} != {step_count})"
+        assert 0.0 <= info['remaining_battery'] <= 1.0, f"Invalid remaining_battery: {info['remaining_battery']}"
+        assert not info['kinematic_violation'], f"NMPC caused a raw kinematic violation at step {step_count}!"
+        if step_count >= air_cfg.max_steps:
+            assert truncated, "Environment did not truncate at max_steps!"
         rewards.append(reward)
         velocities.append(np.linalg.norm(env.uav.vel))
         

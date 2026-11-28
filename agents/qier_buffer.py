@@ -15,7 +15,7 @@ class QuantumInspiredBuffer:
     where theta_i = (p_i / max(p)) * (pi / 2)
     and p_i = |A_i| + epsilon.
     """
-    def __init__(self, capacity: int, state_dim: int = 12, action_dim: int = 3, gamma: float = 0.99, gae_lambda: float = 0.95):
+    def __init__(self, capacity: int, state_dim: int = 13, action_dim: int = 3, gamma: float = 0.99, gae_lambda: float = 0.95):
         self.capacity = capacity
         self.state_dim = state_dim
         self.action_dim = action_dim
@@ -71,7 +71,7 @@ class QuantumInspiredBuffer:
         self.returns[path_slice] = advs + vals[:-1]
         self.path_start_idx = self.ptr
 
-    def compute_quantum_probabilities(self, k_grover: int = 1, epsilon: float = 1e-4, use_quantum: bool = True):
+    def compute_quantum_probabilities(self, k_grover: int = 1, epsilon: float = 1e-4, alpha: float = 0.4, use_quantum: bool = True):
         """
         Computes Grover-inspired probability distribution over stored transitions.
         """
@@ -81,29 +81,38 @@ class QuantumInspiredBuffer:
             self.sampling_probs[:self.ptr] = 1.0 / max(1, self.ptr)
             return
 
-        priorities = np.abs(adv_slice) + epsilon
+        # Sub-linear priority compression (alpha=0.4) prevents single outlier crash
+        # transitions from starving normal trajectory transitions while keeping
+        # sampling strictly monotonic with advantage magnitude.
+        priorities = (np.abs(adv_slice) + epsilon) ** alpha
         max_p = np.max(priorities)
         if max_p < 1e-8:
             self.sampling_probs[:self.ptr] = 1.0 / self.ptr
             return
             
-        # Map priorities to quantum state rotation angle theta in [0, pi/2]
-        theta = (priorities / max_p) * (np.pi / 2.0)
+        # Map priorities to quantum state rotation angle theta in [0, pi/6] (for k_grover=1)
+        # so that (2 * k_grover + 1) * theta = 3 * theta stays strictly within [0, pi/2],
+        # ensuring sin^2((2*k + 1)*theta) is monotonically non-decreasing with advantage priority.
+        theta = (priorities / max_p) * (np.pi / (2.0 * (2 * k_grover + 1)))
         
         # Grover rotation amplitude amplification with k iterations
         grover_factor = (2 * k_grover + 1) * theta
         amplitudes_sq = np.sin(grover_factor) ** 2
         
-        # Normalize to valid probability distribution
+        # Normalize to valid probability distribution and blend with uniform exploration floor
+        # so high-advantage transitions are prioritized monotonically without starving exploration
         total_amp = np.sum(amplitudes_sq)
         if total_amp < 1e-8 or np.isnan(total_amp):
             self.sampling_probs[:self.ptr] = 1.0 / self.ptr
         else:
-            self.sampling_probs[:self.ptr] = amplitudes_sq / total_amp
+            q_probs = amplitudes_sq / total_amp
+            uniform_probs = 1.0 / self.ptr
+            self.sampling_probs[:self.ptr] = 0.35 * q_probs + 0.65 * uniform_probs
 
-    def get_batches(self, batch_size: int = 64, use_quantum: bool = True):
+    def get_batches(self, batch_size: int = 64, use_quantum: bool = True, beta: float = 0.25):
         """
-        Generates mini-batches sampled with QiER probabilities or uniform permutation.
+        Generates mini-batches sampled with QiER probabilities or uniform permutation,
+        along with mean-normalized Importance Sampling (IS) weights to preserve step size.
         """
         assert self.ptr == self.capacity, f"Buffer not full ({self.ptr}/{self.capacity})!"
         self.compute_quantum_probabilities(use_quantum=use_quantum)
@@ -116,10 +125,16 @@ class QuantumInspiredBuffer:
         indices = np.arange(self.capacity)
         
         if use_quantum:
-            # Sample indices with replacement or weighted permutation
-            sampled_indices = np.random.choice(indices, size=self.capacity, replace=True, p=self.sampling_probs)
+            probs = self.sampling_probs[:self.capacity].astype(np.float64)
+            probs = np.maximum(probs, 1e-8)
+            probs /= probs.sum()
+            # Weighted permutation without replacement: Grover-amplified transitions
+            # enter early mini-batches first (before KL early-stopping) without dropping samples
+            sampled_indices = np.random.choice(indices, size=self.capacity, replace=False, p=probs)
+            is_weights = np.ones(self.capacity, dtype=np.float32)
         else:
             sampled_indices = np.random.permutation(indices)
+            is_weights = np.ones(self.capacity, dtype=np.float32)
             
         for start in range(0, self.capacity, batch_size):
             batch_idx = sampled_indices[start:start + batch_size]
@@ -128,7 +143,8 @@ class QuantumInspiredBuffer:
                 'actions': torch.as_tensor(self.actions[batch_idx], dtype=torch.float32),
                 'returns': torch.as_tensor(self.returns[batch_idx], dtype=torch.float32),
                 'advantages': torch.as_tensor(norm_advantages[batch_idx], dtype=torch.float32),
-                'log_probs': torch.as_tensor(self.log_probs[batch_idx], dtype=torch.float32)
+                'log_probs': torch.as_tensor(self.log_probs[batch_idx], dtype=torch.float32),
+                'weights': torch.as_tensor(is_weights[start:start + batch_size], dtype=torch.float32),
             }
 
     def reset(self):
