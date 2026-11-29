@@ -206,10 +206,21 @@ class UAVTrajectoryEnv(gym.Env):
             self.violation_count += 1
 
         power_w = step_energy_j / dt
+        step_energy_kj = max(step_energy_j / 1000.0, 1e-6)
         r_energy = self.cfg.w_e * (power_w / self.cfg.p_hover)
+
+        # Energy-efficiency shaping with smooth quota taper to prevent infinite IoT hovering
+        r_ee = 0.0
+        if self.cfg.w_ee > 0.0:
+            cap_low = 0.55 * self.cfg.ee_data_cap_mbit
+            cap_high = max(cap_low + 1.0, self.cfg.ee_data_cap_mbit)
+            quota_taper = float(np.clip((cap_high - prev_data) / (cap_high - cap_low), 0.0, 1.0))
+            ee_inst = data_mbit / step_energy_kj
+            r_ee = self.cfg.w_ee * quota_taper * (ee_inst / max(1e-6, self.cfg.ee_norm))
 
         reward = float(
             self.cfg.w_d * j_data_bar
+            + r_ee
             + self.cfg.w_u * j_unpred_bar
             - self.cfg.w_n * j_nav_bar
             - self.cfg.w_c * c_viol

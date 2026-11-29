@@ -150,3 +150,143 @@ class QuantumInspiredBuffer:
         """Resets pointers for next rollout."""
         self.ptr = 0
         self.path_start_idx = 0
+
+
+class OffPolicyQiERBuffer:
+    """
+    Off-Policy Quantum-Inspired Experience Replay (QiER) Buffer following
+    Yuanjian Li et al. (IEEE TWC 2022, Section V-C, Eqs. 30-34).
+
+    Implements all 3 phases in vectorized float32 storage:
+      1. Quantum Initialization: new transitions initialize to |0> (p_k=1.0, rt_k=0)
+      2. Quantum Preparation: closed-form Grover amplitude rotation driven by |TD_k| and rt_k
+      3. Quantum Measurement: vectorized CDF sampling proportional to (p_k + 1e-4)
+    """
+
+    def __init__(
+        self,
+        capacity: int = 50_000,
+        state_dim: int = 34,
+        action_dim: int = 3,
+        seed: int | None = None,
+    ):
+        self.capacity = int(capacity)
+        self.state_dim = int(state_dim)
+        self.action_dim = int(action_dim)
+        self.rng = np.random.default_rng(seed)
+
+        self.states = np.zeros((self.capacity, self.state_dim), dtype=np.float32)
+        self.actions = np.zeros((self.capacity, self.action_dim), dtype=np.float32)
+        self.rewards = np.zeros(self.capacity, dtype=np.float32)
+        self.next_states = np.zeros((self.capacity, self.state_dim), dtype=np.float32)
+        self.dones = np.zeros(self.capacity, dtype=np.float32)
+
+        # Per-slot qubit collapse probability p_k = |<0|Psi_k>|^2 and replay counter rt_k
+        self.p_k = np.ones(self.capacity, dtype=np.float32)
+        self.rt_k = np.zeros(self.capacity, dtype=np.int32)
+
+        self.ptr = 0
+        self.size = 0
+        self.delta_max = 1.0e-3
+        self.rt_max = 1
+
+    def memory_mb(self) -> float:
+        """Exact NumPy buffer RAM footprint in MB."""
+        total_bytes = (
+            self.states.nbytes
+            + self.actions.nbytes
+            + self.rewards.nbytes
+            + self.next_states.nbytes
+            + self.dones.nbytes
+            + self.p_k.nbytes
+            + self.rt_k.nbytes
+        )
+        return float(total_bytes / (1024.0 * 1024.0))
+
+    def add(
+        self,
+        state: np.ndarray,
+        action: np.ndarray,
+        reward: float,
+        next_state: np.ndarray,
+        done: bool,
+    ) -> None:
+        """Quantum Initialization Phase: stores transition in |0> state (p_k=1.0, rt_k=0)."""
+        idx = self.ptr
+        self.states[idx] = state
+        self.actions[idx] = action
+        self.rewards[idx] = float(reward)
+        self.next_states[idx] = next_state
+        self.dones[idx] = 1.0 if done else 0.0
+
+        self.p_k[idx] = 1.0
+        self.rt_k[idx] = 0
+
+        self.ptr = (idx + 1) % self.capacity
+        if self.size < self.capacity:
+            self.size += 1
+
+    def update_priorities(
+        self,
+        indices: np.ndarray,
+        td_errors: np.ndarray,
+        current_ep: int,
+        max_ep: int,
+    ) -> None:
+        """
+        Quantum Preparation Phase (Li et al. IEEE TWC 2022, Eqs. 32-34):
+            phi_1 = (pi / 2) * tanh(|delta_k| * pi / delta_max)
+            phi_2 = (rt_k / max(rt_max, 1)) * (current_ep / max_ep) * pi + (pi / 2)
+            P_val = (1 - exp(1j * phi_2)) * (1 - 0.5 * (1 - exp(1j * phi_1)))
+            p_k   = 0.5 * |P_val - exp(1j * phi_1)|^2
+        Increments rt_k += 1 and updates running delta_max and rt_max.
+        """
+        idx = np.asarray(indices, dtype=np.int64)
+        abs_td = np.abs(np.asarray(td_errors, dtype=np.float64))
+        if idx.size == 0:
+            return
+
+        batch_max_td = float(np.max(abs_td))
+        if batch_max_td > self.delta_max:
+            self.delta_max = batch_max_td
+
+        ep_ratio = float(np.clip(current_ep / max(1, max_ep), 0.0, 1.0))
+        rt_ratio = self.rt_k[idx].astype(np.float64) / max(self.rt_max, 1)
+
+        phi_1 = (np.pi / 2.0) * np.tanh((abs_td * np.pi) / max(1e-8, self.delta_max))
+        phi_2 = rt_ratio * ep_ratio * np.pi + (np.pi / 2.0)
+
+        exp_phi1 = np.exp(1j * phi_1)
+        exp_phi2 = np.exp(1j * phi_2)
+        p_val = (1.0 - exp_phi2) * (1.0 - 0.5 * (1.0 - exp_phi1))
+        p_new = 0.5 * (np.abs(p_val - exp_phi1) ** 2)
+
+        self.p_k[idx] = np.clip(p_new, 0.0, 1.0).astype(np.float32)
+        self.rt_k[idx] += 1
+        self.rt_max = max(self.rt_max, int(np.max(self.rt_k[idx])))
+
+    def sample(self, batch_size: int = 128, use_qier: bool = True) -> dict:
+        """
+        Quantum Measurement Phase:
+          - use_qier=True: vectorized CDF sampling proportional to (p_k + 1e-4)
+          - use_qier=False: uniform sampling (ablation baseline)
+        """
+        assert self.size > 0, "Replay buffer is empty!"
+        if use_qier:
+            weights = self.p_k[:self.size].astype(np.float64) + 1.0e-4
+            cdf = np.cumsum(weights)
+            cdf /= cdf[-1]
+            u = self.rng.random(batch_size)
+            indices = np.searchsorted(cdf, u, side="right")
+            indices = np.minimum(indices, self.size - 1)
+        else:
+            indices = self.rng.integers(0, self.size, size=batch_size)
+
+        return {
+            "states": torch.as_tensor(self.states[indices], dtype=torch.float32),
+            "actions": torch.as_tensor(self.actions[indices], dtype=torch.float32),
+            "rewards": torch.as_tensor(self.rewards[indices], dtype=torch.float32),
+            "next_states": torch.as_tensor(self.next_states[indices], dtype=torch.float32),
+            "dones": torch.as_tensor(self.dones[indices], dtype=torch.float32),
+            "indices": indices,
+        }

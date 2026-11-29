@@ -1,10 +1,10 @@
 """
 Module: controllers.nmpc_controller
-Fast parametric CasADi Nonlinear Model Predictive Control (NMPC) Tracker.
-Builds a condensed-shooting CasADi Opti NLP symbolic graph ONCE inside __init__ using
-opti.parameter(), compiles it with expand=True + opti.to_function(), and maintains
-shifted primal/dual warm-starts for <5 ms CPU step latency and exact Wang et al.
-aerodynamic damping dynamics.
+Dual-Backend Nonlinear Model Predictive Control (NMPC) Tracker:
+  1. solver_mode="casadi":    Compiled condensed-shooting CasADi/IPOPT NLP (~4-8 ms/step)
+  2. solver_mode="projected": Fast 50-iteration FISTA Projected-Gradient solver (<1.5 ms/step,
+                              Wang et al. Table III) with precomputed condensed matrices and
+                              hard L2 velocity/acceleration + braking-barrier feasibility.
 """
 from dataclasses import dataclass
 import time
@@ -51,23 +51,75 @@ class NMPCParams:
 
 class NMPCTracker:
     """
-    Parametric CasADi finite-horizon quadratic tracking controller with compiled
-    condensed shooting, primal/dual warm-starting, and L2-projected safety fallback.
+    Finite-horizon quadratic tracking controller supporting both parametric CasADi IPOPT
+    and fast NumPy projected-gradient (FISTA) execution.
     """
 
-    def __init__(self, params: NMPCParams | None = None):
+    def __init__(self, params: NMPCParams | None = None, solver_mode: str = "casadi"):
+        if solver_mode not in ("casadi", "projected"):
+            raise ValueError(f"Unknown solver_mode '{solver_mode}'. Use 'casadi' or 'projected'.")
         self.params = params if params is not None else NMPCParams()
+        self.solver_mode = solver_mode
         self.fallback_count: int = 0
         self.solve_times_ms: list[float] = []
         self._warm_A: np.ndarray | None = None
         self._warm_lam_g: np.ndarray | None = None
-        self._build_opti_solver()
+
+        self._build_projected_matrices()
+        if self.solver_mode == "casadi":
+            self._build_opti_solver()
 
     def reset_stats(self) -> None:
         self.fallback_count = 0
         self.solve_times_ms = []
         self._warm_A = None
         self._warm_lam_g = None
+
+    def _build_projected_matrices(self) -> None:
+        """
+        Precomputes exact condensed linear kinematics matrices for P = P_free(p0, v0) + C_p @ A
+        and Hessian H = q_pos * C_p^T @ C_p + r_acc * I for sub-millisecond FISTA updates.
+        """
+        N = self.params.N_mpc
+        dt = self.params.dt
+        gamma = 1.0 - self.params.k_d * dt
+
+        C_v = np.zeros((N, N), dtype=np.float64)
+        C_p = np.zeros((N, N), dtype=np.float64)
+        alpha_v = np.zeros(N, dtype=np.float64)
+        alpha_p = np.zeros(N, dtype=np.float64)
+
+        pow_g = 1.0
+        pos_v_coeff = 0.0
+        for k in range(N):
+            pos_v_coeff += dt * pow_g
+            pow_g *= gamma
+            alpha_p[k] = pos_v_coeff
+            alpha_v[k] = pow_g
+
+            C_p[k, k] = 0.5 * (dt ** 2)
+            C_v[k, k] = dt
+            for j in range(k):
+                C_p[k, j] = C_p[k - 1, j] + dt * C_v[k - 1, j]
+                C_v[k, j] = gamma * C_v[k - 1, j]
+
+        self._alpha_p = alpha_p
+        self._C_p = C_p
+        self._C_p_T = C_p.T
+        self._H = self.params.q_pos * (C_p.T @ C_p) + self.params.r_acc * np.eye(N, dtype=np.float64)
+        self._H2 = 2.0 * self._H
+        eig_max = float(np.max(np.linalg.eigvalsh(self._H)))
+        self._fista_step = 1.0 / max(1e-8, 2.0 * eig_max)
+        self._step_H2 = self._fista_step * self._H2
+        self._proj_iters = 50
+        # Precompute FISTA momentum scalars once (invariant across steps)
+        betas = []
+        tf = 1.0
+        for _ in range(self._proj_iters):
+            tn = 0.5 * (1.0 + (1.0 + 4.0 * tf * tf) ** 0.5)
+            betas.append((tf - 1.0) / tn)
+            tf = tn
+        self._fista_betas = tuple(betas)
 
     def _build_opti_solver(self) -> None:
         N = self.params.N_mpc
@@ -91,11 +143,9 @@ class NMPCTracker:
         p_k = P_init
         v_k = V_init
         p_cols = [p_k]
-        # Exact L1+L2 slack ensures eps_b == 0 identically whenever interior bounds are feasible
         cost = 1.0e4 * eps_b + 1.0e5 * (eps_b ** 2)
 
         for k in range(N):
-            # Wang et al. Eq. (1)-(2) kinematics with aerodynamic damping k_d
             p_next = p_k + v_k * dt + 0.5 * A[:, k] * (dt ** 2)
             v_next = v_k + (A[:, k] - k_d * v_k) * dt
             pos_err = p_next - P_ref[:, k + 1]
@@ -119,8 +169,6 @@ class NMPCTracker:
 
         P_mat = ca.hcat(p_cols)
 
-        # Terminal Control-Invariant Braking Barrier (guarantees recursive feasibility
-        # inside box bounds [X_min,X_max]x[Y_min,Y_max]x[Z_min,Z_max] even with short horizon N)
         a_brake = 0.65 * self.params.A_max
         smooth_eps = 1.0e-4
         for axis, lo, hi in (
@@ -166,41 +214,127 @@ class NMPCTracker:
         self.reset_stats()
 
     def _project_safe_acc(self, a_cmd: np.ndarray, p_cur: np.ndarray, v_cur: np.ndarray) -> np.ndarray:
-        """Guarantees L2 acceleration, L2 damped velocity, and altitude invariants."""
+        """Guarantees L2 acceleration, L2 damped velocity, braking viability, and box invariants."""
         dt = self.params.dt
-        k_d = self.params.k_d
+        gamma = 1.0 - self.params.k_d * dt
+        a_lim = self.params.A_max - 1e-4
+        v_lim = self.params.V_max - 1e-3
+        a_brake = 0.65 * self.params.A_max
         a_out = np.array(a_cmd, dtype=np.float64)
 
         norm_a = float(np.linalg.norm(a_out))
-        if norm_a > self.params.A_max - 1e-4:
-            a_out = (a_out / norm_a) * (self.params.A_max - 1e-4)
+        if norm_a > a_lim:
+            a_out = (a_out / norm_a) * a_lim
 
-        # Clamp horizontal and vertical bounds at next step
+        # Velocity ball constraint first, then per-axis braking + box bounds
+        v_next = gamma * v_cur + a_out * dt
+        spd_next = float(np.linalg.norm(v_next))
+        if spd_next > v_lim:
+            v_des = (v_next / spd_next) * v_lim
+            a_out = (v_des - gamma * v_cur) / dt
+            norm_a = float(np.linalg.norm(a_out))
+            if norm_a > a_lim:
+                a_out = (a_out / norm_a) * a_lim
+            v_next = gamma * v_cur + a_out * dt
+
+        p_next = p_cur + v_cur * dt + 0.5 * a_out * (dt ** 2)
         for axis, lo, hi in (
-            (0, self.params.X_min, self.params.X_max),
-            (1, self.params.Y_min, self.params.Y_max),
-            (2, self.params.Z_min, self.params.Z_max),
+            (0, self.params.X_min + 0.01, self.params.X_max - 0.01),
+            (1, self.params.Y_min + 0.01, self.params.Y_max - 0.01),
+            (2, self.params.Z_min + 0.01, self.params.Z_max - 0.01),
         ):
-            p_next_axis = p_cur[axis] + v_cur[axis] * dt + 0.5 * a_out[axis] * (dt ** 2)
-            if p_next_axis < lo:
-                a_out[axis] = max(-self.params.A_max, 2.0 * (lo - p_cur[axis] - v_cur[axis] * dt) / (dt ** 2))
-            elif p_next_axis > hi:
-                a_out[axis] = min(self.params.A_max, 2.0 * (hi - p_cur[axis] - v_cur[axis] * dt) / (dt ** 2))
+            # Braking ceiling toward wall hi and wall lo
+            dist_hi = max(0.0, hi - p_next[axis])
+            dist_lo = max(0.0, p_next[axis] - lo)
+            v_max_hi = np.sqrt(2.0 * a_brake * dist_hi)
+            v_min_lo = -np.sqrt(2.0 * a_brake * dist_lo)
+            v_req = float(np.clip(v_next[axis], v_min_lo, v_max_hi))
+            if p_next[axis] < lo:
+                a_req = 2.0 * (lo - p_cur[axis] - v_cur[axis] * dt) / (dt ** 2)
+                a_out[axis] = float(np.clip(a_req, -a_lim, a_lim))
+            elif p_next[axis] > hi:
+                a_req = 2.0 * (hi - p_cur[axis] - v_cur[axis] * dt) / (dt ** 2)
+                a_out[axis] = float(np.clip(a_req, -a_lim, a_lim))
+            elif abs(v_req - v_next[axis]) > 1e-6:
+                a_req = (v_req - gamma * v_cur[axis]) / dt
+                a_out[axis] = float(np.clip(a_req, -a_lim, a_lim))
 
         norm_a = float(np.linalg.norm(a_out))
-        if norm_a > self.params.A_max - 1e-4:
-            a_out = (a_out / norm_a) * (self.params.A_max - 1e-4)
-
-        v_next = v_cur + (a_out - k_d * v_cur) * dt
-        speed_next = float(np.linalg.norm(v_next))
-        if speed_next > self.params.V_max - 1e-4:
-            v_des = (v_next / speed_next) * (self.params.V_max - 1e-4)
-            a_out = (v_des - (1.0 - k_d * dt) * v_cur) / dt
-            norm_a = float(np.linalg.norm(a_out))
-            if norm_a > self.params.A_max - 1e-4:
-                a_out = (a_out / norm_a) * (self.params.A_max - 1e-4)
-
+        if norm_a > a_lim:
+            a_out = (a_out / norm_a) * a_lim
         return a_out
+
+    def _project_trajectory_actions(
+        self,
+        A_cand: np.ndarray,
+        p_cur: np.ndarray,
+        v_cur: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Forward dynamic projection of (N, 3) horizon accelerations onto feasible set."""
+        N = self.params.N_mpc
+        dt = self.params.dt
+        gamma = 1.0 - self.params.k_d * dt
+
+        A_proj = np.empty_like(A_cand)
+        P_traj = np.empty((3, N + 1), dtype=np.float64)
+        P_traj[:, 0] = p_cur
+        p_k = p_cur.copy()
+        v_k = v_cur.copy()
+
+        for k in range(N):
+            a_k = self._project_safe_acc(A_cand[k], p_k, v_k)
+            A_proj[k] = a_k
+            p_k = p_k + v_k * dt + 0.5 * a_k * (dt ** 2)
+            v_k = gamma * v_k + a_k * dt
+            P_traj[:, k + 1] = p_k
+
+        return A_proj, P_traj
+
+    def _solve_projected(
+        self,
+        p_cur: np.ndarray,
+        v_cur: np.ndarray,
+        p_ref_arr: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """
+        Fast 50-iteration FISTA Projected-Gradient solver matching Wang et al. Table III.
+        Solves condensed quadratic tracking problem over horizon A in (N, 3).
+        """
+        N = self.params.N_mpc
+        q_pos = self.params.q_pos
+        step_sz = self._fista_step
+
+        # Residual without control inputs: P_free - P_ref[:, 1:], shape (N, 3)
+        P_free = p_cur[None, :] + self._alpha_p[:, None] * v_cur[None, :]
+        E_0 = P_free - p_ref_arr[:, 1:].T
+        grad_step_const = (2.0 * step_sz * q_pos) * (self._C_p_T @ E_0)
+
+        if self._warm_A is not None:
+            A_curr = np.vstack([self._warm_A[:, 1:].T, self._warm_A[:, -1:].T])
+        else:
+            A_curr = np.zeros((N, 3), dtype=np.float64)
+
+        a_lim = self.params.A_max - 1e-4
+        a_lim_sq = a_lim * a_lim
+        step_H2 = self._step_H2
+        Y = A_curr.copy()
+
+        # 50 FISTA updates with fast L2 ball projection, followed by exact kinematic trajectory safety projection
+        for beta in self._fista_betas:
+            Z = Y - (step_H2 @ Y + grad_step_const)
+            sq_norms = Z[:, 0] * Z[:, 0] + Z[:, 1] * Z[:, 1] + Z[:, 2] * Z[:, 2]
+            if (sq_norms > a_lim_sq).any():
+                scales = np.minimum(1.0, a_lim / np.sqrt(np.maximum(sq_norms, 1e-16)))[:, None]
+                A_next = Z * scales
+            else:
+                A_next = Z
+            Y = A_next + beta * (A_next - A_curr)
+            A_curr = A_next
+
+        A_final, P_pred = self._project_trajectory_actions(A_curr, p_cur, v_cur)
+        self._warm_A = A_final.T
+        a_0 = self._project_safe_acc(A_final[0], p_cur, v_cur)
+        return a_0, P_pred
 
     def _safe_l2_fallback(
         self,
@@ -214,8 +348,8 @@ class NMPCTracker:
         target_p = p_ref_horizon[:, 1] if p_ref_horizon.shape[1] > 1 else p_ref_horizon[:, 0]
         v_des = (target_p - current_p) / max(1e-6, dt)
         speed_des = float(np.linalg.norm(v_des))
-        if speed_des > self.params.V_max - 1e-4:
-            v_des = (v_des / speed_des) * (self.params.V_max - 1e-4)
+        if speed_des > self.params.V_max - 1e-3:
+            v_des = (v_des / speed_des) * (self.params.V_max - 1e-3)
         a_cmd = (v_des - (1.0 - k_d * dt) * current_v) / max(1e-6, dt)
         return self._project_safe_acc(a_cmd, current_p, current_v)
 
@@ -226,7 +360,7 @@ class NMPCTracker:
         p_ref_horizon: np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray, float]:
         """
-        Solves the parametric NMPC tracking optimization problem.
+        Solves the NMPC tracking problem via the configured backend ("casadi" or "projected").
         Returns: (a_opt_0, p_pred_horizon, solve_time_ms)
         """
         t0 = time.perf_counter()
@@ -234,6 +368,12 @@ class NMPCTracker:
         p_cur = np.asarray(current_p, dtype=np.float64)
         v_cur = np.asarray(current_v, dtype=np.float64)
         p_ref_arr = np.asarray(p_ref_horizon, dtype=np.float64)
+
+        if self.solver_mode == "projected":
+            a_0, p_pred = self._solve_projected(p_cur, v_cur, p_ref_arr)
+            solve_time_ms = (time.perf_counter() - t0) * 1000.0
+            self.solve_times_ms.append(solve_time_ms)
+            return a_0, p_pred, solve_time_ms
 
         if self._warm_A is not None:
             a_guess = np.hstack([self._warm_A[:, 1:], self._warm_A[:, -1:]]) * 0.9

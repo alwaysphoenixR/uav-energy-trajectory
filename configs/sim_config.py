@@ -63,7 +63,10 @@ class SimConfig:
     w_c: float = 5.0
     g_safe: float = 0.5
     r_beam_ref: float = 10.0
-    w_e: float = 0.0  # 0.0 for baseline, >0.0 for energy-aware proposed method
+    w_e: float = 0.0           # 0.0 for baseline, >0.0 for energy-aware proposed method
+    w_ee: float = 0.0          # Instantaneous energy-efficiency reward weight (0.0 baseline)
+    ee_norm: float = 150.0     # Normalization scale (Mbit/kJ) near IoT uplink corridor
+    ee_data_cap_mbit: float = 35.0  # Soft saturation cap preventing infinite IoT hovering
 
     # Rotary-wing propulsion parameters (Zeng et al. / Qi et al.)
     p0: float = 79.86
