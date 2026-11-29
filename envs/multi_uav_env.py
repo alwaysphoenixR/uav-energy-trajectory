@@ -8,59 +8,68 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 
+from configs.sim_config import SimConfig
 from envs.uav_dynamics import UAVDynamics, UAVPhysicalParams
 from envs.channel_model import WirelessChannel, ChannelParameters
+
 
 @dataclass
 class MultiAirspaceConfig:
     x_bounds: tuple = (0.0, 1000.0)
     y_bounds: tuple = (0.0, 1000.0)
-    z_bounds: tuple = (20.0, 200.0)
-    
+    z_bounds: tuple = (20.0, 100.0)
+
     # UAV 1: Start, Dest, IoT Node 1
-    uav1_start: np.ndarray = field(default_factory=lambda: np.array([0.0, 300.0, 50.0]))
-    uav1_dest: np.ndarray = field(default_factory=lambda: np.array([1000.0, 300.0, 50.0]))
-    iot1_pos: np.ndarray = field(default_factory=lambda: np.array([400.0, 300.0, 0.0]))
-    
+    uav1_start: np.ndarray = field(default_factory=lambda: np.array([100.0, 300.0, 50.0]))
+    uav1_dest: np.ndarray = field(default_factory=lambda: np.array([900.0, 700.0, 50.0]))
+    iot1_pos: np.ndarray = field(default_factory=lambda: np.array([350.0, 425.0, 0.0]))
+
     # UAV 2: Start, Dest, IoT Node 2
-    uav2_start: np.ndarray = field(default_factory=lambda: np.array([0.0, 700.0, 50.0]))
-    uav2_dest: np.ndarray = field(default_factory=lambda: np.array([1000.0, 700.0, 50.0]))
-    iot2_pos: np.ndarray = field(default_factory=lambda: np.array([600.0, 700.0, 0.0]))
-    
+    uav2_start: np.ndarray = field(default_factory=lambda: np.array([100.0, 700.0, 50.0]))
+    uav2_dest: np.ndarray = field(default_factory=lambda: np.array([900.0, 300.0, 50.0]))
+    iot2_pos: np.ndarray = field(default_factory=lambda: np.array([350.0, 575.0, 0.0]))
+
     # Shared Jammer
     jammer_pos: np.ndarray = field(default_factory=lambda: np.array([500.0, 500.0, 0.0]))
-    
-    # Safety and Swarm Parameters
-    d_safe: float = 30.0          # Minimum safe separation (m)
+
+    # Safety & SimConfig-aligned kinematic / timing parameters
+    v_max: float = 15.0
+    a_max: float = 5.0
+    k_d: float = 0.05
+    d_safe: float = 40.0          # Minimum safe separation (m)
     w_col: float = 100.0          # Heavy collision penalty weight
-    dest_tolerance: float = 30.0  # m
-    dt: float = 0.5               # time step per macro action (s)
-    max_steps: int = 100
+    dest_tolerance: float = 25.0  # m
+    dt: float = 0.2               # time step aligned with SimConfig (s)
+    max_steps: int = 450          # 90 s horizon at dt=0.2s
     r_norm: float = 5.0e6
-    p_norm: float = 300.0
+    p_norm: float = 168.49
 
 
 class MultiUAVTrajectoryEnv(gym.Env):
     """
-    Decentralized Dual-UAV Swarm Environment.
+    Decentralized Dual-UAV Swarm Environment aligned with SimConfig bounds
+    (V_max=15 m/s, A_max=5 m/s^2, z in [20, 100] m, dt=0.2 s, Zeng et al. propulsion).
     """
-    metadata = {'render_modes': ['human']}
 
-    def __init__(self, cfg: MultiAirspaceConfig = None):
-        super(MultiUAVTrajectoryEnv, self).__init__()
+    metadata = {"render_modes": ["human"]}
+
+    def __init__(self, cfg: MultiAirspaceConfig = None, sim_cfg: SimConfig | None = None):
+        super().__init__()
         self.cfg = cfg if cfg is not None else MultiAirspaceConfig()
-        
-        self.uav_params = UAVPhysicalParams(
-            v_max=20.0, a_max=5.0,
-            z_min=self.cfg.z_bounds[0],
-            z_max=self.cfg.z_bounds[1]
-        )
-        
+        base_sim = sim_cfg if sim_cfg is not None else SimConfig()
+
+        self.uav_params = UAVPhysicalParams.from_sim_config(base_sim)
+        self.uav_params.v_max = float(self.cfg.v_max)
+        self.uav_params.a_max = float(self.cfg.a_max)
+        self.uav_params.z_min = float(self.cfg.z_bounds[0])
+        self.uav_params.z_max = float(self.cfg.z_bounds[1])
+        self.uav_params.k_d = float(self.cfg.k_d)
+
         # Dual-agent kinematics
         self.uav1 = UAVDynamics(params=self.uav_params, initial_pos=self.cfg.uav1_start)
         self.uav2 = UAVDynamics(params=self.uav_params, initial_pos=self.cfg.uav2_start)
-        
-        self.channel = WirelessChannel()
+
+        self.channel = WirelessChannel(ChannelParameters.from_sim_config(base_sim))
         self.d_init = float(np.linalg.norm(self.cfg.uav1_dest - self.cfg.uav1_start))
         
         # Action space: 3D continuous heading displacement for each UAV
@@ -101,10 +110,12 @@ class MultiUAVTrajectoryEnv(gym.Env):
         self.current_step = 0
         self.total_bits_uav1 = 0.0
         self.total_bits_uav2 = 0.0
+        self.violation_count = 0
         self.traj_uav1 = [np.copy(self.uav1.pos)]
         self.traj_uav2 = [np.copy(self.uav2.pos)]
+        self.sep_history = []
         self.min_dist_separation = float('inf')
-        
+
         return self._get_obs(), {}
 
     def step(self, actions: dict[str, np.ndarray]):
@@ -114,13 +125,13 @@ class MultiUAVTrajectoryEnv(gym.Env):
         dt = self.cfg.dt
         a1 = np.array(actions['uav_1'], dtype=np.float64)
         a2 = np.array(actions['uav_2'], dtype=np.float64)
-        
+
         target_v1 = (a1 / max(1.0, np.linalg.norm(a1))) * self.uav_params.v_max
         target_v2 = (a2 / max(1.0, np.linalg.norm(a2))) * self.uav_params.v_max
-        
+
         acc1 = (target_v1 - self.uav1.vel) / dt
         acc2 = (target_v2 - self.uav2.vel) / dt
-        
+
         return self.step_with_acc(acc1, acc2)
 
     def step_with_acc(self, acc1: np.ndarray, acc2: np.ndarray):
@@ -129,16 +140,22 @@ class MultiUAVTrajectoryEnv(gym.Env):
         """
         self.current_step += 1
         dt = self.cfg.dt
-        
-        # Kinematic state integration
-        pos1, vel1, eng1 = self.uav1.step(acc1, dt)
-        pos2, vel2, eng2 = self.uav2.step(acc2, dt)
-        
+        space_b = (float(self.cfg.x_bounds[1]), float(self.cfg.y_bounds[1]), 300.0)
+
+        # Kinematic state integration (Zeng et al. rotary-wing propulsion + constraint flags)
+        pos1, vel1, eng1 = self.uav1.step(acc1, dt, clip_constraints=True, space_bounds=space_b)
+        pos2, vel2, eng2 = self.uav2.step(acc2, dt, clip_constraints=True, space_bounds=space_b)
+        if self.uav1.last_raw_violation:
+            self.violation_count += 1
+        if self.uav2.last_raw_violation:
+            self.violation_count += 1
+
         self.traj_uav1.append(np.copy(pos1))
         self.traj_uav2.append(np.copy(pos2))
-        
+
         # 1. Inter-UAV Separation Distance
         d_12 = float(np.linalg.norm(pos1 - pos2))
+        self.sep_history.append(d_12)
         if d_12 < self.min_dist_separation:
             self.min_dist_separation = d_12
             
@@ -207,15 +224,24 @@ class MultiUAVTrajectoryEnv(gym.Env):
         if self.current_step >= self.cfg.max_steps:
             truncated = True
             
+        tot_data_mbit = (self.total_bits_uav1 + self.total_bits_uav2) / 1e6
+        tot_energy_kj = (self.uav1.total_energy_joules + self.uav2.total_energy_joules) / 1000.0
         info = {
+            'step': self.current_step,
             'pos_uav1': pos1,
             'pos_uav2': pos2,
             'd_12': d_12,
             'min_separation': self.min_dist_separation,
+            'succ1': bool(succ1),
+            'succ2': bool(succ2),
             'total_bits_uav1_mbit': self.total_bits_uav1 / 1e6,
             'total_bits_uav2_mbit': self.total_bits_uav2 / 1e6,
-            'total_data_joint_mbit': (self.total_bits_uav1 + self.total_bits_uav2) / 1e6,
-            'total_energy_joint_kj': (self.uav1.total_energy_joules + self.uav2.total_energy_joules) / 1000.0,
+            'total_data_joint_mbit': tot_data_mbit,
+            'total_energy_uav1_kj': self.uav1.total_energy_joules / 1000.0,
+            'total_energy_uav2_kj': self.uav2.total_energy_joules / 1000.0,
+            'total_energy_joint_kj': tot_energy_kj,
+            'joint_ee_mbit_per_kj': tot_data_mbit / max(1e-6, tot_energy_kj),
+            'violation_count': int(self.violation_count),
             'collision_event': collision_event
         }
         

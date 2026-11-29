@@ -133,9 +133,14 @@ class SACAgent(nn.Module):
             out = mean_action if deterministic else action
         return out.squeeze(0).cpu().numpy()
 
-    def update(self, batch: dict) -> tuple[float, float, float, np.ndarray]:
+    def update(
+        self,
+        batch: dict,
+        is_weights: torch.Tensor | np.ndarray | None = None,
+    ) -> tuple[float, float, float, np.ndarray]:
         """
-        Performs one SAC gradient step across Critics, Actor, Alpha, and Target Critics.
+        Performs one SAC gradient step across Critics (optionally weighted by normalized
+        QiER importance-sampling weights), Actor, Alpha, and Target Critics.
         Returns: (actor_loss, critic_loss, alpha_value, per_sample_td_errors)
         """
         states = batch["states"].to(self.device)
@@ -143,6 +148,8 @@ class SACAgent(nn.Module):
         rewards = batch["rewards"].to(self.device).unsqueeze(-1)
         next_states = batch["next_states"].to(self.device)
         dones = batch["dones"].to(self.device).unsqueeze(-1)
+
+        w_src = is_weights if is_weights is not None else batch.get("is_weights", None)
 
         with torch.no_grad():
             next_actions, next_log_probs, _ = self.actor.sample(next_states)
@@ -156,7 +163,11 @@ class SACAgent(nn.Module):
 
         td_err1 = q1_pred - target_q
         td_err2 = q2_pred - target_q
-        critic_loss = F.mse_loss(q1_pred, target_q) + F.mse_loss(q2_pred, target_q)
+        if w_src is not None:
+            w_t = torch.as_tensor(w_src, dtype=torch.float32, device=self.device).view(-1, 1)
+            critic_loss = (w_t * (td_err1.pow(2) + td_err2.pow(2))).mean()
+        else:
+            critic_loss = F.mse_loss(q1_pred, target_q) + F.mse_loss(q2_pred, target_q)
 
         self.critic_opt.zero_grad()
         critic_loss.backward()

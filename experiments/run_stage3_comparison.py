@@ -46,6 +46,36 @@ METHOD_ORDER = [
 ]
 
 
+def _summarize_rollout(cfg: SimConfig, env: UAVTrajectoryEnv, acc_list: list, compute_times_ms: list, last_info: dict, telemetry: dict) -> dict:
+    acc_arr = np.asarray(acc_list[1:], dtype=np.float64)
+    acc_norms = np.linalg.norm(acc_arr, axis=1) if len(acc_arr) > 0 else np.zeros(1)
+    if len(acc_arr) >= 2:
+        jerks = np.diff(acc_arr, axis=0) / cfg.dt
+        rms_jerk = float(np.sqrt(np.mean(np.sum(jerks ** 2, axis=1))))
+    else:
+        rms_jerk = 0.0
+
+    tot_data = float(last_info.get("total_data_mbit", 0.0))
+    tot_energy_kj = float(last_info.get("total_energy_kj", 0.0))
+
+    return {
+        "mission_success_pct": 100.0 if last_info.get("reached_dest", False) else 0.0,
+        "reached_dest": bool(last_info.get("reached_dest", False)),
+        "final_dist_m": float(last_info.get("dist_to_dest", 0.0)),
+        "total_data_mbit": tot_data,
+        "e_poly_m": float(last_info.get("e_poly_mean", 0.0)),
+        "flight_distance_m": float(last_info.get("flight_distance_m", 0.0)),
+        "mission_time_s": float(last_info.get("step", 0)) * cfg.dt,
+        "steps": int(last_info.get("step", 0)),
+        "avg_compute_ms": float(np.mean(compute_times_ms)) if compute_times_ms else 0.0,
+        "avg_acceleration_mps2": float(np.mean(acc_norms)),
+        "rms_jerk_mps3": rms_jerk,
+        "constraint_violations": int(last_info.get("violation_count", 0)),
+        "total_energy_kj": tot_energy_kj,
+        "energy_efficiency_mbit_per_kj": tot_data / max(1e-6, tot_energy_kj),
+    }
+
+
 def _run_sac_rollout(checkpoint: str, solver_mode: str, seed: int = 42) -> tuple[dict, dict]:
     if not os.path.exists(checkpoint):
         raise FileNotFoundError(f"Missing SAC checkpoint: {checkpoint}")
@@ -113,33 +143,6 @@ def _run_sac_rollout(checkpoint: str, solver_mode: str, seed: int = 42) -> tuple
             jammer_trajs[m].append(env.jammer_fleet.positions[m].tolist())
         done = term or trunc
 
-    acc_arr = np.asarray(acc_list[1:], dtype=np.float64)
-    acc_norms = np.linalg.norm(acc_arr, axis=1) if len(acc_arr) > 0 else np.zeros(1)
-    if len(acc_arr) >= 2:
-        jerks = np.diff(acc_arr, axis=0) / cfg.dt
-        rms_jerk = float(np.sqrt(np.mean(np.sum(jerks ** 2, axis=1))))
-    else:
-        rms_jerk = 0.0
-
-    tot_data = float(last_info.get("total_data_mbit", 0.0))
-    tot_energy_kj = float(last_info.get("total_energy_kj", 0.0))
-
-    summary = {
-        "mission_success_pct": 100.0 if last_info.get("reached_dest", False) else 0.0,
-        "reached_dest": bool(last_info.get("reached_dest", False)),
-        "final_dist_m": float(last_info.get("dist_to_dest", 0.0)),
-        "total_data_mbit": tot_data,
-        "e_poly_m": float(last_info.get("e_poly_mean", 0.0)),
-        "flight_distance_m": float(last_info.get("flight_distance_m", 0.0)),
-        "mission_time_s": float(last_info.get("step", 0)) * cfg.dt,
-        "steps": int(last_info.get("step", 0)),
-        "avg_compute_ms": float(np.mean(compute_times_ms)) if compute_times_ms else 0.0,
-        "avg_acceleration_mps2": float(np.mean(acc_norms)),
-        "rms_jerk_mps3": rms_jerk,
-        "constraint_violations": int(last_info.get("violation_count", 0)),
-        "total_energy_kj": tot_energy_kj,
-        "energy_efficiency_mbit_per_kj": tot_data / max(1e-6, tot_energy_kj),
-    }
     telemetry = {
         "t": t_list,
         "pos": pos_list,
@@ -153,17 +156,153 @@ def _run_sac_rollout(checkpoint: str, solver_mode: str, seed: int = 42) -> tuple
         "jammer_final_positions": env.jammer_fleet.positions.tolist(),
         "jammer_final_beams": env.jammer_fleet.beams.tolist(),
     }
+    summary = _summarize_rollout(cfg, env, acc_list, compute_times_ms, last_info, telemetry)
+    return summary, telemetry
+
+
+def _run_ppo_nmpc_rollout(checkpoint: str, solver_mode: str, seed: int = 42) -> tuple[dict, dict]:
+    if not os.path.exists(checkpoint):
+        raise FileNotFoundError(f"Missing PPO checkpoint: {checkpoint}")
+
+    cfg = SimConfig(num_jammers=4, w_e=0.0)
+    env = UAVTrajectoryEnv(
+        cfg=cfg,
+        include_battery_obs=False,
+        enforce_battery_limit=False,
+        randomize_scenario=False,
+        seed=seed,
+    )
+    obs, _ = env.reset(seed=seed)
+
+    obs_dim = env.observation_space.shape[0]
+    agent = ActorCritic(state_dim=obs_dim, action_dim=3, hidden1=128, hidden2=64)
+    agent.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
+    agent.eval()
+
+    tracker = NMPCTracker(NMPCParams.from_sim_config(cfg), solver_mode=solver_mode)
+
+    compute_times_ms = []
+    t_list = [0.0]
+    pos_list = [env.uav.pos.tolist()]
+    vel_list = [env.uav.vel.tolist()]
+    acc_list = [np.zeros(3, dtype=np.float64).tolist()]
+    data_cum_list = [0.0]
+    power_w_list = [cfg.p_hover]
+    energy_cum_kj_list = [0.0]
+    sinr_db_list = [0.0]
+    jammer_trajs = [[env.jammer_fleet.positions[m].tolist()] for m in range(cfg.num_jammers)]
+
+    done = False
+    last_info = {}
+    while not done:
+        t0 = time.perf_counter()
+        u_ppo, _, _ = agent.get_action(obs, deterministic=True)
+        p_cur = env.uav.pos
+        v_cur = env.uav.vel
+        p_ref = np.zeros((3, cfg.n_mpc + 1), dtype=np.float64)
+        p_ref[:, 0] = p_cur
+        for k in range(1, cfg.n_mpc + 1):
+            p_ref[:, k] = p_cur + k * cfg.l_step * u_ppo
+        a_cmd, _, _ = tracker.solve(p_cur, v_cur, p_ref)
+        compute_ms = (time.perf_counter() - t0) * 1000.0
+        compute_times_ms.append(float(compute_ms))
+
+        obs, _, term, trunc, last_info = env.step_with_acc(a_cmd)
+        step_idx = int(last_info["step"])
+        t_list.append(round(step_idx * cfg.dt, 4))
+        pos_list.append(last_info["pos"].tolist())
+        vel_list.append(last_info["vel"].tolist())
+        acc_list.append(last_info["acc"].tolist())
+        data_cum_list.append(float(last_info["total_data_mbit"]))
+        power_w_list.append(float(last_info["power_w"]))
+        energy_cum_kj_list.append(float(last_info["total_energy_kj"]))
+        sinr_db_list.append(float(last_info["sinr_db"]))
+        for m in range(cfg.num_jammers):
+            jammer_trajs[m].append(env.jammer_fleet.positions[m].tolist())
+        done = term or trunc
+
+    telemetry = {
+        "t": t_list,
+        "pos": pos_list,
+        "vel": vel_list,
+        "acc": acc_list,
+        "data_cum_mbit": data_cum_list,
+        "power_w": power_w_list,
+        "energy_cum_kj": energy_cum_kj_list,
+        "sinr_db": sinr_db_list,
+        "jammer_trajectories": jammer_trajs,
+        "jammer_final_positions": env.jammer_fleet.positions.tolist(),
+        "jammer_final_beams": env.jammer_fleet.beams.tolist(),
+    }
+    summary = _summarize_rollout(cfg, env, acc_list, compute_times_ms, last_info, telemetry)
+    return summary, telemetry
+
+
+def _run_competitor_rollout(competitor, cfg: SimConfig, seed: int = 42) -> tuple[dict, dict]:
+    env = UAVTrajectoryEnv(
+        cfg=cfg,
+        include_battery_obs=False,
+        enforce_battery_limit=False,
+        randomize_scenario=False,
+        seed=seed,
+    )
+    env.reset(seed=seed)
+
+    compute_times_ms = []
+    t_list = [0.0]
+    pos_list = [env.uav.pos.tolist()]
+    vel_list = [env.uav.vel.tolist()]
+    acc_list = [np.zeros(3, dtype=np.float64).tolist()]
+    data_cum_list = [0.0]
+    power_w_list = [cfg.p_hover]
+    energy_cum_kj_list = [0.0]
+    sinr_db_list = [0.0]
+    jammer_trajs = [[env.jammer_fleet.positions[m].tolist()] for m in range(cfg.num_jammers)]
+
+    done = False
+    last_info = {}
+    while not done:
+        a_cmd, compute_ms = competitor.select_acceleration(env)
+        compute_times_ms.append(float(compute_ms))
+        _, _, term, trunc, last_info = env.step_with_acc(a_cmd)
+        step_idx = int(last_info["step"])
+        t_list.append(round(step_idx * cfg.dt, 4))
+        pos_list.append(last_info["pos"].tolist())
+        vel_list.append(last_info["vel"].tolist())
+        acc_list.append(last_info["acc"].tolist())
+        data_cum_list.append(float(last_info["total_data_mbit"]))
+        power_w_list.append(float(last_info["power_w"]))
+        energy_cum_kj_list.append(float(last_info["total_energy_kj"]))
+        sinr_db_list.append(float(last_info["sinr_db"]))
+        for m in range(cfg.num_jammers):
+            jammer_trajs[m].append(env.jammer_fleet.positions[m].tolist())
+        done = term or trunc
+
+    telemetry = {
+        "t": t_list,
+        "pos": pos_list,
+        "vel": vel_list,
+        "acc": acc_list,
+        "data_cum_mbit": data_cum_list,
+        "power_w": power_w_list,
+        "energy_cum_kj": energy_cum_kj_list,
+        "sinr_db": sinr_db_list,
+        "jammer_trajectories": jammer_trajs,
+        "jammer_final_positions": env.jammer_fleet.positions.tolist(),
+        "jammer_final_beams": env.jammer_fleet.beams.tolist(),
+    }
+    summary = _summarize_rollout(cfg, env, acc_list, compute_times_ms, last_info, telemetry)
     return summary, telemetry
 
 
 def run_stage3_comparison(seed: int = 42, out_path: str = "experiments/stage3_comparison_results.json") -> dict:
-    # Load baseline results or recompute Stage 2 baseline methods cleanly
     from experiments.run_stage2_baseline import evaluate_baseline_method
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     cfg = SimConfig(num_jammers=4)
     results = {
         "seed": seed,
+        "solver_parity": "projected (all NMPC controllers) + matched casadi cross-check",
         "config": {
             "p_start": list(cfg.p_start),
             "p_dest": list(cfg.p_dest),
@@ -188,17 +327,15 @@ def run_stage3_comparison(seed: int = 42, out_path: str = "experiments/stage3_co
         "Ablation (Energy-SAC-NMPC, Uniform)": "weights/ablation_energy_sac_uniform.pt",
     }
     baseline_map = {
-        "Wang et al. Repro (PPO-NMPC)": "DRL-NMPC (Wang et al. Repro)",
-        "NMPC-only": "NMPC-only",
         "PPO-direct": "PPO-direct",
         "PSO": "PSO",
         "IBUR": "IBUR",
         "SPOC": "SPOC",
     }
 
-    print("=" * 108)
-    print(f"STAGE 3 UNIFIED 8-METHOD COMPARISON (Seed {seed}, 4 Moving Predictive Jammers)")
-    print("=" * 108)
+    print("=" * 116)
+    print(f"STAGE 4 FAIR-PARITY 8-METHOD COMPARISON (Seed {seed}, 4 Moving Predictive Jammers, solver_mode='projected')")
+    print("=" * 116)
 
     for m_name in METHOD_ORDER:
         if m_name in sac_specs:
@@ -207,7 +344,31 @@ def run_stage3_comparison(seed: int = 42, out_path: str = "experiments/stage3_co
             summary_casadi, _ = _run_sac_rollout(ckpt, solver_mode="casadi", seed=seed)
             summary["casadi_avg_compute_ms"] = round(summary_casadi["avg_compute_ms"], 3)
             summary["casadi_success_pct"] = summary_casadi["mission_success_pct"]
+            summary["casadi_total_data_mbit"] = round(summary_casadi["total_data_mbit"], 3)
             summary["casadi_ee_mbit_per_kj"] = round(summary_casadi["energy_efficiency_mbit_per_kj"], 3)
+            results["methods"][m_name] = {
+                "method": m_name,
+                "seed": seed,
+                "summary": summary,
+                "telemetry": telemetry,
+            }
+        elif m_name == "Wang et al. Repro (PPO-NMPC)":
+            ckpt = "weights/baseline_wang_ppo_nmpc.pt"
+            summary, telemetry = _run_ppo_nmpc_rollout(ckpt, solver_mode="projected", seed=seed)
+            summary_casadi, _ = _run_ppo_nmpc_rollout(ckpt, solver_mode="casadi", seed=seed)
+            summary["casadi_avg_compute_ms"] = round(summary_casadi["avg_compute_ms"], 3)
+            summary["casadi_success_pct"] = summary_casadi["mission_success_pct"]
+            summary["casadi_total_data_mbit"] = round(summary_casadi["total_data_mbit"], 3)
+            summary["casadi_ee_mbit_per_kj"] = round(summary_casadi["energy_efficiency_mbit_per_kj"], 3)
+            results["methods"][m_name] = {
+                "method": m_name,
+                "seed": seed,
+                "summary": summary,
+                "telemetry": telemetry,
+            }
+        elif m_name == "NMPC-only":
+            comp = NMPCOnlyBaseline(cfg=SimConfig(num_jammers=4, w_e=0.0), seed=seed, solver_mode="projected")
+            summary, telemetry = _run_competitor_rollout(comp, cfg=SimConfig(num_jammers=4, w_e=0.0), seed=seed)
             results["methods"][m_name] = {
                 "method": m_name,
                 "seed": seed,
@@ -221,21 +382,21 @@ def run_stage3_comparison(seed: int = 42, out_path: str = "experiments/stage3_co
 
         s = results["methods"][m_name]["summary"]
         casadi_note = (
-            f" (CasADi: {s['casadi_avg_compute_ms']:.2f}ms)"
+            f" (CasADi: {s['casadi_avg_compute_ms']:.2f}ms, EE={s['casadi_ee_mbit_per_kj']:.3f})"
             if "casadi_avg_compute_ms" in s
             else ""
         )
         print(
             f"{m_name:<35s} | Succ:{s['mission_success_pct']:5.1f}% | "
             f"Data:{s['total_data_mbit']:6.2f} | E:{s['total_energy_kj']:5.2f}kJ | "
-            f"EE:{s['energy_efficiency_mbit_per_kj']:5.3f} | E_poly:{s['e_poly_m']:4.2f}m | "
+            f"EE:{s['energy_efficiency_mbit_per_kj']:5.3f} | Jerk:{s['rms_jerk_mps3']:5.2f} | "
             f"Time:{s['mission_time_s']:5.1f}s | CPU:{s['avg_compute_ms']:5.2f}ms{casadi_note} | "
             f"Viol:{s['constraint_violations']:3d}"
         )
 
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
-    print(f"\nSaved Stage 3 comparison results to {out_path}")
+    print(f"\nSaved Stage 3/4 comparison results to {out_path}")
     return results
 
 

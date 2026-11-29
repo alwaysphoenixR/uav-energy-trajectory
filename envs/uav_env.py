@@ -109,10 +109,16 @@ class UAVTrajectoryEnv(gym.Env):
             if options is not None
             else self.randomize_scenario
         )
+        rand_scale = (
+            float(options.get("rand_scale", 1.0))
+            if options is not None
+            else 1.0
+        )
         self.p_iot = self.jammer_fleet.reset(
             uav_pos=self.uav.pos,
             randomize=randomize,
             seed=seed,
+            rand_scale=rand_scale,
         )
 
         self.current_step = 0

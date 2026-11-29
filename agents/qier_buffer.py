@@ -155,12 +155,13 @@ class QuantumInspiredBuffer:
 class OffPolicyQiERBuffer:
     """
     Off-Policy Quantum-Inspired Experience Replay (QiER) Buffer following
-    Yuanjian Li et al. (IEEE TWC 2022, Section V-C, Eqs. 30-34).
+    Yuanjian Li et al. (IEEE TWC 2022, Section V-C & Fig. 6, Eqs. 30-34).
 
-    Implements all 3 phases in vectorized float32 storage:
-      1. Quantum Initialization: new transitions initialize to |0> (p_k=1.0, rt_k=0)
-      2. Quantum Preparation: closed-form Grover amplitude rotation driven by |TD_k| and rt_k
-      3. Quantum Measurement: vectorized CDF sampling proportional to (p_k + 1e-4)
+    Upgrades (Stage 4):
+      1. Vectorized binary SumTree for O(log C) priority updates & stratified sampling
+      2. Tempered effective priority eff_p = (p_k + eps)^alpha_q (default alpha_q=0.6)
+      3. Normalized Importance Sampling (IS) weights w_i = (N * P(i))^(-beta) / max(w)
+         to eliminate gradient estimation bias under non-uniform QiER replay.
     """
 
     def __init__(
@@ -168,11 +169,15 @@ class OffPolicyQiERBuffer:
         capacity: int = 50_000,
         state_dim: int = 34,
         action_dim: int = 3,
+        alpha_q: float = 0.6,
+        epsilon_q: float = 1.0e-4,
         seed: int | None = None,
     ):
         self.capacity = int(capacity)
         self.state_dim = int(state_dim)
         self.action_dim = int(action_dim)
+        self.alpha_q = float(alpha_q)
+        self.epsilon_q = float(epsilon_q)
         self.rng = np.random.default_rng(seed)
 
         self.states = np.zeros((self.capacity, self.state_dim), dtype=np.float32)
@@ -181,9 +186,14 @@ class OffPolicyQiERBuffer:
         self.next_states = np.zeros((self.capacity, self.state_dim), dtype=np.float32)
         self.dones = np.zeros(self.capacity, dtype=np.float32)
 
-        # Per-slot qubit collapse probability p_k = |<0|Psi_k>|^2 and replay counter rt_k
+        # Per-slot qubit collapse probability p_k, replay counter rt_k, and SumTree
         self.p_k = np.ones(self.capacity, dtype=np.float32)
+        self.eff_p = np.zeros(self.capacity, dtype=np.float64)
         self.rt_k = np.zeros(self.capacity, dtype=np.int32)
+
+        self.tree_cap = 1 << max(1, (self.capacity - 1).bit_length())
+        self.tree_depth = self.tree_cap.bit_length() - 1
+        self.tree = np.zeros(2 * self.tree_cap, dtype=np.float64)
 
         self.ptr = 0
         self.size = 0
@@ -191,7 +201,7 @@ class OffPolicyQiERBuffer:
         self.rt_max = 1
 
     def memory_mb(self) -> float:
-        """Exact NumPy buffer RAM footprint in MB."""
+        """Exact NumPy buffer + SumTree RAM footprint in MB."""
         total_bytes = (
             self.states.nbytes
             + self.actions.nbytes
@@ -199,9 +209,28 @@ class OffPolicyQiERBuffer:
             + self.next_states.nbytes
             + self.dones.nbytes
             + self.p_k.nbytes
+            + self.eff_p.nbytes
             + self.rt_k.nbytes
+            + self.tree.nbytes
         )
         return float(total_bytes / (1024.0 * 1024.0))
+
+    def _set_leaf(self, idx: int, eff_val: float) -> None:
+        self.eff_p[idx] = eff_val
+        node = self.tree_cap + idx
+        self.tree[node] = eff_val
+        node >>= 1
+        while node >= 1:
+            self.tree[node] = self.tree[2 * node] + self.tree[2 * node + 1]
+            node >>= 1
+
+    def _set_leaves_batch(self, indices: np.ndarray, eff_vals: np.ndarray) -> None:
+        self.eff_p[indices] = eff_vals
+        nodes = self.tree_cap + indices
+        self.tree[nodes] = eff_vals
+        for _ in range(self.tree_depth):
+            nodes = np.unique(nodes >> 1)
+            self.tree[nodes] = self.tree[2 * nodes] + self.tree[2 * nodes + 1]
 
     def add(
         self,
@@ -221,6 +250,8 @@ class OffPolicyQiERBuffer:
 
         self.p_k[idx] = 1.0
         self.rt_k[idx] = 0
+        eff_init = float((1.0 + self.epsilon_q) ** self.alpha_q)
+        self._set_leaf(idx, eff_init)
 
         self.ptr = (idx + 1) % self.capacity
         if self.size < self.capacity:
@@ -239,7 +270,7 @@ class OffPolicyQiERBuffer:
             phi_2 = (rt_k / max(rt_max, 1)) * (current_ep / max_ep) * pi + (pi / 2)
             P_val = (1 - exp(1j * phi_2)) * (1 - 0.5 * (1 - exp(1j * phi_1)))
             p_k   = 0.5 * |P_val - exp(1j * phi_1)|^2
-        Increments rt_k += 1 and updates running delta_max and rt_max.
+        Updates tempered SumTree weights (p_k + eps)^alpha_q in O(log C).
         """
         idx = np.asarray(indices, dtype=np.int64)
         abs_td = np.abs(np.asarray(td_errors, dtype=np.float64))
@@ -247,8 +278,8 @@ class OffPolicyQiERBuffer:
             return
 
         batch_max_td = float(np.max(abs_td))
-        if batch_max_td > self.delta_max:
-            self.delta_max = batch_max_td
+        # Gentle decay prevents an early extreme crash outlier from compressing phi_1 forever
+        self.delta_max = max(batch_max_td, 0.995 * self.delta_max, 1.0e-3)
 
         ep_ratio = float(np.clip(current_ep / max(1, max_ep), 0.0, 1.0))
         rt_ratio = self.rt_k[idx].astype(np.float64) / max(self.rt_max, 1)
@@ -259,28 +290,53 @@ class OffPolicyQiERBuffer:
         exp_phi1 = np.exp(1j * phi_1)
         exp_phi2 = np.exp(1j * phi_2)
         p_val = (1.0 - exp_phi2) * (1.0 - 0.5 * (1.0 - exp_phi1))
-        p_new = 0.5 * (np.abs(p_val - exp_phi1) ** 2)
+        p_new = np.clip(0.5 * (np.abs(p_val - exp_phi1) ** 2), 0.0, 1.0)
 
-        self.p_k[idx] = np.clip(p_new, 0.0, 1.0).astype(np.float32)
+        self.p_k[idx] = p_new.astype(np.float32)
         self.rt_k[idx] += 1
         self.rt_max = max(self.rt_max, int(np.max(self.rt_k[idx])))
 
-    def sample(self, batch_size: int = 128, use_qier: bool = True) -> dict:
+        eff_vals = (p_new + self.epsilon_q) ** self.alpha_q
+        self._set_leaves_batch(idx, eff_vals)
+
+    def sample(
+        self,
+        batch_size: int = 128,
+        use_qier: bool = True,
+        beta: float = 0.4,
+    ) -> dict:
         """
         Quantum Measurement Phase:
-          - use_qier=True: vectorized CDF sampling proportional to (p_k + 1e-4)
-          - use_qier=False: uniform sampling (ablation baseline)
+          - use_qier=True: O(log C) stratified SumTree sampling + normalized IS weights
+          - use_qier=False: uniform sampling with unit IS weights (ablation baseline)
         """
         assert self.size > 0, "Replay buffer is empty!"
-        if use_qier:
-            weights = self.p_k[:self.size].astype(np.float64) + 1.0e-4
-            cdf = np.cumsum(weights)
-            cdf /= cdf[-1]
-            u = self.rng.random(batch_size)
-            indices = np.searchsorted(cdf, u, side="right")
-            indices = np.minimum(indices, self.size - 1)
+        total_p = float(self.tree[1])
+        if use_qier and total_p > 1.0e-12:
+            seg = total_p / float(batch_size)
+            targets = (
+                np.arange(batch_size, dtype=np.float64)
+                + self.rng.uniform(1.0e-7, 1.0 - 1.0e-7, size=batch_size)
+            ) * seg
+            nodes = np.ones(batch_size, dtype=np.int64)
+            rem = targets
+            for _ in range(self.tree_depth):
+                left = 2 * nodes
+                right = left + 1
+                left_vals = self.tree[left]
+                right_vals = self.tree[right]
+                go_right = (rem > left_vals) & (right_vals > 0.0)
+                rem = np.where(go_right, rem - left_vals, rem)
+                nodes = np.where(go_right, right, left)
+            indices = np.clip(nodes - self.tree_cap, 0, self.size - 1)
+
+            probs = np.maximum(self.eff_p[indices], 1.0e-12) / total_p
+            raw_w = np.power(self.size * probs, -float(beta))
+            max_w = float(np.max(raw_w))
+            is_weights = (raw_w / max(max_w, 1.0e-12)).astype(np.float32)
         else:
             indices = self.rng.integers(0, self.size, size=batch_size)
+            is_weights = np.ones(batch_size, dtype=np.float32)
 
         return {
             "states": torch.as_tensor(self.states[indices], dtype=torch.float32),
@@ -288,5 +344,6 @@ class OffPolicyQiERBuffer:
             "rewards": torch.as_tensor(self.rewards[indices], dtype=torch.float32),
             "next_states": torch.as_tensor(self.next_states[indices], dtype=torch.float32),
             "dones": torch.as_tensor(self.dones[indices], dtype=torch.float32),
+            "is_weights": torch.as_tensor(is_weights, dtype=torch.float32),
             "indices": indices,
         }

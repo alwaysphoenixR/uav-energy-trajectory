@@ -41,9 +41,9 @@ class BaseCompetitor:
 class NMPCOnlyBaseline(BaseCompetitor):
     """Pure NMPC tracker tracking geometric waypoints without any DRL planner."""
 
-    def __init__(self, cfg: SimConfig | None = None, seed: int = 42):
+    def __init__(self, cfg: SimConfig | None = None, seed: int = 42, solver_mode: str = "casadi"):
         super().__init__(cfg=cfg, seed=seed)
-        self.tracker = NMPCTracker(NMPCParams.from_sim_config(self.cfg))
+        self.tracker = NMPCTracker(NMPCParams.from_sim_config(self.cfg), solver_mode=solver_mode)
 
     def reset(self, seed: int | None = None) -> None:
         super().reset(seed=seed)

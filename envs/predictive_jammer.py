@@ -99,22 +99,26 @@ class PredictiveJammerFleet:
         uav_pos: np.ndarray | None = None,
         randomize: bool = False,
         seed: int | None = None,
+        rand_scale: float = 1.0,
     ) -> np.ndarray:
         """
         Resets jammer positions, velocities, observation buffers, and prediction metrics.
         When randomize=True, generates perturbed jammer layouts (RMS offset 48-135 m,
-        speeds 0.7-1.5 m/s) and a randomized IoT position. Returns p_iot for the episode.
+        speeds 0.7-1.5 m/s) and a randomized IoT position scaled by rand_scale in [0, 1].
+        Returns p_iot for the episode.
         """
         if seed is not None:
             self.rng = np.random.default_rng(seed)
 
         base_pos, base_vel = self._build_nominal_fleet()
-        if randomize:
+        s = float(np.clip(rand_scale, 0.0, 1.0))
+        if randomize and s > 0.0:
             iot_x = float(self.rng.uniform(259.5, 378.6))
             iot_y = float(self.rng.uniform(332.5, 475.4))
-            p_iot = np.array([iot_x, iot_y, 0.0], dtype=np.float64)
+            p_iot_rand = np.array([iot_x, iot_y, 0.0], dtype=np.float64)
+            p_iot = (1.0 - s) * self.cfg.p_iot_arr + s * p_iot_rand
 
-            radii = self.rng.uniform(48.0, 135.0, size=self.num_jammers)
+            radii = self.rng.uniform(48.0, 135.0, size=self.num_jammers) * s
             angles = self.rng.uniform(0.0, 2.0 * np.pi, size=self.num_jammers)
             offsets = np.column_stack(
                 [radii * np.cos(angles), radii * np.sin(angles), np.zeros(self.num_jammers)]
@@ -126,9 +130,10 @@ class PredictiveJammerFleet:
 
             speeds = self.rng.uniform(0.7, 1.5, size=self.num_jammers)
             headings = self.rng.uniform(0.0, 2.0 * np.pi, size=self.num_jammers)
-            self.velocities = np.column_stack(
+            v_rand = np.column_stack(
                 [speeds * np.cos(headings), speeds * np.sin(headings), np.zeros(self.num_jammers)]
             )
+            self.velocities = (1.0 - s) * base_vel + s * v_rand
         else:
             p_iot = self.cfg.p_iot_arr
             self.positions = base_pos
