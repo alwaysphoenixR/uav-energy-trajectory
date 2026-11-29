@@ -3,6 +3,7 @@ Module: paper.generate_tables
 Auto-generates LaTeX tables directly from configs.sim_config.SimConfig so reported
 simulation and propulsion parameters in paper/main.tex match code constants 100%.
 """
+import json
 from pathlib import Path
 from configs.sim_config import SimConfig
 
@@ -107,6 +108,66 @@ def generate_params_table(
     return out_file
 
 
+def generate_multiseed_robustness_table(
+    summary_json: str | Path = "experiments/multiseed_summary.json",
+    out_path: str | Path = "paper/tables/table_multiseed_robustness.tex",
+) -> Path:
+    """
+    Auto-generates the 90-rollout (3 seeds x 30 randomized 6-jammer scenarios)
+    cross-seed robustness booktabs table from experiments/multiseed_summary.json.
+    """
+    data = json.loads(Path(summary_json).read_text(encoding="utf-8"))
+    cross = data["eval_30_cross_seed"]
+
+    order = [
+        "Proposed QiER-SAC-NMPC",
+        "Energy-SAC-Uniform",
+        "Wang PPO-NMPC",
+    ]
+    best_succ = max(round(cross[m]["succ_pct_mean"], 1) for m in order)
+    best_data = max(round(cross[m]["data_mean"], 2) for m in order)
+    best_ee = max(round(cross[m]["ee_mean"], 3) for m in order)
+    best_viol = min(round(cross[m]["mean_viols_per_ep"], 3) for m in order)
+
+    def _b(expr: str, flag: bool) -> str:
+        return rf"\mathbf{{{expr}}}" if flag else expr
+
+    rows = []
+    for m in order:
+        st = cross[m]
+        name_tex = rf"\textbf{{{m}}}" if m.startswith("Proposed") else m
+        s_str = _b(rf"{st['succ_pct_mean']:.1f} \pm {st['succ_pct_sd']:.1f}", abs(round(st["succ_pct_mean"], 1) - best_succ) < 1e-9)
+        d_str = _b(rf"{st['data_mean']:.2f} \pm {st['data_sd']:.2f}", abs(round(st["data_mean"], 2) - best_data) < 1e-9)
+        e_str = _b(rf"{st['ee_mean']:.3f} \pm {st['ee_sd']:.3f}", abs(round(st["ee_mean"], 3) - best_ee) < 1e-9)
+        v_str = _b(rf"{st['mean_viols_per_ep']:.3f}", abs(round(st["mean_viols_per_ep"], 3) - best_viol) < 1e-9)
+        rows.append(f"{name_tex} & ${s_str}$ & ${d_str}$ & ${e_str}$ & ${v_str}$ \\\\")
+
+    tex_content = "\n".join(
+        [
+            r"\begin{table}[t]",
+            r"\centering",
+            r"\caption{Cross-Seed 6-Jammer Generalization Across 90 Randomized Rollouts (3 Seeds $\times$ 30 Scenarios, Mean $\pm$ SD)}",
+            r"\label{tab:multiseed_robustness}",
+            r"\footnotesize",
+            r"\setlength{\tabcolsep}{3.0pt}",
+            r"\begin{tabular}{@{}lcccc@{}}",
+            r"\toprule",
+            r"\textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{EE} & \textbf{Viols} \\",
+            r" & (\%) & (Mbit) & (Mbit/kJ) & (/ep) \\",
+            r"\midrule",
+            *rows,
+            r"\bottomrule",
+            r"\end{tabular}",
+            r"\end{table}",
+        ]
+    )
+    out_file = Path(out_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_file.write_text(tex_content + "\n", encoding="utf-8")
+    return out_file
+
+
 if __name__ == "__main__":
-    path = generate_params_table()
-    print(f"Generated {path}")
+    p1 = generate_params_table()
+    p2 = generate_multiseed_robustness_table()
+    print(f"Generated {p1} and {p2}")

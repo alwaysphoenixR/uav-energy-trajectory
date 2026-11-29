@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Cross-Seed 6-Jammer Generalization Across 90 Randomized Rollouts (3 Seeds $\times$ 30 Scenarios, Mean $\pm$ SD)}
+\label{tab:multiseed_robustness}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{EE} & \textbf{Viols} \\
+ & (\%) & (Mbit) & (Mbit/kJ) & (/ep) \\
+\midrule
+\textbf{Proposed QiER-SAC-NMPC} & $\mathbf{86.7 \pm 3.3}$ & $\mathbf{20.00 \pm 1.58}$ & $\mathbf{1.644 \pm 0.127}$ & $\mathbf{0.000}$ \\
+Energy-SAC-Uniform & $81.1 \pm 11.7$ & $18.81 \pm 0.82$ & $1.537 \pm 0.054$ & $0.011$ \\
+Wang PPO-NMPC & $66.7 \pm 32.1$ & $17.97 \pm 1.49$ & $1.437 \pm 0.269$ & $\mathbf{0.000}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
