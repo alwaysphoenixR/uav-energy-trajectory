@@ -1,0 +1,143 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{cite}
+\usepackage{subcaption}
+\usepackage{xcolor}
+
+\title{Energy-Efficient and Survival-Aware 3D Trajectory Planning for UAV-Assisted IoT Networks: A Hierarchical QiER-SAC-NMPC Approach}
+
+\author{Rajveer~Singh%
+\thanks{Rajveer Singh is with the Department of Computer Science and Engineering, National Institute of Technology Raipur, Raipur, India.}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Unmanned aerial vehicle (UAV)-assisted Internet of Things (IoT) data collection in contested airspace must jointly maximize uplink throughput, evade moving directional jammers equipped with predictive beam steering, enforce strict 3D kinematic limits, and minimize rotary-wing propulsion energy consumption. Existing hierarchical deep reinforcement learning (DRL) and nonlinear model predictive control (NMPC) architectures achieve zero kinematic violations but neglect onboard propulsion energy efficiency and rely on uniform sample replay. In this work, we extend the survival-aware hierarchical DRL-NMPC paradigm into a unified energy-aware Quantum-Inspired Experience Replay Soft Actor-Critic and NMPC (QiER-SAC-NMPC) framework. A high-level QiER-SAC agent issues 3D tactical waypoints scaled to the controller horizon while a parametric CasADi NMPC tracker projects trajectory rollouts onto exact damped quadrotor kinematics, velocity/acceleration balls, and altitude corridors.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Unmanned aerial vehicle (UAV), Internet of Things (IoT), predictive jamming, nonlinear model predictive control (NMPC), soft actor-critic (SAC), quantum-inspired experience replay (QiER), energy efficiency.
+\end{IEEEkeywords}
+
+% ==============================================================================
+\section{Introduction}
+% ==============================================================================
+Unmanned aerial vehicles (UAVs) offer agile line-of-sight (LoS) relaying and rapid data harvesting for distributed ground Internet of Things (IoT) sensors in emergency, industrial, and contested environments~\cite{wang2026survival,hua2026utf}. However, deploying autonomous rotary-wing UAVs under hostile radio-frequency (RF) interference presents four tightly coupled operational challenges: (i) directional jammers can buffer noisy UAV position measurements and apply polynomial regression to predict future flight states~\cite{wang2026survival}; (ii) direct end-to-end DRL policies operating in raw acceleration space frequently violate physical velocity, acceleration, or altitude constraints~\cite{schulman2017proximal}; (iii) rotary-wing propulsion power dominates onboard battery budgets~\cite{zeng2019energy,qi2026energy}; and (iv) off-policy or on-policy exploration converges slowly under sparse arrival and jamming penalties without amplitude-prioritized replay~\cite{li2022path}.
+
+To bridge survival-aware anti-jamming navigation with propulsion efficiency, this paper builds upon the hierarchical DRL-NMPC control architecture of Wang~\emph{et al.}~\cite{wang2026survival} and introduces three key extensions:
+\begin{enumerate}
+    \item \textbf{Propulsion-Aware Hierarchical Control:} Integrates the rotary-wing aerodynamic power model~\cite{zeng2019energy,qi2026energy} and finite battery state directly into the MDP observation and energy-normalized reward objective.
+    \item \textbf{Sample-Efficient QiER-SAC Tactical Planning:} Combines off-policy maximum-entropy Soft Actor-Critic (SAC)~\cite{haarnoja2018soft} with Grover-inspired priority amplitude amplification~\cite{li2022path} to accelerate policy convergence across contested corridors.
+    \item \textbf{Parametric Warm-Started NMPC \& APF Swarm Extension:} Formulates a parametric CasADi Opti solver for exact damped 3D kinematics ($<5$~ms/step on CPU) and extends cleanly to dual-UAV Artificial Potential Field (APF) collision-free coordination~\cite{feng2026energy}.
+\end{enumerate}
+
+% ==============================================================================
+\section{Related Work}
+% ==============================================================================
+Early anti-jamming UAV path planners relied on offline convex optimization~\cite{zeng2019energy} or end-to-end policy gradients~\cite{wang2025shiguo}, which either assume non-reactive jammers or clip violating actions post-hoc without guaranteeing dynamic feasibility. Wang~\emph{et al.}~\cite{wang2026survival} addressed predictive directional jammers using a hierarchical PPO-NMPC cascade, while Feng~\emph{et al.}~\cite{feng2026energy} modeled multi-UAV collision probability fields via APF shaping and Li~\emph{et al.}~\cite{li2022path} improved cellular-UAV sample efficiency through quantum-inspired replay. Table~\ref{tab:related_work} summarizes how our architecture unifies these capabilities.
+
+\begin{table*}[t]
+\centering
+\caption{Qualitative Comparison With Representative Related Works}
+\label{tab:related_work}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Reference} & \textbf{Predictive Jammers} & \textbf{3D Damped NMPC} & \textbf{Propulsion Energy} & \textbf{QiER Priority} & \textbf{RL Paradigm} & \textbf{Multi-UAV APF} \\
+\midrule
+Wang \emph{et al.} (2026)~\cite{wang2026survival} & \checkmark & \checkmark & $\times$ & $\times$ & PPO & $\times$ \\
+Feng \emph{et al.} (2026)~\cite{feng2026energy} & $\times$ & $\times$ & \checkmark & $\times$ & Multi-Agent DRL & \checkmark \\
+Li \emph{et al.} (2022)~\cite{li2022path} & $\times$ & $\times$ & $\times$ & \checkmark & Off-Policy DRL & $\times$ \\
+Qi \emph{et al.} / Zeng \emph{et al.}~\cite{qi2026energy,zeng2019energy} & $\times$ & $\times$ & \checkmark & $\times$ & Convex Opt. & $\times$ \\
+S. Wang \emph{et al.} (2025)~\cite{wang2025shiguo} & Partial & $\times$ & $\times$ & $\times$ & DRL & $\times$ \\
+\textbf{Proposed (This Work)} & \checkmark & \checkmark & \checkmark & \checkmark & \textbf{QiER-SAC + NMPC} & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ==============================================================================
+\section{System Models}
+% ==============================================================================
+\subsection{3D UAV Kinematics and Rotary-Wing Propulsion Energy}
+Let discrete time slots have duration $\Delta t = 0.2$~s. Denoting UAV 3D position $\mathbf{p}_v(n) \in \mathbb{R}^3$, velocity $\mathbf{v}_v(n) \in \mathbb{R}^3$, and commanded acceleration $\mathbf{a}(n) \in \mathbb{R}^3$, damped quadrotor kinematics evolve according to~\cite{wang2026survival}:
+\begin{align}
+\mathbf{p}_v(n+1) &= \mathbf{p}_v(n) + \mathbf{v}_v(n)\Delta t + \frac{1}{2}\mathbf{a}(n)\Delta t^2, \label{eq:kin_pos} \\
+\mathbf{v}_v(n+1) &= \mathbf{v}_v(n) + \bigl(\mathbf{a}(n) - k_d \mathbf{v}_v(n)\bigr)\Delta t, \label{eq:kin_vel}
+\end{align}
+where $k_d$ is aerodynamic drag damping, subject to speed $\|\mathbf{v}_v(n)\|_2 \le V_{\max}$, acceleration $\|\mathbf{a}(n)\|_2 \le A_{\max}$, and altitude $Z_{\min} \le p_{v,z}(n) \le Z_{\max}$.
+
+Following Zeng~\emph{et al.}~\cite{zeng2019energy} and Qi~\emph{et al.}~\cite{qi2026energy}, instantaneous rotary-wing propulsion power (in Watts) at speed $v = \|\mathbf{v}_v\|_2$ is:
+\begin{equation}
+P(v) = P_0\!\left(1 + \frac{3v^2}{U_{\text{tip}}^2}\right)
++ P_i \left(\sqrt{1 + \frac{v^4}{4v_0^4}} - \frac{v^2}{2v_0^2}\right)^{1/2}
++ \frac{1}{2} d_0 \rho s A v^3, \label{eq:prop_power}
+\end{equation}
+yielding hover power $P_{\text{hover}} = P_0 + P_i = 168.49\text{ W}$ and slot energy consumption $E(n) = P(\|\mathbf{v}_v(n+1)\|_2)\Delta t$, with normalized battery state $b(n) = \max\bigl(0, 1 - \sum_{k=1}^{n} E(k)/E_{\text{batt}}\bigr)$.
+
+\subsection{Moving Predictive Jammer Fleet}
+The airspace contains $M$ mobile ground jammers ($p_{j,z}^m = 0$) moving at $\mathbf{p}_j^m(n+1) = \mathbf{p}_j^m(n) + \mathbf{v}_j^m \Delta t$. Each jammer maintains a rolling FIFO buffer of length $L_{\text{obs}}$ containing noisy UAV positions $\tilde{\mathbf{p}}_v(k) = \mathbf{p}_v(k) + \mathbf{w}_{\text{obs}}(k)$, where $\mathbf{w}_{\text{obs}}(k) \sim \mathcal{N}(\mathbf{0}, \sigma_{\text{obs}}^2 \mathbf{I}_3)$. Fitting a degree-$k_{\text{fit}}=2$ least-squares polynomial over relative time offsets yields the one-step-ahead estimate $\hat{\mathbf{p}}_v^m(n+1)$, which steers unit beam direction $\mathbf{d}_j^m(n+1) = (\hat{\mathbf{p}}_v^m(n+1) - \mathbf{p}_j^m(n+1)) / \|\hat{\mathbf{p}}_v^m(n+1) - \mathbf{p}_j^m(n+1)\|_2$. Mission-averaged polynomial prediction accuracy is evaluated via:
+\begin{equation}
+E_{\text{poly}} = \frac{1}{|\mathcal{N}_{\text{valid}}| M} \sum_{n \in \mathcal{N}_{\text{valid}}} \sum_{m=1}^{M} \bigl\| \hat{\mathbf{p}}_v^m(n+1) - \mathbf{p}_v(n+1) \bigr\|_2. \label{eq:e_poly}
+\end{equation}
+
+\subsection{Wireless Channel and Logistic Beam Interference}
+The desired received signal power from ground IoT node $\mathbf{p}_{\text{IoT}}$ over distance $d_{v,i} = \|\mathbf{p}_v - \mathbf{p}_{\text{IoT}}\|_2$ is $P_{\text{rx,sig}} = P_{\text{IoT}}\rho_0 d_{v,i}^{-\eta}$. Each jammer $m$ induces logistic directional antenna gain as a function of off-boresight angle $\theta_{\text{off}}^m$:
+\begin{equation}
+G_{\text{jam}}(\theta_{\text{off}}^m) = \frac{1}{1 + \exp\bigl(-\kappa(\cos\theta_{\text{off}}^m - \cos\theta_{\text{th}})\bigr)}, \label{eq:beam_gain}
+\end{equation}
+where $\cos\theta_{\text{off}}^m = \frac{\mathbf{p}_v - \mathbf{p}_j^m}{\|\mathbf{p}_v - \mathbf{p}_j^m\|_2} \cdot \mathbf{d}_j^m$. The instantaneous SINR $\Gamma(n)$ and collected slot data $R(n)$ (in bits) are:
+\begin{align}
+\Gamma(n) &= \frac{P_{\text{IoT}}\rho_0 d_{v,i}(n)^{-\eta}}{\sigma^2 + \sum_{m=1}^{M} P_{\text{jam}}\rho_0 \bigl(d_{v,j}^m(n)\bigr)^{-\eta} G_{\text{jam}}(\theta_{\text{off}}^m)}, \label{eq:sinr} \\
+R(n) &= B \log_2\bigl(1 + \Gamma(n)\bigr)\Delta t. \label{eq:rate}
+\end{align}
+
+% ==============================================================================
+\section{Problem Formulation}
+% ==============================================================================
+We aim to synthesize a causal feedback trajectory policy maximizing joint survival-aware throughput and mission energy efficiency subject to kinematic feasibility, data quota $R_{\text{req}}$, destination arrival tolerance $d_{\text{tol}}$, and battery capacity:
+\begin{align}
+\text{(P1)} \quad \max_{\{\mathbf{a}(n)\}} \quad & \mathbb{E}\!\left[\sum_{n=0}^{N-1} \Bigl(\omega_d \bar{J}_{\text{data}}(n) + \omega_u \bar{J}_{\text{unpred}}(n) - \omega_n \bar{J}_{\text{nav}}(n) \Bigr.\right. \nonumber \\
+& \qquad\qquad\qquad\quad \Bigl.\left. -\, \omega_c C_{\text{viol}}(n) - \omega_e \frac{P(n)}{P_{\text{hover}}}\Bigr)\right] \label{eq:p1_obj} \\
+\text{s.t.} \quad & \text{\eqref{eq:kin_pos}--\eqref{eq:kin_vel}}, \quad \|\mathbf{v}_v(n)\|_2 \le V_{\max}, \quad \|\mathbf{a}(n)\|_2 \le A_{\max}, \nonumber \\
+& Z_{\min} \le p_{v,z}(n) \le Z_{\max}, \quad \sum_{n} R(n) \ge R_{\text{req}}, \quad \|\mathbf{p}_v(N) - \mathbf{p}_f\|_2 \le d_{\text{tol}}. \nonumber
+\end{align}
+
+We cast (P1) as a continuous-control Markov Decision Process (MDP) with state vector $\mathbf{o}_n \in \mathbb{R}^{9+6M}$ (or $\mathbb{R}^{10+6M}$ with normalized remaining battery ratio):
+\begin{equation}
+\mathbf{o}_n = \left[ \frac{\mathbf{v}_v}{V_{\max}}, \; \frac{\mathbf{p}_v - \mathbf{p}_{\text{IoT}}}{D_{\text{mis}}}, \; \frac{\mathbf{p}_v - \mathbf{p}_f}{D_{\text{mis}}}, \; \left\{\frac{\mathbf{p}_v - \mathbf{p}_j^m}{D_{\text{mis}}}, \; \mathbf{d}_j^m\right\}_{m=1}^{M}, \; \bigl(b(n)\bigr) \right]^\top,
+\end{equation}
+where $D_{\text{mis}} = \|\mathbf{p}_f - \mathbf{p}_0\|_2$. At each decision epoch, the high-level DRL policy emits a tactical direction vector $\mathbf{u}_n \in [-1, 1]^3$ defining the reference horizon $\mathbf{p}_{\text{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\text{step}}\mathbf{u}_n$, $k=1,\dots,N_{\text{mpc}}$, tracked via the parametric NMPC controller.
+
+% ==============================================================================
+\section{Hierarchical QiER-SAC-NMPC Framework}
+% ==============================================================================
+\textit{[Placeholder for Stage 2: Soft Actor-Critic (SAC) maximum-entropy policy architecture, Quantum-Inspired Priority Replay amplitude rotation derivation, and parametric warm-started CasADi NMPC algorithm block.]}
+
+% ==============================================================================
+\section{Simulation Setup and Evaluation}
+% ==============================================================================
+Table~\ref{tab:sim_params} lists all exact physical, wireless channel, predictive jammer, NMPC, and propulsion parameters used across our benchmark evaluations.
+
+\input{tables/table_params}
+
+\textit{[Placeholder for Stage 3: Multi-seed training curves, 3D trajectory visualizations across 4/6/8 jammers, ablation table across PPO-Direct, Hierarchical PPO-NMPC, QiER-PPO-NMPC, and QiER-SAC-NMPC, plus statistical significance tests.]}
+
+% ==============================================================================
+\section{Multi-UAV APF Swarm Extension}
+% ==============================================================================
+\textit{[Placeholder for Stage 3: Dual-UAV cooperative Artificial Potential Field (APF) collision deconfliction and decentralized NMPC scalability validation.]}
+
+% ==============================================================================
+\section{Conclusion}
+% ==============================================================================
+\textit{[Placeholder for final quantitative takeaways and future directions.]}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -1,224 +1,276 @@
 """
 Module: envs.uav_env
-Gymnasium Environment wrapper for 3D UAV Trajectory Planning
-integrating UAVDynamics and WirelessChannel.
+Upgraded Gymnasium Environment matching Wang et al. (IEEE IoT J., 2026) Eq. (25), (27),
+(30), (31) with predictive directional jammers, rotary-wing propulsion energy tracking,
+pre-clipping constraint violation flags, and per-step telemetry logging.
 """
-from dataclasses import dataclass, field
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 
+from configs.sim_config import SimConfig
 from envs.uav_dynamics import UAVDynamics, UAVPhysicalParams
+from envs.predictive_jammer import PredictiveJammerFleet
 from envs.channel_model import WirelessChannel, ChannelParameters
-
-@dataclass
-class EnvRewardWeights:
-    w_data: float = 1.5
-    w_energy: float = 0.8
-    w_dist: float = 0.5
-    w_jam: float = 1.0
-    w_crash: float = 50.0
-
-@dataclass
-class AirspaceConfig:
-    x_bounds: tuple = (0.0, 1000.0)
-    y_bounds: tuple = (0.0, 1000.0)
-    z_bounds: tuple = (20.0, 200.0)
-    
-    start_pos: np.ndarray = field(default_factory=lambda: np.array([50.0, 50.0, 50.0]))
-    dest_pos: np.ndarray = field(default_factory=lambda: np.array([900.0, 900.0, 100.0]))
-    iot_pos: np.ndarray = field(default_factory=lambda: np.array([500.0, 500.0, 0.0]))
-    jammer_pos: np.ndarray = field(default_factory=lambda: np.array([450.0, 550.0, 0.0]))
-    
-    # Cylindrical static obstacles: (x, y, radius, height)
-    obstacles: list = field(default_factory=lambda: [
-        (350.0, 350.0, 50.0, 180.0),
-        (650.0, 650.0, 60.0, 190.0)
-    ])
-    
-    dest_tolerance: float = 30.0        # meters
-    dt: float = 0.5                     # time step per macro action (seconds)
-    max_steps: int = 250                # episode truncation limit (125s at dt=0.5s)
-    battery_capacity_j: float = 60000.0 # finite onboard battery capacity in Joules (60 kJ)
-    iot_data_buffer_mbits: float = 200.0 # finite IoT sensor uplink buffer (Mbits)
-    r_norm: float = 5.0e6               # 5 Mbps normalization for data rate
-    p_norm: float = 1200.0              # Power normalization (W) keeping energy penalty balanced with navigation progress
 
 
 class UAVTrajectoryEnv(gym.Env):
     """
-    3D UAV Airspace Navigation Environment with Contested RF Spectrum.
+    3D UAV Trajectory Planning Environment under Moving Directional Predictive Jammers.
     """
-    metadata = {'render_modes': ['human']}
 
-    def __init__(self, air_cfg: AirspaceConfig = None, reward_weights: EnvRewardWeights = None):
-        super(UAVTrajectoryEnv, self).__init__()
-        
-        self.air_cfg = air_cfg if air_cfg is not None else AirspaceConfig()
-        self.reward_weights = reward_weights if reward_weights is not None else EnvRewardWeights()
-        
-        self.uav_params = UAVPhysicalParams(
-            v_max=20.0, a_max=5.0,
-            z_min=self.air_cfg.z_bounds[0],
-            z_max=self.air_cfg.z_bounds[1]
+    metadata = {"render_modes": ["human"]}
+
+    def __init__(
+        self,
+        cfg: SimConfig | None = None,
+        include_battery_obs: bool = False,
+        enforce_battery_limit: bool = False,
+        randomize_scenario: bool = False,
+        seed: int | None = None,
+    ):
+        super().__init__()
+        self.cfg = cfg if cfg is not None else SimConfig()
+        self.include_battery_obs = bool(include_battery_obs)
+        self.enforce_battery_limit = bool(enforce_battery_limit)
+        self.randomize_scenario = bool(randomize_scenario)
+
+        self.uav_params = UAVPhysicalParams.from_sim_config(self.cfg)
+        self.uav = UAVDynamics(
+            params=self.uav_params,
+            initial_pos=self.cfg.p_start_arr,
+            initial_vel=self.cfg.v_init_arr,
         )
-        self.uav = UAVDynamics(params=self.uav_params, initial_pos=self.air_cfg.start_pos)
         self.dynamics = self.uav
-        self.channel = WirelessChannel()
-        self.battery_capacity_j = self.air_cfg.battery_capacity_j
-        self.max_steps = self.air_cfg.max_steps
-        self.dt = self.air_cfg.dt
-        
-        self.d_init = float(np.linalg.norm(self.air_cfg.dest_pos - self.air_cfg.start_pos))
-        
-        # Action space: 3D continuous heading displacement / tactical vector in [-1.0, 1.0]^3
+        self.channel = WirelessChannel(ChannelParameters.from_sim_config(self.cfg))
+        self.jammer_fleet = PredictiveJammerFleet(
+            cfg=self.cfg,
+            num_jammers=self.cfg.num_jammers,
+            seed=seed,
+        )
+
+        self.d_mis = self.cfg.d_mis
+        self.max_steps = self.cfg.max_steps
+        self.dt = self.cfg.dt
+
+        # Action space: normalized 3D acceleration vector (Direct DRL) or tactical heading
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(3,), dtype=np.float32)
-        
-        # Observation space (dim 13):
-        # [(p - p_dest)/D_init (3), (p - p_iot)/D_init (3), (p - p_jam)/D_init (3), v/V_max (3), remaining_battery (1)]
-        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(13,), dtype=np.float32)
-        
-        self.reset()
+
+        # Base observation: [v/V_max (3), (p - p_iot)/D_mis (3), (p - p_dest)/D_mis (3),
+        #                    {(p - p_j^m)/D_mis (3), d_j^m (3)}_{m=1}^M] => 9 + 6*M dims
+        base_dim = 9 + 6 * self.cfg.num_jammers
+        obs_dim = base_dim + (1 if self.include_battery_obs else 0)
+        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(obs_dim,), dtype=np.float32)
+
+        self.p_iot = self.cfg.p_iot_arr
+        self.current_step: int = 0
+        self.total_data_mbit: float = 0.0
+        self.prev_dist_dest: float = self.d_mis
+        self.violation_count: int = 0
+        self.telemetry: list[dict] = []
+        self.trajectory_history: list[np.ndarray] = []
+
+        self.reset(seed=seed)
 
     @property
     def total_energy_j(self) -> float:
-        return float(self.uav.total_energy_joules)
+        return self.uav.total_energy_j
 
     @property
     def remaining_battery(self) -> float:
-        return max(0.0, 1.0 - self.total_energy_j / self.battery_capacity_j)
+        return self.uav.remaining_battery_ratio
 
     def _get_obs(self) -> np.ndarray:
-        rel_dest = (self.uav.pos - self.air_cfg.dest_pos) / self.d_init
-        rel_iot = (self.uav.pos - self.air_cfg.iot_pos) / self.d_init
-        rel_jam = (self.uav.pos - self.air_cfg.jammer_pos) / self.d_init
-        norm_vel = self.uav.vel / self.uav_params.v_max
-        rem_battery = np.array([self.remaining_battery], dtype=np.float32)
-        
-        obs = np.concatenate([rel_dest, rel_iot, rel_jam, norm_vel, rem_battery]).astype(np.float32)
-        return obs
+        v_norm = self.uav.vel / self.cfg.v_max
+        rel_iot = (self.uav.pos - self.p_iot) / self.d_mis
+        rel_dest = (self.uav.pos - self.cfg.p_dest_arr) / self.d_mis
 
-    def reset(self, seed=None, options=None):
+        jam_parts = []
+        for m in range(self.cfg.num_jammers):
+            rel_jm = (self.uav.pos - self.jammer_fleet.positions[m]) / self.d_mis
+            beam_m = self.jammer_fleet.beams[m]
+            jam_parts.append(rel_jm)
+            jam_parts.append(beam_m)
+
+        obs_parts = [v_norm, rel_iot, rel_dest, *jam_parts]
+        if self.include_battery_obs:
+            obs_parts.append(np.array([self.uav.remaining_battery_ratio], dtype=np.float64))
+
+        return np.concatenate(obs_parts).astype(np.float32)
+
+    def reset(self, seed: int | None = None, options: dict | None = None):
         super().reset(seed=seed)
-        self.uav.reset(initial_pos=self.air_cfg.start_pos)
+        self.uav.reset(
+            initial_pos=self.cfg.p_start_arr,
+            initial_vel=self.cfg.v_init_arr,
+        )
+        randomize = (
+            bool(options.get("randomize_scenario", self.randomize_scenario))
+            if options is not None
+            else self.randomize_scenario
+        )
+        self.p_iot = self.jammer_fleet.reset(
+            uav_pos=self.uav.pos,
+            randomize=randomize,
+            seed=seed,
+        )
+
         self.current_step = 0
-        self.total_bits_collected = 0.0
-        self.prev_dist_dest = float(np.linalg.norm(self.uav.pos - self.air_cfg.dest_pos))
+        self.total_data_mbit = 0.0
+        self.prev_dist_dest = float(np.linalg.norm(self.uav.pos - self.cfg.p_dest_arr))
+        self.violation_count = 0
+        self.telemetry = []
         self.trajectory_history = [np.copy(self.uav.pos)]
         return self._get_obs(), {}
 
-    def _check_collision_or_oob(self, pos: np.ndarray) -> bool:
-        # Check out of bounds
-        if (pos[0] < self.air_cfg.x_bounds[0] or pos[0] > self.air_cfg.x_bounds[1] or
-            pos[1] < self.air_cfg.y_bounds[0] or pos[1] > self.air_cfg.y_bounds[1] or
-            pos[2] < self.air_cfg.z_bounds[0] or pos[2] > self.air_cfg.z_bounds[1]):
-            return True
-            
-        # Check static obstacles
-        for ox, oy, r, h in self.air_cfg.obstacles:
-            if np.hypot(pos[0] - ox, pos[1] - oy) <= r and pos[2] <= h:
-                return True
-        return False
-
     def step(self, action: np.ndarray):
         """
-        Executes one step in the environment.
-        Action can be a 3D tactical heading displacement vector u_ppo or direct acceleration a_cmd.
+        PPO-Direct step: maps action in [-1, 1]^3 directly to physical acceleration
+        a_cmd = a_max * action, then delegates to step_with_acc(a_cmd).
         """
-        dt = self.air_cfg.dt
-        
-        action = np.array(action, dtype=np.float64)
-        # If action represents a unit heading/tactical displacement vector, scale to acceleration command:
-        norm_act = np.linalg.norm(action)
-        if norm_act > 1.0:
-            action = action / norm_act
-            
-        # Target velocity based on tactical action:
-        target_vel = action * self.uav_params.v_max
-        commanded_acc = (target_vel - self.uav.vel) / dt
-        
-        return self.step_with_acc(commanded_acc)
+        act = np.clip(np.asarray(action, dtype=np.float64), -1.0, 1.0)
+        a_cmd = self.cfg.a_max * act
+        return self.step_with_acc(a_cmd)
 
     def step_with_acc(self, commanded_acc: np.ndarray):
         """
-        Step environment directly using physical acceleration command (e.g. from NMPC controller).
+        Executes one discrete-time environment slot using acceleration command a_cmd
+        (used both directly and by the low-level NMPC tracker).
         """
         self.current_step += 1
-        dt = self.air_cfg.dt
-        commanded_acc = np.array(commanded_acc, dtype=np.float64)
+        dt = self.cfg.dt
+        a_cmd = np.asarray(commanded_acc, dtype=np.float64)
 
-        # Record raw pre-clipping kinematic violations BEFORE UAVDynamics.step() clips acceleration/velocity
-        raw_violation = (
-            (np.linalg.norm(commanded_acc) > self.uav.params.a_max + 1e-3)
-            or (np.linalg.norm(self.uav.vel + commanded_acc * dt) > self.uav.params.v_max + 1e-3)
+        # 1. Predictive jammer fleet observes current noisy UAV pos and aims next beams
+        p_jams, d_beams = self.jammer_fleet.step_and_predict(self.uav.pos)
+
+        # 2. Step UAV physics (records raw pre-clipping violation flags before optional clip)
+        pos, vel, step_energy_j = self.uav.step(
+            commanded_acc=a_cmd,
+            dt=dt,
+            clip_constraints=True,
+            space_bounds=self.cfg.space_bounds,
         )
-
-        pos, vel, step_energy = self.uav.step(commanded_acc, dt)
+        # Keep horizontal coordinates bounded inside airspace volume if clipping triggered
+        pos[0] = float(np.clip(pos[0], 0.0, self.cfg.space_bounds[0]))
+        pos[1] = float(np.clip(pos[1], 0.0, self.cfg.space_bounds[1]))
+        self.uav.pos = pos
         self.trajectory_history.append(np.copy(pos))
-        
-        # Wireless channel observation (capped by finite IoT uplink buffer)
-        rate_bps, sinr = self.channel.compute_data_rate(pos, self.air_cfg.iot_pos, [self.air_cfg.jammer_pos])
-        max_buffer_bits = self.air_cfg.iot_data_buffer_mbits * 1.0e6
-        remaining_buffer_bits = max(0.0, max_buffer_bits - self.total_bits_collected)
-        bits_collected = min(rate_bps * dt, remaining_buffer_bits)
-        effective_rate_bps = bits_collected / dt
-        self.total_bits_collected += bits_collected
-        
-        # Jammer exposure indicator (in main beam of directional jammer)
-        rel_jam = pos - self.air_cfg.jammer_pos
-        dist_jam = max(1.0, float(np.linalg.norm(rel_jam)))
-        cos_theta = rel_jam[2] / dist_jam
-        angle_deg = np.degrees(np.arccos(np.clip(cos_theta, -1.0, 1.0)))
-        in_jam_beam = 1.0 if angle_deg <= (self.channel.params.jam_beamwidth_deg / 2.0) else 0.0
-        
-        # Check collision, out of bounds, and battery depletion
-        is_crash = self._check_collision_or_oob(pos)
-        rem_battery = self.remaining_battery
-        battery_depleted = rem_battery <= 0.0
-        
-        # Compute Reward:
-        # r_t = w_data * (R_t / R_norm) - w_energy * (P_t / P_norm) + w_dist * progress_shaping
-        #       - w_jam * in_jam_beam - w_crash * (is_crash or battery_depleted)
-        p_instantaneous = step_energy / dt
-        dist_dest = float(np.linalg.norm(pos - self.air_cfg.dest_pos))
-        progress_norm = (self.prev_dist_dest - dist_dest) / max(1e-6, self.uav_params.v_max * dt)
-        self.prev_dist_dest = dist_dest
-        dist_shaping = (4.0 * progress_norm) - 0.2 * (dist_dest / self.d_init)
-        
-        reward = (
-            self.reward_weights.w_data * (effective_rate_bps / self.air_cfg.r_norm)
-            - self.reward_weights.w_energy * (p_instantaneous / self.air_cfg.p_norm)
-            + self.reward_weights.w_dist * dist_shaping
-            - self.reward_weights.w_jam * in_jam_beam
+
+        # 3. Record actual position for mission-averaged polynomial prediction error E_poly
+        e_poly_step = self.jammer_fleet.record_actual_position(pos)
+
+        # 4. Evaluate wireless link & directional jammer interference
+        data_mbit, sinr_db, beam_gains = self.channel.compute_slot_throughput(
+            p_uav=pos,
+            p_iot=self.p_iot,
+            jammer_positions=p_jams,
+            jammer_beams=d_beams,
+            dt=dt,
         )
-        
-        if is_crash or battery_depleted:
-            reward -= self.reward_weights.w_crash
-            
-        # Termination and truncation checks
+        prev_data = self.total_data_mbit
+        self.total_data_mbit += data_mbit
+        eff_data_mbit = max(0.0, min(self.cfg.r_required_mbit, prev_data + data_mbit) - prev_data)
+
+        # 5. Compute reward components matching Wang et al. Eq. (25), (27), (30), (31)
+        dist_dest = float(np.linalg.norm(pos - self.cfg.p_dest_arr))
+        progress = self.prev_dist_dest - dist_dest
+        self.prev_dist_dest = dist_dest
+        max_step_dist = max(1e-6, self.cfg.v_max * dt)
+
+        j_data_bar = eff_data_mbit / self.cfg.r_slot_max_mbit
+        j_nav_bar = (dist_dest / self.d_mis) - 1.5 * (progress / max_step_dist)
+
+        evasion_terms = []
+        active_mission_progress = (progress > 0.0) or (prev_data < self.cfg.r_required_mbit)
+        for m in range(self.cfg.num_jammers):
+            rel_m = pos - p_jams[m]
+            dist_jm = float(np.linalg.norm(rel_m))
+            proj = float(np.dot(rel_m, d_beams[m]))
+            d_perp = float(np.linalg.norm(rel_m - proj * d_beams[m]))
+            g_m = float(beam_gains[m])
+
+            if g_m > self.cfg.g_safe:
+                term_m = -(g_m - self.cfg.g_safe) / max(1e-6, 1.0 - self.cfg.g_safe)
+            else:
+                if active_mission_progress or dist_jm <= 350.0:
+                    term_m = ((self.cfg.g_safe - g_m) / max(1e-6, self.cfg.g_safe)) * min(
+                        1.0, d_perp / self.cfg.r_beam_ref
+                    )
+                else:
+                    term_m = 0.0
+            evasion_terms.append(term_m)
+        j_unpred_bar = float(np.mean(evasion_terms)) if evasion_terms else 0.0
+
+        c_viol = 1.0 if self.uav.last_raw_violation else 0.0
+        if self.uav.last_raw_violation:
+            self.violation_count += 1
+
+        power_w = step_energy_j / dt
+        r_energy = self.cfg.w_e * (power_w / self.cfg.p_hover)
+
+        reward = float(
+            self.cfg.w_d * j_data_bar
+            + self.cfg.w_u * j_unpred_bar
+            - self.cfg.w_n * j_nav_bar
+            - self.cfg.w_c * c_viol
+            - r_energy
+        )
+
+        # 6. Termination and truncation
+        reached_dest = (dist_dest <= self.cfg.dest_tol) and (
+            self.total_data_mbit >= self.cfg.r_required_mbit
+        )
+        battery_depleted = self.enforce_battery_limit and (self.uav.remaining_battery_ratio <= 0.0)
+
         terminated = False
-        if is_crash or battery_depleted:
+        if reached_dest:
+            reward += 15.0
             terminated = True
-        elif dist_dest <= self.air_cfg.dest_tolerance:
-            reward += 100.0  # Mission success bonus
+        elif battery_depleted:
+            reward -= 25.0
             terminated = True
-            
-        truncated = self.current_step >= self.max_steps
-            
-        info = {
-            'pos': pos,
-            'vel': vel,
-            'rate_bps': rate_bps,
-            'sinr': sinr,
-            'step_energy_joules': step_energy,
-            'total_energy_kj': self.uav.total_energy_joules / 1000.0,
-            'remaining_battery': rem_battery,
-            'battery_depleted': battery_depleted,
-            'total_data_mbits': self.total_bits_collected / 1.0e6,
-            'dist_to_dest': dist_dest,
-            'is_crash': is_crash,
-            'in_jam_beam': in_jam_beam,
-            'kinematic_violation': bool(raw_violation)
+
+        truncated = bool(self.current_step >= self.max_steps)
+
+        # 7. Per-step telemetry record
+        step_log = {
+            "step": self.current_step,
+            "position": np.copy(pos),
+            "velocity": np.copy(vel),
+            "acceleration": np.copy(self.uav.acc),
+            "power_w": float(power_w),
+            "energy_j": float(step_energy_j),
+            "data_mbit": float(data_mbit),
+            "sinr_db": float(sinr_db),
+            "e_poly_step": float(e_poly_step),
+            "violation": bool(self.uav.last_raw_violation),
         }
-        
+        self.telemetry.append(step_log)
+
+        info = {
+            "step": self.current_step,
+            "pos": np.copy(pos),
+            "vel": np.copy(vel),
+            "acc": np.copy(self.uav.acc),
+            "power_w": float(power_w),
+            "step_energy_j": float(step_energy_j),
+            "total_energy_j": float(self.uav.total_energy_j),
+            "total_energy_kj": float(self.uav.total_energy_j / 1000.0),
+            "remaining_battery_ratio": float(self.uav.remaining_battery_ratio),
+            "battery_depleted": bool(battery_depleted),
+            "data_mbit": float(data_mbit),
+            "total_data_mbit": float(self.total_data_mbit),
+            "sinr_db": float(sinr_db),
+            "beam_gains": np.copy(beam_gains),
+            "e_poly_step": float(e_poly_step),
+            "e_poly_mean": float(self.jammer_fleet.mean_e_poly),
+            "dist_to_dest": float(dist_dest),
+            "reached_dest": bool(reached_dest),
+            "kinematic_violation": bool(self.uav.last_raw_violation),
+            "violation_flags": dict(self.uav.last_violation_flags),
+            "violation_count": int(self.violation_count),
+            "flight_distance_m": float(self.uav.flight_distance_m),
+        }
+
         return self._get_obs(), reward, terminated, truncated, info
