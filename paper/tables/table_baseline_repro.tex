@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering
+\caption{Stage 2 Baseline Reproduction on Nominal Seed-42 Four-Jammer Scenario (Table VII + Propulsion Energy)}
+\label{tab:baseline_repro}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{$E_{\mathrm{poly}}$} & \textbf{Dist.} & \textbf{Time} & \textbf{CPU} & \textbf{Avg Acc.} & \textbf{RMS Jerk} & \textbf{Viol.} & \textbf{Energy} & \textbf{EE} \\
+ & (\%) & (Mbit) & (m) & (m) & (s) & (ms) & (m/s$^2$) & (m/s$^3$) & & (kJ) & (Mbit/kJ) \\
+\midrule
+\textbf{DRL-NMPC (Wang et al. Repro)} & 100\% & 16.13 & 3.82 & 1132.4 & 75.6 & 7.07 & 0.93 & 1.37 & 0 & 10.46 & 1.543 \\
+NMPC-only & 100\% & 21.64 & 3.83 & 1117.4 & 74.6 & 6.69 & 0.87 & 1.40 & 0 & 10.32 & 2.097 \\
+PPO-direct & 0\% & 28.23 & 3.82 & 1144.7 & 120.0 & 0.21 & 0.55 & 0.16 & 2 & 15.33 & 1.842 \\
+PSO & 100\% & 21.57 & 3.83 & 1118.8 & 74.8 & 9.63 & 1.02 & 4.42 & 0 & 10.34 & 2.087 \\
+IBUR & 100\% & 22.92 & 3.87 & 1120.5 & 81.4 & 0.12 & 3.22 & 18.98 & 3 & 10.83 & 2.117 \\
+SPOC & 100\% & 23.07 & 3.85 & 1117.2 & 83.0 & 0.02 & 3.25 & 20.85 & 0 & 10.95 & 2.108 \\
+\bottomrule
+\end{tabular}
+\end{table*}

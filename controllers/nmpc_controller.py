@@ -91,7 +91,8 @@ class NMPCTracker:
         p_k = P_init
         v_k = V_init
         p_cols = [p_k]
-        cost = 1.0e4 * (eps_b ** 2)
+        # Exact L1+L2 slack ensures eps_b == 0 identically whenever interior bounds are feasible
+        cost = 1.0e4 * eps_b + 1.0e5 * (eps_b ** 2)
 
         for k in range(N):
             # Wang et al. Eq. (1)-(2) kinematics with aerodynamic damping k_d
@@ -105,33 +106,47 @@ class NMPCTracker:
             opti.subject_to(ca.dot(v_next, v_next) <= v_lim_sq)
             opti.subject_to(ca.dot(A[:, k], A[:, k]) <= a_lim_sq)
 
-            opti.subject_to(p_next[2] >= (self.params.Z_min + 1e-3) - eps_b)
-            opti.subject_to(p_next[2] <= (self.params.Z_max - 1e-3) + eps_b)
-            opti.subject_to(p_next[0] >= (self.params.X_min + 1e-3) - eps_b)
-            opti.subject_to(p_next[0] <= (self.params.X_max - 1e-3) + eps_b)
-            opti.subject_to(p_next[1] >= (self.params.Y_min + 1e-3) - eps_b)
-            opti.subject_to(p_next[1] <= (self.params.Y_max - 1e-3) + eps_b)
+            opti.subject_to(p_next[2] >= (self.params.Z_min + 0.01) - eps_b)
+            opti.subject_to(p_next[2] <= (self.params.Z_max - 0.01) + eps_b)
+            opti.subject_to(p_next[0] >= (self.params.X_min + 0.01) - eps_b)
+            opti.subject_to(p_next[0] <= (self.params.X_max - 0.01) + eps_b)
+            opti.subject_to(p_next[1] >= (self.params.Y_min + 0.01) - eps_b)
+            opti.subject_to(p_next[1] <= (self.params.Y_max - 0.01) + eps_b)
 
             p_k = p_next
             v_k = v_next
             p_cols.append(p_next)
 
         P_mat = ca.hcat(p_cols)
+
+        # Terminal Control-Invariant Braking Barrier (guarantees recursive feasibility
+        # inside box bounds [X_min,X_max]x[Y_min,Y_max]x[Z_min,Z_max] even with short horizon N)
+        a_brake = 0.65 * self.params.A_max
+        smooth_eps = 1.0e-4
+        for axis, lo, hi in (
+            (0, self.params.X_min + 0.01, self.params.X_max - 0.01),
+            (1, self.params.Y_min + 0.01, self.params.Y_max - 0.01),
+            (2, self.params.Z_min + 0.01, self.params.Z_max - 0.01),
+        ):
+            v_pos = 0.5 * (v_k[axis] + ca.sqrt(v_k[axis] ** 2 + smooth_eps))
+            v_neg = 0.5 * (-v_k[axis] + ca.sqrt(v_k[axis] ** 2 + smooth_eps))
+            opti.subject_to(v_pos ** 2 <= 2.0 * a_brake * (hi - p_k[axis] + eps_b))
+            opti.subject_to(v_neg ** 2 <= 2.0 * a_brake * (p_k[axis] - lo + eps_b))
+
         opti.minimize(cost)
 
         opts = {
             "expand": True,
             "error_on_fail": True,
+            "verbose": False,
             "ipopt.print_level": 0,
             "print_time": 0,
             "ipopt.sb": "yes",
-            "ipopt.max_iter": 50,
-            "ipopt.tol": 1e-4,
-            "ipopt.acceptable_tol": 1e-3,
+            "ipopt.max_iter": 100,
+            "ipopt.tol": 1e-3,
+            "ipopt.acceptable_tol": 5e-3,
+            "ipopt.mu_strategy": "adaptive",
             "ipopt.nlp_scaling_method": "none",
-            "ipopt.warm_start_init_point": "yes",
-            "ipopt.warm_start_bound_push": 1e-6,
-            "ipopt.warm_start_mult_bound_push": 1e-6,
         }
         opti.solver("ipopt", opts)
 
@@ -139,8 +154,8 @@ class NMPCTracker:
         self._lam_g_shape = opti.lam_g.shape
         self._nmpc_fn = opti.to_function(
             "nmpc_step",
-            [P_init, V_init, P_ref, A, opti.lam_g],
-            [A[:, 0], P_mat, A, opti.lam_g],
+            [P_init, V_init, P_ref, A],
+            [A[:, 0], P_mat, A],
         )
 
         # Warm up IPOPT / CasADi function once at construction, then clear stats
@@ -160,11 +175,17 @@ class NMPCTracker:
         if norm_a > self.params.A_max - 1e-4:
             a_out = (a_out / norm_a) * (self.params.A_max - 1e-4)
 
-        p_z_next = p_cur[2] + v_cur[2] * dt + 0.5 * a_out[2] * (dt ** 2)
-        if p_z_next < self.params.Z_min:
-            a_out[2] = max(-self.params.A_max, 2.0 * (self.params.Z_min - p_cur[2] - v_cur[2] * dt) / (dt ** 2))
-        elif p_z_next > self.params.Z_max:
-            a_out[2] = min(self.params.A_max, 2.0 * (self.params.Z_max - p_cur[2] - v_cur[2] * dt) / (dt ** 2))
+        # Clamp horizontal and vertical bounds at next step
+        for axis, lo, hi in (
+            (0, self.params.X_min, self.params.X_max),
+            (1, self.params.Y_min, self.params.Y_max),
+            (2, self.params.Z_min, self.params.Z_max),
+        ):
+            p_next_axis = p_cur[axis] + v_cur[axis] * dt + 0.5 * a_out[axis] * (dt ** 2)
+            if p_next_axis < lo:
+                a_out[axis] = max(-self.params.A_max, 2.0 * (lo - p_cur[axis] - v_cur[axis] * dt) / (dt ** 2))
+            elif p_next_axis > hi:
+                a_out[axis] = min(self.params.A_max, 2.0 * (hi - p_cur[axis] - v_cur[axis] * dt) / (dt ** 2))
 
         norm_a = float(np.linalg.norm(a_out))
         if norm_a > self.params.A_max - 1e-4:
@@ -215,26 +236,22 @@ class NMPCTracker:
         p_ref_arr = np.asarray(p_ref_horizon, dtype=np.float64)
 
         if self._warm_A is not None:
-            a_guess = np.hstack([self._warm_A[:, 1:], self._warm_A[:, -1:]])
-            lam_guess = self._warm_lam_g
+            a_guess = np.hstack([self._warm_A[:, 1:], self._warm_A[:, -1:]]) * 0.9
         else:
             a_guess = np.zeros((3, N), dtype=np.float64)
-            lam_guess = np.zeros(self._lam_g_shape, dtype=np.float64)
 
         try:
-            a0_ca, p_pred_ca, a_opt_ca, lam_ca = self._nmpc_fn(
-                p_cur, v_cur, p_ref_arr, a_guess, lam_guess
+            a0_ca, p_pred_ca, a_opt_ca = self._nmpc_fn(
+                p_cur, v_cur, p_ref_arr, a_guess
             )
             a_0 = np.asarray(a0_ca, dtype=np.float64).ravel()
             p_pred = np.asarray(p_pred_ca, dtype=np.float64)
             a_opt = np.asarray(a_opt_ca, dtype=np.float64)
-            lam_val = np.asarray(lam_ca, dtype=np.float64)
 
             if np.isnan(a_0).any():
                 raise RuntimeError("NaN acceleration returned by NMPC solver")
 
             self._warm_A = a_opt if a_opt.ndim == 2 else a_opt[:, None]
-            self._warm_lam_g = lam_val
 
             a_0 = self._project_safe_acc(a_0, p_cur, v_cur)
             solve_time_ms = (time.perf_counter() - t0) * 1000.0

@@ -179,13 +179,13 @@ class UAVTrajectoryEnv(gym.Env):
         max_step_dist = max(1e-6, self.cfg.v_max * dt)
 
         j_data_bar = eff_data_mbit / self.cfg.r_slot_max_mbit
-        j_nav_bar = (dist_dest / self.d_mis) - 1.5 * (progress / max_step_dist)
+        progress_norm = progress / max_step_dist
+        j_nav_bar = (dist_dest / self.d_mis) - 2.0 * progress_norm
 
         evasion_terms = []
-        active_mission_progress = (progress > 0.0) or (prev_data < self.cfg.r_required_mbit)
+        evasion_gate = 1.0 if (progress_norm > 0.05 or prev_data < self.cfg.r_required_mbit) else 0.0
         for m in range(self.cfg.num_jammers):
             rel_m = pos - p_jams[m]
-            dist_jm = float(np.linalg.norm(rel_m))
             proj = float(np.dot(rel_m, d_beams[m]))
             d_perp = float(np.linalg.norm(rel_m - proj * d_beams[m]))
             g_m = float(beam_gains[m])
@@ -193,12 +193,11 @@ class UAVTrajectoryEnv(gym.Env):
             if g_m > self.cfg.g_safe:
                 term_m = -(g_m - self.cfg.g_safe) / max(1e-6, 1.0 - self.cfg.g_safe)
             else:
-                if active_mission_progress or dist_jm <= 350.0:
-                    term_m = ((self.cfg.g_safe - g_m) / max(1e-6, self.cfg.g_safe)) * min(
-                        1.0, d_perp / self.cfg.r_beam_ref
-                    )
-                else:
-                    term_m = 0.0
+                term_m = (
+                    evasion_gate
+                    * ((self.cfg.g_safe - g_m) / max(1e-6, self.cfg.g_safe))
+                    * min(1.0, d_perp / self.cfg.r_beam_ref)
+                )
             evasion_terms.append(term_m)
         j_unpred_bar = float(np.mean(evasion_terms)) if evasion_terms else 0.0
 

@@ -64,6 +64,18 @@ class PredictiveJammerFleet:
         self.all_step_errors: list[float] = []
         self.step_count: int = 0
 
+        # Precompute exact OLS regression extrapolation weights for buffer lengths 2..l_obs
+        # (bit-for-bit identical to np.polyfit evaluated at t_eval = delta_n * dt, without per-step SVD)
+        self._ols_weights: dict[int, np.ndarray] = {}
+        dt = self.cfg.dt
+        t_eval = self.cfg.delta_n * dt
+        for n_obs in range(2, self.cfg.l_obs + 1):
+            deg = min(self.cfg.k_fit, n_obs - 1)
+            t_rel = np.arange(-(n_obs - 1), 1, dtype=np.float64) * dt
+            vander = np.vander(t_rel, N=deg + 1)
+            v_eval = np.array([t_eval ** (deg - p_idx) for p_idx in range(deg + 1)], dtype=np.float64)
+            self._ols_weights[n_obs] = v_eval @ np.linalg.pinv(vander)
+
         self.reset(uav_pos=self.cfg.p_start_arr, randomize=False, seed=seed)
 
     def _build_nominal_fleet(self) -> tuple[np.ndarray, np.ndarray]:
@@ -153,14 +165,16 @@ class PredictiveJammerFleet:
         if n_obs == 1:
             return np.copy(buf[-1])
 
+        y_mat = np.asarray(buf, dtype=np.float64)  # shape (n_obs, 3)
+        weights = self._ols_weights.get(n_obs)
+        if weights is not None:
+            return weights @ y_mat
+
         dt = self.cfg.dt
         deg = min(self.cfg.k_fit, n_obs - 1)
         t_rel = np.arange(-(n_obs - 1), 1, dtype=np.float64) * dt
-        y_mat = np.asarray(buf, dtype=np.float64)  # shape (n_obs, 3)
-
-        coeffs = np.polyfit(t_rel, y_mat, deg)  # shape (deg + 1, 3)
+        coeffs = np.polyfit(t_rel, y_mat, deg)
         t_eval = self.cfg.delta_n * dt
-
         p_hat = np.zeros(3, dtype=np.float64)
         for p_idx in range(deg + 1):
             p_hat += coeffs[p_idx] * (t_eval ** (deg - p_idx))

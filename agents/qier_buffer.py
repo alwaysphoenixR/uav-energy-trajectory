@@ -112,36 +112,35 @@ class QuantumInspiredBuffer:
     def get_batches(self, batch_size: int = 64, use_quantum: bool = True, beta: float = 0.25):
         """
         Generates mini-batches sampled with QiER probabilities or uniform permutation,
-        along with mean-normalized Importance Sampling (IS) weights to preserve step size.
+        along with Importance Sampling (IS) weights over active buffer slice [:self.ptr].
         """
-        assert self.ptr == self.capacity, f"Buffer not full ({self.ptr}/{self.capacity})!"
+        n = self.ptr
+        assert n > 0, "Buffer is empty!"
         self.compute_quantum_probabilities(use_quantum=use_quantum)
-        
-        # Normalize advantages across entire buffer
-        adv_mean = np.mean(self.advantages)
-        adv_std = np.std(self.advantages) + 1e-8
-        norm_advantages = (self.advantages - adv_mean) / adv_std
-        
-        indices = np.arange(self.capacity)
-        
+
+        adv_slice = self.advantages[:n]
+        adv_mean = np.mean(adv_slice)
+        adv_std = np.std(adv_slice) + 1e-8
+        norm_advantages = (adv_slice - adv_mean) / adv_std
+
+        indices = np.arange(n)
+
         if use_quantum:
-            probs = self.sampling_probs[:self.capacity].astype(np.float64)
+            probs = self.sampling_probs[:n].astype(np.float64)
             probs = np.maximum(probs, 1e-8)
             probs /= probs.sum()
-            # Weighted permutation without replacement: Grover-amplified transitions
-            # enter early mini-batches first (before KL early-stopping) without dropping samples
-            sampled_indices = np.random.choice(indices, size=self.capacity, replace=False, p=probs)
-            is_weights = np.ones(self.capacity, dtype=np.float32)
+            sampled_indices = np.random.choice(indices, size=n, replace=False, p=probs)
+            is_weights = np.ones(n, dtype=np.float32)
         else:
             sampled_indices = np.random.permutation(indices)
-            is_weights = np.ones(self.capacity, dtype=np.float32)
-            
-        for start in range(0, self.capacity, batch_size):
+            is_weights = np.ones(n, dtype=np.float32)
+
+        for start in range(0, n, batch_size):
             batch_idx = sampled_indices[start:start + batch_size]
             yield {
                 'states': torch.as_tensor(self.states[batch_idx], dtype=torch.float32),
                 'actions': torch.as_tensor(self.actions[batch_idx], dtype=torch.float32),
-                'returns': torch.as_tensor(self.returns[batch_idx], dtype=torch.float32),
+                'returns': torch.as_tensor(self.returns[:n][batch_idx], dtype=torch.float32),
                 'advantages': torch.as_tensor(norm_advantages[batch_idx], dtype=torch.float32),
                 'log_probs': torch.as_tensor(self.log_probs[batch_idx], dtype=torch.float32),
                 'weights': torch.as_tensor(is_weights[start:start + batch_size], dtype=torch.float32),
