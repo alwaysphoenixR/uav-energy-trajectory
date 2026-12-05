@@ -3,14 +3,14 @@ Module: train_residual_sac
 Phase 1: Residual QiER-SAC-NMPC Trainer closing the randomized 6-jammer generalization
 gap against NMPC-only while keeping all Stage 1-5 physics and checkpoints untouched.
 
-Key stabilization features:
-  - Residual policy in [-1, 1]^3 scaled by residual_scale=0.40 around u_nom(env)
-  - Near-zero actor mean init ([-1e-3, 1e-3]) + tight initial std (init_log_std=-1.5)
-    and conservative target_entropy=-1.5
+Key features:
+  - Permutation-invariant sorted jammer obs + Markovian unclipped data & IoT proximity
+    (obs_dim = 40 for 4 jammers, 52 for 6 jammers)
+  - Residual authority residual_scale=0.70 around u_nom(env), w_res=0.04, w_du=0.08
+  - Near-zero actor mean init ([-1e-3, 1e-3]) + init_log_std=-1.5 + target_entropy=-1.0
+    + min_alpha=0.015 clamp + max_grad_norm=1.0
   - Two-timescale actor-critic (actor_lr=1.5e-4, critic_lr=3.0e-4) + Critic-Only Warmup
-    so Twin Q-Critics calibrate on randomized maps before actor/alpha move
-  - Residual EE-aligned per-step + terminal bonus (strictly gated in residual training)
-    eliminating the 6-jammer reward-vs-EE inversion
+  - Pure dense per-step EE-aligned shaping (zero delayed sparse terminal spike)
   - Episode-0 NMPC-only baseline anchor + 15 disjoint validation maps (seeds 700-714)
 """
 import argparse
@@ -51,40 +51,66 @@ def resolve_device(device_arg: str) -> str:
 def combine_residual_action(
     u_prior: np.ndarray,
     delta_u: np.ndarray,
-    residual_scale: float = 0.40,
+    residual_scale: float = 0.70,
 ) -> np.ndarray:
     """Combines geometric nominal guidance with learned SAC residual in [-1, 1]^3."""
     return np.clip(u_prior + residual_scale * delta_u, -1.0, 1.0)
 
 
-def compute_residual_ee_bonus(
+def compute_residual_dense_shaping(
     prev_data_mbit: float,
     step_data_mbit: float,
     step_energy_j: float,
-    reached_dest: bool,
-    total_data_mbit: float,
-    total_energy_kj: float,
+    dist_iot_m: float,
+    p_hover_w: float,
+    dt: float,
     ee_norm: float = 120.0,
-    w_res_ee: float = 1.5,
-    w_term_ee: float = 8.0,
-    soft_data_cap_mbit: float = 65.0,
-) -> tuple[float, float]:
+    w_res_ee: float = 3.0,
+    w_transit_e: float = 0.03,
+    taper_low_mbit: float = 55.0,
+    taper_high_mbit: float = 75.0,
+) -> float:
     """
-    Residual-specific Energy-Efficiency alignment bonus (strictly outside envs/uav_env.py
-    so Stage 1-5 baselines remain untouched). Offsets per-step beam/nav drag during
-    high-EE IoT harvesting up to soft_data_cap_mbit and adds a mission-EE arrival bonus
-    only when reaching the destination cleanly.
+    Pure dense per-step EE-aligned shaping (zero sparse terminal spike):
+      + w_res_ee * taper(prev_data) * ((step_data / step_energy_kj) / ee_norm)
+      - w_transit_e * (1 - exp(-dist_iot / 150)) * (step_energy / hover_slot_energy)
+    Encourages surgical high-EE IoT dips (~50-60 Mbit) immediately as data arrives
+    while preventing infinite hovering past 75 Mbit or wasteful transit far from IoT.
     """
-    taper_low = 45.0
-    taper = float(np.clip((soft_data_cap_mbit - prev_data_mbit) / (soft_data_cap_mbit - taper_low), 0.0, 1.0))
+    taper = float(np.clip((taper_high_mbit - prev_data_mbit) / (taper_high_mbit - taper_low_mbit), 0.0, 1.0))
     step_e_kj = max(step_energy_j / 1000.0, 1.0e-6)
-    step_bonus = w_res_ee * taper * ((step_data_mbit / step_e_kj) / max(1.0e-6, ee_norm))
+    ee_gain = w_res_ee * taper * ((step_data_mbit / step_e_kj) / max(1.0e-6, ee_norm))
 
-    term_bonus = 0.0
-    if reached_dest:
-        mission_ee = total_data_mbit / max(1.0e-6, total_energy_kj)
-        term_bonus = w_term_ee * max(0.0, mission_ee - 2.0)
-    return float(step_bonus), float(term_bonus)
+    far_weight = 1.0 - float(np.exp(-dist_iot_m / 150.0))
+    hover_slot_j = max(1.0e-6, p_hover_w * dt)
+    transit_cost = w_transit_e * far_weight * (step_energy_j / hover_slot_j)
+    return float(ee_gain - transit_cost)
+
+
+def save_residual_checkpoint(
+    save_file: Path,
+    agent: SACAgent,
+    obs_dim: int,
+    act_dim: int,
+    num_jammers: int,
+    residual_scale: float,
+    init_log_std: float,
+    target_entropy: float,
+) -> None:
+    """Saves checkpoint with state_dict and config metadata (loads cleanly with weights_only=True)."""
+    payload = {
+        "state_dict": agent.state_dict(),
+        "config": {
+            "obs_dim": int(obs_dim),
+            "action_dim": int(act_dim),
+            "hidden_dim": 128,
+            "num_jammers": int(num_jammers),
+            "residual_scale": float(residual_scale),
+            "init_log_std": float(init_log_std),
+            "target_entropy": float(target_entropy),
+        },
+    }
+    torch.save(payload, save_file)
 
 
 def evaluate_residual_rollout(
@@ -95,7 +121,7 @@ def evaluate_residual_rollout(
     seed: int,
     randomize: bool = False,
     rand_scale: float = 1.0,
-    residual_scale: float = 0.40,
+    residual_scale: float = 0.70,
 ) -> dict:
     """Runs one deterministic residual SAC + projected NMPC rollout."""
     obs, _ = eval_env.reset(
@@ -198,11 +224,13 @@ def train_residual_single(
     gamma: float = 0.99,
     tau: float = 0.005,
     utd: int = 2,
-    residual_scale: float = 0.40,
+    residual_scale: float = 0.70,
     w_du: float = 0.08,
-    w_res: float = 0.05,
+    w_res: float = 0.04,
     init_log_std: float = -1.5,
-    target_entropy: float = -1.5,
+    target_entropy: float = -1.0,
+    min_alpha: float = 0.015,
+    max_grad_norm: float = 1.0,
     alpha_q: float = 0.6,
     beta_start: float = 0.4,
     beta_end: float = 1.0,
@@ -251,7 +279,7 @@ def train_residual_single(
     tracker = NMPCTracker(NMPCParams.from_sim_config(cfg), solver_mode="projected")
     obs_dim = int(env.observation_space.shape[0])
     act_dim = int(env.action_space.shape[0])
-    expected_dim = 38 if num_jammers == 4 else (50 if num_jammers == 6 else 14 + 6 * num_jammers)
+    expected_dim = 40 if num_jammers == 4 else (52 if num_jammers == 6 else 16 + 6 * num_jammers)
     assert obs_dim == expected_dim, f"Expected obs_dim={expected_dim}, got {obs_dim}"
 
     agent = SACAgent(
@@ -266,6 +294,8 @@ def train_residual_single(
         device=resolved_dev,
         residual_init=True,
         init_log_std=init_log_std,
+        min_alpha=min_alpha,
+        max_grad_norm=max_grad_norm,
     )
     init_delta = agent.get_action(np.zeros(obs_dim, dtype=np.float32), deterministic=True)
     assert float(np.linalg.norm(init_delta)) < 0.05, f"Residual init too large: {init_delta}"
@@ -294,6 +324,8 @@ def train_residual_single(
         "w_res": w_res,
         "init_log_std": init_log_std,
         "target_entropy": target_entropy,
+        "min_alpha": min_alpha,
+        "max_grad_norm": max_grad_norm,
         "actor_lr": actor_lr,
         "critic_lr": lr,
         "actor_warmup_episodes": actor_warmup_episodes,
@@ -317,19 +349,20 @@ def train_residual_single(
         "det_succ_rate": [],
         "det_ee": [],
         "det_data_mbit": [],
+        "det_viols": [],
         "best_val_episode": 0,
         "best_rank": None,
         "wall_clock_s": 0.0,
         "checkpoint": str(save_file),
     }
 
-    print("=" * 98)
+    print("=" * 102)
     print(
         f"RESIDUAL TRAIN: {variant.upper()} | J={num_jammers} | Eps={num_episodes} | Obs={obs_dim} | "
         f"scale={residual_scale} | w_res={w_res} | log_std={init_log_std} | H_targ={target_entropy} | "
-        f"CriticWarm={actor_warmup_episodes}ep | Dev={agent.device} | Seed={seed}"
+        f"min_a={min_alpha} | CriticWarm={actor_warmup_episodes}ep | Dev={agent.device} | Seed={seed}"
     )
-    print("=" * 98, flush=True)
+    print("=" * 102, flush=True)
 
     # Episode 0 anchor (near-zero residual == NMPC-only baseline floor)
     s0_cnt, s0_rate, ee0, data0, dist0, viol0 = _run_validation_suite(
@@ -337,11 +370,14 @@ def train_residual_single(
     )
     best_rank = (s0_cnt, -viol0, round(ee0, 6), round(data0, 4))
     best_val_ep = 0
-    torch.save(agent.state_dict(), save_file)
+    save_residual_checkpoint(
+        save_file, agent, obs_dim, act_dim, num_jammers, residual_scale, init_log_std, target_entropy
+    )
     history["det_episodes"].append(0)
     history["det_succ_rate"].append(s0_rate)
     history["det_ee"].append(ee0)
     history["det_data_mbit"].append(data0)
+    history["det_viols"].append(viol0)
     print(
         f"[res-{variant}|J{num_jammers}|s{seed}] Ep 000 Anchor  | "
         f"DetSucc: {s0_cnt}/{len(val_seed_list) if curriculum else 1} | "
@@ -387,7 +423,6 @@ def train_residual_single(
         while not done:
             total_steps += 1
             if total_steps <= warmup_steps or in_critic_warmup:
-                # Near-prior Gaussian exploration during warmup / critic calibration
                 delta_u = np.clip(np.random.normal(0.0, 0.14, size=act_dim), -0.45, 0.45).astype(np.float64)
             else:
                 delta_u = agent.get_action(obs, deterministic=False)
@@ -405,13 +440,14 @@ def train_residual_single(
             next_obs, raw_reward, terminated, truncated, last_info = env.step_with_acc(a_cmd)
             done = terminated or truncated
 
-            step_ee_b, term_ee_b = compute_residual_ee_bonus(
+            dist_iot = float(np.linalg.norm(last_info["pos"] - env.p_iot))
+            dense_ee_bonus = compute_residual_dense_shaping(
                 prev_data_mbit=prev_data,
                 step_data_mbit=float(last_info.get("data_mbit", 0.0)),
                 step_energy_j=float(last_info.get("step_energy_j", 0.0)),
-                reached_dest=bool(last_info.get("reached_dest", False)),
-                total_data_mbit=float(last_info.get("total_data_mbit", 0.0)),
-                total_energy_kj=float(last_info.get("total_energy_kj", 0.0)),
+                dist_iot_m=dist_iot,
+                p_hover_w=cfg.p_hover,
+                dt=cfg.dt,
                 ee_norm=cfg.ee_norm,
             )
 
@@ -419,8 +455,7 @@ def train_residual_single(
             res_sq = float(np.sum(delta_u ** 2))
             prev_delta = delta_u.copy()
 
-            ee_aligned_reward = raw_reward + step_ee_b + term_ee_b
-            shaped_reward = ee_aligned_reward - w_du * du_sq - w_res * res_sq
+            shaped_reward = raw_reward + dense_ee_bonus - w_du * du_sq - w_res * res_sq
 
             buffer.add(obs, delta_u, shaped_reward, next_obs, terminated)
             obs = next_obs
@@ -477,14 +512,17 @@ def train_residual_single(
             history["det_succ_rate"].append(succ_rate)
             history["det_ee"].append(mean_ee)
             history["det_data_mbit"].append(mean_data)
+            history["det_viols"].append(tot_viols)
 
-            # Must strictly beat Episode-0 NMPC-only anchor after warmup/ramp eligibility
+            # Eligible immediately after Critic-Only Warmup (no artificial 40%-episode gate)
             rank_key = (succ_cnt, -tot_viols, round(mean_ee, 6), round(mean_data, 4))
-            eligible = (ep > actor_warmup_episodes) and ((not curriculum) or (ep >= int(0.40 * num_episodes)) or (num_episodes <= 10))
+            eligible = ep > actor_warmup_episodes
             if eligible and rank_key > best_rank:
                 best_rank = rank_key
                 best_val_ep = ep
-                torch.save(agent.state_dict(), save_file)
+                save_residual_checkpoint(
+                    save_file, agent, obs_dim, act_dim, num_jammers, residual_scale, init_log_std, target_entropy
+                )
 
             succ10 = float(np.mean(history["success"][-10:]) * 100.0)
             ee10 = float(np.mean(history["energy_efficiency_mbit_per_kj"][-10:]))

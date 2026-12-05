@@ -68,13 +68,50 @@ def _fmt_p(p_val: float) -> str:
     return f"{p_val:.4f}"
 
 
+def load_residual_checkpoint(
+    ckpt_path: Path,
+    default_obs_dim: int,
+    default_residual_scale: float = 0.70,
+    device: str = "cpu",
+) -> tuple[SACAgent, float, dict]:
+    """
+    Loads either new bundled checkpoints {'state_dict': ..., 'config': ...} or legacy
+    raw state_dicts, automatically resolving obs_dim and residual_scale cleanly.
+    """
+    raw = torch.load(ckpt_path, map_location=device, weights_only=True)
+    if isinstance(raw, dict) and "state_dict" in raw:
+        state_dict = raw["state_dict"]
+        ckpt_cfg = dict(raw.get("config", {}))
+    else:
+        state_dict = raw
+        ckpt_cfg = {}
+
+    obs_dim = int(ckpt_cfg.get("obs_dim", default_obs_dim))
+    hidden_dim = int(ckpt_cfg.get("hidden_dim", 128))
+    action_dim = int(ckpt_cfg.get("action_dim", 3))
+    residual_scale = float(ckpt_cfg.get("residual_scale", default_residual_scale))
+    init_log_std = float(ckpt_cfg.get("init_log_std", -1.5))
+
+    agent = SACAgent(
+        state_dim=obs_dim,
+        action_dim=action_dim,
+        hidden_dim=hidden_dim,
+        device=device,
+        residual_init=True,
+        init_log_std=init_log_std,
+    )
+    agent.load_state_dict(state_dict)
+    agent.eval()
+    return agent, residual_scale, ckpt_cfg
+
+
 def rollout_residual_checkpoint(
     ckpt_path: Path,
     num_jammers: int,
     scen_seed: int,
     randomize: bool,
     max_steps: int = 600,
-    residual_scale: float = 0.40,
+    default_residual_scale: float = 0.70,
     device: str = "cpu",
 ) -> dict:
     cfg = make_residual_config(num_jammers=num_jammers, max_steps=max_steps)
@@ -87,17 +124,17 @@ def rollout_residual_checkpoint(
         seed=scen_seed,
     )
     obs, _ = env.reset(seed=scen_seed, options={"randomize_scenario": randomize})
-    obs_dim = int(env.observation_space.shape[0])
+    env_obs_dim = int(env.observation_space.shape[0])
 
-    agent = SACAgent(
-        state_dim=obs_dim,
-        action_dim=3,
-        hidden_dim=128,
+    agent, residual_scale, _ = load_residual_checkpoint(
+        ckpt_path=ckpt_path,
+        default_obs_dim=env_obs_dim,
+        default_residual_scale=default_residual_scale,
         device=device,
-        residual_init=True,
     )
-    agent.load_state_dict(torch.load(ckpt_path, map_location=device, weights_only=True))
-    agent.eval()
+    assert agent.state_dict()["actor.net.0.weight"].shape[1] == env_obs_dim, (
+        f"Checkpoint obs_dim mismatch vs env ({env_obs_dim})"
+    )
 
     tracker = NMPCTracker(NMPCParams.from_sim_config(cfg), solver_mode="projected")
     compute_ms_list = []

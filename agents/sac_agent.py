@@ -111,12 +111,16 @@ class SACAgent(nn.Module):
         residual_init: bool = False,
         init_log_std: float = -1.5,
         init_log_alpha: float | None = None,
+        min_alpha: float = 0.0,
+        max_grad_norm: float = 5.0,
     ):
         super().__init__()
         self.state_dim = int(state_dim)
         self.action_dim = int(action_dim)
         self.gamma = float(gamma)
         self.tau = float(tau)
+        self.min_alpha = float(min_alpha)
+        self.max_grad_norm = float(max_grad_norm)
         if device == "auto":
             resolved = "cuda" if torch.cuda.is_available() else "cpu"
         else:
@@ -202,7 +206,7 @@ class SACAgent(nn.Module):
 
         self.critic_opt.zero_grad()
         critic_loss.backward()
-        nn.utils.clip_grad_norm_(list(self.q1.parameters()) + list(self.q2.parameters()), 5.0)
+        nn.utils.clip_grad_norm_(list(self.q1.parameters()) + list(self.q2.parameters()), self.max_grad_norm)
         self.critic_opt.step()
 
         with torch.no_grad():
@@ -222,7 +226,7 @@ class SACAgent(nn.Module):
 
             self.actor_opt.zero_grad()
             actor_loss.backward()
-            nn.utils.clip_grad_norm_(self.actor.parameters(), 5.0)
+            nn.utils.clip_grad_norm_(self.actor.parameters(), self.max_grad_norm)
             self.actor_opt.step()
 
             for p in self.q1.parameters():
@@ -230,11 +234,14 @@ class SACAgent(nn.Module):
             for p in self.q2.parameters():
                 p.requires_grad = True
 
-            # Automatic temperature alpha update
+            # Automatic temperature alpha update + optional floor clamp
             alpha_loss = -(self.log_alpha * (pi_log_probs + self.target_entropy).detach()).mean()
             self.alpha_opt.zero_grad()
             alpha_loss.backward()
             self.alpha_opt.step()
+            if self.min_alpha > 0.0:
+                with torch.no_grad():
+                    self.log_alpha.clamp_(min=math.log(self.min_alpha))
             actor_loss_val = float(actor_loss.item())
 
         # Soft target Polyak averaging

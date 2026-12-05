@@ -61,11 +61,12 @@ class UAVTrajectoryEnv(gym.Env):
 
         # Base observation: [v/V_max (3), (p - p_iot)/D_mis (3), (p - p_dest)/D_mis (3),
         #                    {(p - p_j^m)/D_mis (3), d_j^m (3)}_{m=1}^M] => 9 + 6*M dims
+        # Optional battery (+1), optional residual prior + Markovian data/proximity (+6)
         base_dim = 9 + 6 * self.cfg.num_jammers
         obs_dim = (
             base_dim
             + (1 if self.include_battery_obs else 0)
-            + (4 if self.include_prior_obs else 0)
+            + (6 if self.include_prior_obs else 0)
         )
         self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(obs_dim,), dtype=np.float32)
 
@@ -92,8 +93,16 @@ class UAVTrajectoryEnv(gym.Env):
         rel_iot = (self.uav.pos - self.p_iot) / self.d_mis
         rel_dest = (self.uav.pos - self.cfg.p_dest_arr) / self.d_mis
 
+        jam_indices = range(self.cfg.num_jammers)
+        if self.include_prior_obs:
+            jam_dists = [
+                float(np.linalg.norm(self.uav.pos - self.jammer_fleet.positions[m]))
+                for m in jam_indices
+            ]
+            jam_indices = list(np.argsort(jam_dists))
+
         jam_parts = []
-        for m in range(self.cfg.num_jammers):
+        for m in jam_indices:
             rel_jm = (self.uav.pos - self.jammer_fleet.positions[m]) / self.d_mis
             beam_m = self.jammer_fleet.beams[m]
             jam_parts.append(rel_jm)
@@ -103,9 +112,12 @@ class UAVTrajectoryEnv(gym.Env):
         if self.include_battery_obs:
             obs_parts.append(np.array([self.uav.remaining_battery_ratio], dtype=np.float64))
         if self.include_prior_obs:
-            data_ratio = min(self.total_data_mbit / max(1e-6, self.cfg.r_required_mbit), 1.0)
+            quota_ratio = min(self.total_data_mbit / max(1e-6, self.cfg.r_required_mbit), 1.0)
+            unclipped_data = min(self.total_data_mbit / 50.0, 2.0)
+            dist_iot = float(np.linalg.norm(self.uav.pos - self.p_iot))
+            iot_prox = float(np.exp(-dist_iot / 150.0))
             obs_parts.append(u_nom(self))
-            obs_parts.append(np.array([data_ratio], dtype=np.float64))
+            obs_parts.append(np.array([quota_ratio, unclipped_data, iot_prox], dtype=np.float64))
 
         return np.concatenate(obs_parts).astype(np.float32)
 
