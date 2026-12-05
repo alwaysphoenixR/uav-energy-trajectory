@@ -1,17 +1,19 @@
 \begin{table}[t]
 \centering
-\caption{Cross-Seed 6-Jammer Generalization Across 90 Randomized Rollouts (3 Seeds $\times$ 30 Scenarios, Mean $\pm$ SD)}
+\caption{Cross-Seed 6-Jammer Robustness Across Unseen Randomized Scenarios (Mean $\pm$ SD Across Seeds)}
 \label{tab:multiseed_robustness}
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}lcccc@{}}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-\textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{EE} & \textbf{Viols} \\
- & (\%) & (Mbit) & (Mbit/kJ) & (/ep) \\
+\textbf{Method} & \textbf{Seeds} & \textbf{Succ.} & \textbf{Data} & \textbf{EE} & \textbf{Viols} \\
+ & & (\%) & (Mbit) & (Mbit/kJ) & (/ep) \\
 \midrule
-\textbf{Proposed QiER-SAC-NMPC} & $\mathbf{86.7 \pm 3.3}$ & $\mathbf{20.00 \pm 1.58}$ & $\mathbf{1.644 \pm 0.127}$ & $\mathbf{0.000}$ \\
-Energy-SAC-Uniform & $81.1 \pm 11.7$ & $18.81 \pm 0.82$ & $1.537 \pm 0.054$ & $0.011$ \\
-Wang PPO-NMPC & $66.7 \pm 32.1$ & $17.97 \pm 1.49$ & $1.437 \pm 0.269$ & $\mathbf{0.000}$ \\
+\textbf{Residual QiER-SAC-NMPC} & 5 & $\mathbf{100.0 \pm 0.0}$ & $31.69 \pm 2.02$ & $3.020 \pm 0.165$ & $\mathbf{0.000}$ \\
+Residual Uniform-SAC-NMPC & 5 & $\mathbf{100.0 \pm 0.0}$ & $\mathbf{32.15 \pm 2.07}$ & $\mathbf{3.043 \pm 0.177}$ & $\mathbf{0.000}$ \\
+Direct QiER-SAC-NMPC & 3 & $86.7 \pm 3.3$ & $20.00 \pm 1.58$ & $1.644 \pm 0.127$ & $\mathbf{0.000}$ \\
+Direct Uniform-SAC-NMPC & 3 & $81.1 \pm 11.7$ & $18.81 \pm 0.82$ & $1.537 \pm 0.054$ & $0.011$ \\
+Wang \emph{et al.} PPO-NMPC & 3 & $66.7 \pm 32.1$ & $17.97 \pm 1.49$ & $1.437 \pm 0.269$ & $\mathbf{0.000}$ \\
 \bottomrule
 \end{tabular}
 \end{table}

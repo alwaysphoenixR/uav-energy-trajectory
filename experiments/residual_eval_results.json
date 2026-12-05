@@ -1,0 +1,4899 @@
+{
+  "nominal_4j": {
+    "Residual QiER-SAC-NMPC": {
+      "scenario_seed": 42,
+      "success_pct": 100.0,
+      "total_data_mbit": 33.784522881889764,
+      "total_energy_kj": 10.388003512024161,
+      "ee_mbit_per_kj": 3.2522633288277216,
+      "e_poly_m": 3.8263299058420928,
+      "flight_distance_m": 1122.7096826360817,
+      "mission_time_s": 75.2,
+      "avg_acc_mps2": 1.0369929453216509,
+      "rms_jerk_mps3": 3.2070236277163873,
+      "constraint_violations": 0,
+      "avg_compute_ms": 1.6974558517525091,
+      "mean_beta": 0.13479722502264888
+    },
+    "Residual Uniform-SAC-NMPC": {
+      "scenario_seed": 42,
+      "success_pct": 100.0,
+      "total_data_mbit": 33.5261947690694,
+      "total_energy_kj": 10.456896382261299,
+      "ee_mbit_per_kj": 3.2061324453727997,
+      "e_poly_m": 3.829270072842318,
+      "flight_distance_m": 1132.1086959456975,
+      "mission_time_s": 75.60000000000001,
+      "avg_acc_mps2": 1.0754036277534207,
+      "rms_jerk_mps3": 2.6178573031068963,
+      "constraint_violations": 0,
+      "avg_compute_ms": 1.9734082004380604,
+      "mean_beta": 0.19517960841274726
+    },
+    "Direct QiER-SAC-NMPC": {
+      "success_pct": 100.0,
+      "total_data_mbit": 33.916561447684245,
+      "total_energy_kj": 10.547820557114632,
+      "ee_mbit_per_kj": 3.215504213788233,
+      "e_poly_m": 3.8280523212740407,
+      "flight_distance_m": 1137.9842384892481,
+      "mission_time_s": 76.4,
+      "avg_acc_mps2": 0.0,
+      "rms_jerk_mps3": 2.302630288935518,
+      "constraint_violations": 0,
+      "avg_compute_ms": 3.0058403194672305
+    },
+    "Ablation (Energy-SAC-NMPC, Uniform)": {
+      "success_pct": 100.0,
+      "total_data_mbit": 32.027503022274466,
+      "total_energy_kj": 10.48169004587742,
+      "ee_mbit_per_kj": 3.0555666960283077,
+      "e_poly_m": 3.8233879259011783,
+      "flight_distance_m": 1134.6930523884496,
+      "mission_time_s": 75.8,
+      "avg_acc_mps2": 0.0,
+      "rms_jerk_mps3": 4.770886579886411,
+      "constraint_violations": 0,
+      "avg_compute_ms": 3.2496245425577843
+    },
+    "Wang et al. Repro (PPO-NMPC)": {
+      "success_pct": 100.0,
+      "total_data_mbit": 15.880970515210736,
+      "total_energy_kj": 10.473319573742389,
+      "ee_mbit_per_kj": 1.5163263570249346,
+      "e_poly_m": 3.823274903037585,
+      "flight_distance_m": 1132.728707826389,
+      "mission_time_s": 75.8,
+      "avg_acc_mps2": 0.0,
+      "rms_jerk_mps3": 1.321351695911545,
+      "constraint_violations": 0,
+      "avg_compute_ms": 2.37177519894409
+    },
+    "NMPC-only": {
+      "scenario_seed": 42,
+      "success_pct": 100.0,
+      "total_data_mbit": 27.098680788892896,
+      "total_energy_kj": 10.346491939035964,
+      "ee_mbit_per_kj": 2.6191177597745097,
+      "e_poly_m": 3.8296868943714477,
+      "flight_distance_m": 1120.257666789106,
+      "mission_time_s": 74.8,
+      "avg_acc_mps2": 0.8880312616973273,
+      "rms_jerk_mps3": 1.1553642612004809,
+      "constraint_violations": 0,
+      "avg_compute_ms": 0.9807649734342859,
+      "mean_beta": 0.0
+    },
+    "PSO": {
+      "success_pct": 100.0,
+      "total_data_mbit": 21.573932180655486,
+      "total_energy_kj": 10.339392504810519,
+      "ee_mbit_per_kj": 2.086576379668145,
+      "e_poly_m": 3.8282872705987363,
+      "flight_distance_m": 1118.8052914486195,
+      "mission_time_s": 74.8,
+      "avg_acc_mps2": 0.0,
+      "rms_jerk_mps3": 4.421270709896067,
+      "constraint_violations": 0,
+      "avg_compute_ms": 16.255069514711632
+    },
+    "IBUR": {
+      "success_pct": 100.0,
+      "total_data_mbit": 22.91870614483679,
+      "total_energy_kj": 10.825220298855061,
+      "ee_mbit_per_kj": 2.117158405289988,
+      "e_poly_m": 3.8705254614787235,
+      "flight_distance_m": 1120.4951224487384,
+      "mission_time_s": 81.4,
+      "avg_acc_mps2": 0.0,
+      "rms_jerk_mps3": 18.97560716226267,
+      "constraint_violations": 3,
+      "avg_compute_ms": 0.2745955796907736
+    },
+    "SPOC": {
+      "success_pct": 100.0,
+      "total_data_mbit": 23.07494978930518,
+      "total_energy_kj": 10.94699531073192,
+      "ee_mbit_per_kj": 2.107879754610252,
+      "e_poly_m": 3.852925632206489,
+      "flight_distance_m": 1117.162708665491,
+      "mission_time_s": 83.0,
+      "avg_acc_mps2": 0.0,
+      "rms_jerk_mps3": 20.848968800909006,
+      "constraint_violations": 0,
+      "avg_compute_ms": 0.34589494118489417
+    }
+  },
+  "randomized_30_6j": {
+    "scenario_seeds": [
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509,
+      510,
+      511,
+      512,
+      513,
+      514,
+      515,
+      516,
+      517,
+      518,
+      519,
+      520,
+      521,
+      522,
+      523,
+      524,
+      525,
+      526,
+      527,
+      528,
+      529
+    ],
+    "summary": {
+      "Residual QiER-SAC-NMPC": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 30.89997721427992,
+          "sd": 9.630977036789593,
+          "ci95": 3.5962659285135765
+        },
+        "total_energy_kj": {
+          "mean": 10.406450001047897,
+          "sd": 0.05612062204699195,
+          "ci95": 0.02095578467102872
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.968423087618781,
+          "sd": 0.9200286219794678,
+          "ci95": 0.3435443334402315
+        },
+        "e_poly_m": {
+          "mean": 3.8267670426076346,
+          "sd": 0.0616520189097622,
+          "ci95": 0.023021242204431636
+        },
+        "mission_time_s": {
+          "mean": 75.27333333333334,
+          "sd": 0.4409498629200344,
+          "ci95": 0.16465338481698386
+        },
+        "rms_jerk_mps3": {
+          "mean": 2.7494674879865215,
+          "sd": 0.719111779086274,
+          "ci95": 0.2685207513258499
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 3.5004963596709966,
+          "sd": 1.0466780589494744,
+          "ci95": 0.39083601042179017
+        }
+      },
+      "Residual Uniform-SAC-NMPC": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 32.960624631267905,
+          "sd": 10.946620169348556,
+          "ci95": 4.0875351479947435
+        },
+        "total_energy_kj": {
+          "mean": 10.595643921097489,
+          "sd": 0.4585285138718036,
+          "ci95": 0.1712173609583031
+        },
+        "ee_mbit_per_kj": {
+          "mean": 3.1003713549118377,
+          "sd": 0.9826807871462954,
+          "ci95": 0.366939036394707
+        },
+        "e_poly_m": {
+          "mean": 3.8287093754919757,
+          "sd": 0.06145857698163373,
+          "ci95": 0.022949009801362146
+        },
+        "mission_time_s": {
+          "mean": 76.82,
+          "sd": 3.059118647021023,
+          "ci95": 1.1422936758687863
+        },
+        "rms_jerk_mps3": {
+          "mean": 4.319204376025619,
+          "sd": 1.0449703037160318,
+          "ci95": 0.3901983241375419
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 3.1250927846486722,
+          "sd": 0.710110815402518,
+          "ci95": 0.2651597362495986
+        }
+      },
+      "NMPC-only": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 29.44757683371265,
+          "sd": 8.846767516027239,
+          "ci95": 3.3034372809567842
+        },
+        "total_energy_kj": {
+          "mean": 10.367695827704164,
+          "sd": 0.05542868873726646,
+          "ci95": 0.02069741252694988
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.8387721766627485,
+          "sd": 0.8464297872725325,
+          "ci95": 0.3160620769024168
+        },
+        "e_poly_m": {
+          "mean": 3.8260488382224183,
+          "sd": 0.06136735568755235,
+          "ci95": 0.02291494721034914
+        },
+        "mission_time_s": {
+          "mean": 74.95333333333335,
+          "sd": 0.40234942210877367,
+          "ci95": 0.15023974333649126
+        },
+        "rms_jerk_mps3": {
+          "mean": 1.0911602495749628,
+          "sd": 0.07247818769864184,
+          "ci95": 0.027063800067778296
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 2.882053330700714,
+          "sd": 0.9234074036236455,
+          "ci95": 0.3448059912409331
+        }
+      },
+      "Direct QiER-SAC-NMPC": {
+        "success_pct": {
+          "mean": 86.66666666666667,
+          "sd": 34.57459036417604,
+          "ci95": 12.910364217880808
+        },
+        "total_data_mbit": {
+          "mean": 18.64400756897998,
+          "sd": 8.485918971571111,
+          "ci95": 3.1686942200166386
+        },
+        "total_energy_kj": {
+          "mean": 12.371535321177932,
+          "sd": 2.01884239938529,
+          "ci95": 0.7538481410779144
+        },
+        "ee_mbit_per_kj": {
+          "mean": 1.5008246988866154,
+          "sd": 0.6737712752928801,
+          "ci95": 0.25159032896569267
+        },
+        "e_poly_m": {
+          "mean": 3.8187460555089547,
+          "sd": 0.056418445018816786,
+          "ci95": 0.02106699359637565
+        },
+        "mission_time_s": {
+          "mean": 89.72666666666667,
+          "sd": 13.527135775871054,
+          "ci95": 5.051115511470295
+        },
+        "rms_jerk_mps3": {
+          "mean": 8.81135671662245,
+          "sd": 5.074741815247723,
+          "ci95": 1.8949397362764402
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 1.762945480542337,
+          "sd": 0.36808080632050316,
+          "ci95": 0.13744363190294553
+        }
+      },
+      "Direct Uniform-SAC-NMPC": {
+        "success_pct": {
+          "mean": 93.33333333333333,
+          "sd": 25.37081317024625,
+          "ci95": 9.473617332313177
+        },
+        "total_data_mbit": {
+          "mean": 18.39372463733962,
+          "sd": 7.628321364758402,
+          "ci95": 2.8484620107637126
+        },
+        "total_energy_kj": {
+          "mean": 12.080616261088856,
+          "sd": 1.8592397749344745,
+          "ci95": 0.6942515416652816
+        },
+        "ee_mbit_per_kj": {
+          "mean": 1.5528101758423147,
+          "sd": 0.6871836392721511,
+          "ci95": 0.25659858798398577
+        },
+        "e_poly_m": {
+          "mean": 3.820508585815759,
+          "sd": 0.054268324607748504,
+          "ci95": 0.020264125440113905
+        },
+        "mission_time_s": {
+          "mean": 87.81333333333332,
+          "sd": 13.396956250641756,
+          "ci95": 5.002505677869419
+        },
+        "rms_jerk_mps3": {
+          "mean": 6.609725306148831,
+          "sd": 2.9752187927233864,
+          "ci95": 1.1109649554009382
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 1.7376269191949694,
+          "sd": 0.21154902642686269,
+          "ci95": 0.07899370469299201
+        }
+      },
+      "Wang PPO-NMPC": {
+        "success_pct": {
+          "mean": 30.0,
+          "sd": 46.6091599699399,
+          "ci95": 17.404146361915544
+        },
+        "total_data_mbit": {
+          "mean": 17.710248478550607,
+          "sd": 4.577867826758618,
+          "ci95": 1.7094039397791347
+        },
+        "total_energy_kj": {
+          "mean": 15.942329826057627,
+          "sd": 2.6315139144255064,
+          "ci95": 0.9826234446108139
+        },
+        "ee_mbit_per_kj": {
+          "mean": 1.1454950253776477,
+          "sd": 0.37116402189223263,
+          "ci95": 0.13859492351837746
+        },
+        "e_poly_m": {
+          "mean": 3.807219399462982,
+          "sd": 0.04562688161480221,
+          "ci95": 0.017037357596102476
+        },
+        "mission_time_s": {
+          "mean": 109.82,
+          "sd": 16.066787332021722,
+          "ci95": 5.999436987764214
+        },
+        "rms_jerk_mps3": {
+          "mean": 2.107061302255859,
+          "sd": 0.4214247293524475,
+          "ci95": 0.15736258012182533
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 1.4746434231603383,
+          "sd": 0.18576857341893727,
+          "ci95": 0.06936712533142884
+        }
+      },
+      "PSO": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 27.93718616478712,
+          "sd": 7.541614662033617,
+          "ci95": 2.8160851958682174
+        },
+        "total_energy_kj": {
+          "mean": 10.349389319843535,
+          "sd": 0.03386139975225159,
+          "ci95": 0.012644054466709952
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.6993838463214983,
+          "sd": 0.7286766223959709,
+          "ci95": 0.27209232251482035
+        },
+        "e_poly_m": {
+          "mean": 3.8263113419660226,
+          "sd": 0.061071082539244786,
+          "ci95": 0.022804316998614457
+        },
+        "mission_time_s": {
+          "mean": 74.87333333333335,
+          "sd": 0.24904414971194824,
+          "ci95": 0.09299461382614449
+        },
+        "rms_jerk_mps3": {
+          "mean": 4.472439864532833,
+          "sd": 0.2748159499516394,
+          "ci95": 0.10261796219094903
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 13.35389403221954,
+          "sd": 1.2064950333513633,
+          "ci95": 0.4505126494215677
+        }
+      },
+      "IBUR": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 29.099357147172658,
+          "sd": 8.162669939967666,
+          "ci95": 3.0479910479147985
+        },
+        "total_energy_kj": {
+          "mean": 10.868268755796594,
+          "sd": 0.03907166192333617,
+          "ci95": 0.014589598335511518
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.6773908685549137,
+          "sd": 0.7517326191912931,
+          "ci95": 0.28070157320726874
+        },
+        "e_poly_m": {
+          "mean": 3.8682614083739253,
+          "sd": 0.05350427993868941,
+          "ci95": 0.01997882647192993
+        },
+        "mission_time_s": {
+          "mean": 81.68666666666668,
+          "sd": 0.36268475276065537,
+          "ci95": 0.13542871238942297
+        },
+        "rms_jerk_mps3": {
+          "mean": 21.4890483038582,
+          "sd": 0.5549445110263437,
+          "ci95": 0.20721968597745988
+        },
+        "constraint_violations": {
+          "mean": 8.2,
+          "sd": 5.0062030487703195,
+          "ci95": 1.8693469402679475
+        },
+        "avg_compute_ms": {
+          "mean": 0.19511027911304488,
+          "sd": 0.02338421430261299,
+          "ci95": 0.008731809123862226
+        }
+      },
+      "SPOC": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 29.63929652405427,
+          "sd": 8.165868201310468,
+          "ci95": 3.0491852983271577
+        },
+        "total_energy_kj": {
+          "mean": 10.972812393128999,
+          "sd": 0.044742913747947186,
+          "ci95": 0.01670727856992184
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.701353929888164,
+          "sd": 0.7457178819452741,
+          "ci95": 0.27845563340861773
+        },
+        "e_poly_m": {
+          "mean": 3.8370447010793476,
+          "sd": 0.053937155645062455,
+          "ci95": 0.020140464917143122
+        },
+        "mission_time_s": {
+          "mean": 83.14000000000001,
+          "sd": 0.42393883748842204,
+          "ci95": 0.15830136352827168
+        },
+        "rms_jerk_mps3": {
+          "mean": 21.2783439324973,
+          "sd": 0.4246799460703818,
+          "ci95": 0.15857809802077955
+        },
+        "constraint_violations": {
+          "mean": 1.5,
+          "sd": 1.6347519056735944,
+          "ci95": 0.6104263936555189
+        },
+        "avg_compute_ms": {
+          "mean": 0.02236032421785306,
+          "sd": 0.003335393426347247,
+          "ci95": 0.001245456373900688
+        }
+      }
+    },
+    "paired_tests": {
+      "ee_mbit_per_kj": {
+        "Residual Uniform-SAC-NMPC": {
+          "t_stat": -1.4143,
+          "p_raw": 0.16792775695325163,
+          "p_holm": 0.16792775695325163
+        },
+        "NMPC-only": {
+          "t_stat": 3.5164,
+          "p_raw": 0.001460225896169464,
+          "p_holm": 0.00730112948084732
+        },
+        "Direct QiER-SAC-NMPC": {
+          "t_stat": 7.9086,
+          "p_raw": 1.010203804573344e-08,
+          "p_holm": 7.071426632013408e-08
+        },
+        "Direct Uniform-SAC-NMPC": {
+          "t_stat": 7.7442,
+          "p_raw": 1.5369194963870315e-08,
+          "p_holm": 9.221516978322189e-08
+        },
+        "Wang PPO-NMPC": {
+          "t_stat": 11.7637,
+          "p_raw": 1.4665245148628966e-12,
+          "p_holm": 1.1732196118903173e-11
+        },
+        "PSO": {
+          "t_stat": 3.2688,
+          "p_raw": 0.0027820548901445197,
+          "p_holm": 0.008346164670433559
+        },
+        "IBUR": {
+          "t_stat": 3.3808,
+          "p_raw": 0.002081984373799689,
+          "p_holm": 0.008327937495198756
+        },
+        "SPOC": {
+          "t_stat": 3.0783,
+          "p_raw": 0.00451837274417657,
+          "p_holm": 0.00903674548835314
+        }
+      },
+      "total_data_mbit": {
+        "Residual Uniform-SAC-NMPC": {
+          "t_stat": -1.8359,
+          "p_raw": 0.07664658318849024,
+          "p_holm": 0.174971164526043
+        },
+        "NMPC-only": {
+          "t_stat": 3.7538,
+          "p_raw": 0.0007772671094366339,
+          "p_holm": 0.0038863355471831697
+        },
+        "Direct QiER-SAC-NMPC": {
+          "t_stat": 5.9066,
+          "p_raw": 2.058337577877301e-06,
+          "p_holm": 1.2350025467263805e-05
+        },
+        "Direct Uniform-SAC-NMPC": {
+          "t_stat": 6.1429,
+          "p_raw": 1.076977950236014e-06,
+          "p_holm": 7.538845651652098e-06
+        },
+        "Wang PPO-NMPC": {
+          "t_stat": 8.065,
+          "p_raw": 6.798774915859636e-09,
+          "p_holm": 5.439019932687709e-08
+        },
+        "PSO": {
+          "t_stat": 3.3901,
+          "p_raw": 0.0020321791110985005,
+          "p_holm": 0.008128716444394002
+        },
+        "IBUR": {
+          "t_stat": 1.9711,
+          "p_raw": 0.058323721508681,
+          "p_holm": 0.174971164526043
+        },
+        "SPOC": {
+          "t_stat": 1.371,
+          "p_raw": 0.18089817452029255,
+          "p_holm": 0.18089817452029255
+        }
+      },
+      "mission_time_s": {
+        "Residual Uniform-SAC-NMPC": {
+          "t_stat": -2.8743,
+          "p_raw": 0.007506168519519382,
+          "p_holm": 0.007506168519519382
+        },
+        "NMPC-only": {
+          "t_stat": 6.0326,
+          "p_raw": 1.4566086828397219e-06,
+          "p_holm": 5.8264347313588876e-06
+        },
+        "Direct QiER-SAC-NMPC": {
+          "t_stat": -5.784,
+          "p_raw": 2.884930681236946e-06,
+          "p_holm": 8.654792043710837e-06
+        },
+        "Direct Uniform-SAC-NMPC": {
+          "t_stat": -5.1367,
+          "p_raw": 1.734911804179277e-05,
+          "p_holm": 3.469823608358554e-05
+        },
+        "Wang PPO-NMPC": {
+          "t_stat": -11.7806,
+          "p_raw": 1.4167366177201536e-12,
+          "p_holm": 8.500419706320921e-12
+        },
+        "PSO": {
+          "t_stat": 7.2614,
+          "p_raw": 5.372826459085289e-08,
+          "p_holm": 2.6864132295426444e-07
+        },
+        "IBUR": {
+          "t_stat": -67.5823,
+          "p_raw": 1.853680171518188e-33,
+          "p_holm": 1.2975761200627315e-32
+        },
+        "SPOC": {
+          "t_stat": -89.8661,
+          "p_raw": 4.961811972388056e-37,
+          "p_holm": 3.9694495779104445e-36
+        }
+      }
+    },
+    "raw_records": {
+      "Residual QiER-SAC-NMPC": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 100.0,
+          "total_data_mbit": 25.72662487801895,
+          "total_energy_kj": 10.373466657630717,
+          "ee_mbit_per_kj": 2.480041217377843,
+          "e_poly_m": 3.8527889746418342,
+          "flight_distance_m": 1123.1885142098215,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 0.9966790040964091,
+          "rms_jerk_mps3": 2.2452416220020357,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7012653316681583,
+          "mean_beta": 0.1393964575578769
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.339337260453636,
+          "total_energy_kj": 10.405680421945796,
+          "ee_mbit_per_kj": 2.050739249636048,
+          "e_poly_m": 3.783975019703895,
+          "flight_distance_m": 1123.7563453395278,
+          "mission_time_s": 75.4,
+          "avg_acc_mps2": 1.0921945485396107,
+          "rms_jerk_mps3": 3.8977911787869086,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.5112169772505126,
+          "mean_beta": 0.12225801430504266
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 100.0,
+          "total_data_mbit": 33.990255135391386,
+          "total_energy_kj": 10.374110196976163,
+          "ee_mbit_per_kj": 3.2764501716300294,
+          "e_poly_m": 3.7856370137730297,
+          "flight_distance_m": 1123.2249423554465,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 0.9878039675764448,
+          "rms_jerk_mps3": 2.920659245142983,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.769598132930696,
+          "mean_beta": 0.09743794135252634
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.61052115085205,
+          "total_energy_kj": 10.391535344942241,
+          "ee_mbit_per_kj": 1.7909308425641017,
+          "e_poly_m": 3.900449849003457,
+          "flight_distance_m": 1123.9264954512475,
+          "mission_time_s": 75.2,
+          "avg_acc_mps2": 1.1076098491532915,
+          "rms_jerk_mps3": 2.4581117372875214,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.662148139444477,
+          "mean_beta": 0.12011216638332352
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 41.042222625633315,
+          "total_energy_kj": 10.372167661522047,
+          "ee_mbit_per_kj": 3.9569571149422242,
+          "e_poly_m": 3.797920666652907,
+          "flight_distance_m": 1122.9522811462068,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0445557678770763,
+          "rms_jerk_mps3": 4.375114295434853,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.424322134659936,
+          "mean_beta": 0.10633572642008464
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 100.0,
+          "total_data_mbit": 41.81775922067363,
+          "total_energy_kj": 10.372300146815252,
+          "ee_mbit_per_kj": 4.031676545102052,
+          "e_poly_m": 3.8827237417935585,
+          "flight_distance_m": 1122.9535655506052,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.1031086572534659,
+          "rms_jerk_mps3": 3.0635661911263385,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.480501334182918,
+          "mean_beta": 0.10451456707715988
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.954817280818975,
+          "total_energy_kj": 10.37340335470715,
+          "ee_mbit_per_kj": 1.7308511649334062,
+          "e_poly_m": 3.80413499227958,
+          "flight_distance_m": 1123.1685216632206,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0587660561439438,
+          "rms_jerk_mps3": 3.0640400419877496,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.7018125338169434,
+          "mean_beta": 0.12820922548075517
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 100.0,
+          "total_data_mbit": 38.72087279607192,
+          "total_energy_kj": 10.345663415346687,
+          "ee_mbit_per_kj": 3.742715304137349,
+          "e_poly_m": 3.7321202778073035,
+          "flight_distance_m": 1120.136866702802,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.9752732886635912,
+          "rms_jerk_mps3": 2.377358586746005,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4976778078804363,
+          "mean_beta": 0.09805412773780006
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 24.52530192558532,
+          "total_energy_kj": 10.373635601724455,
+          "ee_mbit_per_kj": 2.364195434193618,
+          "e_poly_m": 3.796605297901473,
+          "flight_distance_m": 1123.2876602706297,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 0.962229366988312,
+          "rms_jerk_mps3": 1.5599922280016132,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4153789333067834,
+          "mean_beta": 0.12704769305388133
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 100.0,
+          "total_data_mbit": 35.41831135355336,
+          "total_energy_kj": 10.48404720624197,
+          "ee_mbit_per_kj": 3.3783052152289126,
+          "e_poly_m": 3.862370503914512,
+          "flight_distance_m": 1135.0780780331409,
+          "mission_time_s": 75.8,
+          "avg_acc_mps2": 1.0684239069252817,
+          "rms_jerk_mps3": 2.7505591131102443,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.473543270956725,
+          "mean_beta": 0.11440560145741009
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 100.0,
+          "total_data_mbit": 28.582394021533545,
+          "total_energy_kj": 10.346023852658162,
+          "ee_mbit_per_kj": 2.7626452856272885,
+          "e_poly_m": 3.784557167303273,
+          "flight_distance_m": 1120.2389389948032,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 1.078693023641646,
+          "rms_jerk_mps3": 2.9170287787339317,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.1645930464339647,
+          "mean_beta": 0.1288698915427023
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.697518824564558,
+          "total_energy_kj": 10.439894176619841,
+          "ee_mbit_per_kj": 1.790968232842597,
+          "e_poly_m": 3.8704399777959235,
+          "flight_distance_m": 1128.4090527953392,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.1407975949177471,
+          "rms_jerk_mps3": 3.5055032475421175,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4908066151538006,
+          "mean_beta": 0.1304529551318083
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 100.0,
+          "total_data_mbit": 37.21729549297603,
+          "total_energy_kj": 10.456844888282026,
+          "ee_mbit_per_kj": 3.5591324047162494,
+          "e_poly_m": 3.7392712942597512,
+          "flight_distance_m": 1132.1464625512824,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.0231051472399277,
+          "rms_jerk_mps3": 1.9813405940030562,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5855158718300382,
+          "mean_beta": 0.12375455247189002
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.484312235237482,
+          "total_energy_kj": 10.372286139648075,
+          "ee_mbit_per_kj": 3.03542650206001,
+          "e_poly_m": 3.862233973141773,
+          "flight_distance_m": 1122.9991046401678,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0822343703844746,
+          "rms_jerk_mps3": 2.77455733315931,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.9610805305031438,
+          "mean_beta": 0.10219654295841853
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.68237346620935,
+          "total_energy_kj": 10.431899277292207,
+          "ee_mbit_per_kj": 3.132926478436309,
+          "e_poly_m": 3.9204441435187096,
+          "flight_distance_m": 1125.6554449608523,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.1634444470447662,
+          "rms_jerk_mps3": 3.2771414938248267,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.141542595357846,
+          "mean_beta": 0.12935497347639982
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 100.0,
+          "total_data_mbit": 14.519431634225853,
+          "total_energy_kj": 10.414637078879041,
+          "ee_mbit_per_kj": 1.3941370711487744,
+          "e_poly_m": 3.7908670062369993,
+          "flight_distance_m": 1126.0305065518667,
+          "mission_time_s": 75.4,
+          "avg_acc_mps2": 1.1361882174685802,
+          "rms_jerk_mps3": 3.812257349452226,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.9517175077660807,
+          "mean_beta": 0.12735178489583873
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 100.0,
+          "total_data_mbit": 41.91001112159302,
+          "total_energy_kj": 10.456744274773444,
+          "ee_mbit_per_kj": 4.007940714654327,
+          "e_poly_m": 3.7979508587414927,
+          "flight_distance_m": 1132.088903471136,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.0284241195776653,
+          "rms_jerk_mps3": 2.424957486738356,
+          "constraint_violations": 0,
+          "avg_compute_ms": 4.249072753640739,
+          "mean_beta": 0.10004038801022544
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 100.0,
+          "total_data_mbit": 37.44521999258734,
+          "total_energy_kj": 10.373388318321396,
+          "ee_mbit_per_kj": 3.609738577553478,
+          "e_poly_m": 3.804110386893456,
+          "flight_distance_m": 1123.2366172530642,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.1573267756653771,
+          "rms_jerk_mps3": 3.6299830165641214,
+          "constraint_violations": 0,
+          "avg_compute_ms": 4.179660798981786,
+          "mean_beta": 0.11252080457409223
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 59.4365079451692,
+          "total_energy_kj": 10.481929944129291,
+          "ee_mbit_per_kj": 5.670378285485331,
+          "e_poly_m": 3.7976588247222742,
+          "flight_distance_m": 1134.5908248472717,
+          "mission_time_s": 75.8,
+          "avg_acc_mps2": 1.0476458979289556,
+          "rms_jerk_mps3": 3.57183246109805,
+          "constraint_violations": 0,
+          "avg_compute_ms": 5.230461477485085,
+          "mean_beta": 0.09072679332346903
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.19470930531583,
+          "total_energy_kj": 10.34630417520603,
+          "ee_mbit_per_kj": 2.5317938523486534,
+          "e_poly_m": 3.8169886149166468,
+          "flight_distance_m": 1120.3206890970846,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.932608269581542,
+          "rms_jerk_mps3": 1.6229871402158107,
+          "constraint_violations": 0,
+          "avg_compute_ms": 4.40712513344208,
+          "mean_beta": 0.114002514212208
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.365322833356167,
+          "total_energy_kj": 10.374287809699764,
+          "ee_mbit_per_kj": 2.8305868674570744,
+          "e_poly_m": 3.9389272828855226,
+          "flight_distance_m": 1123.3039080847839,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.097991461806248,
+          "rms_jerk_mps3": 2.8376283509326568,
+          "constraint_violations": 0,
+          "avg_compute_ms": 6.091052265682568,
+          "mean_beta": 0.11459318248430887
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.47369998488319,
+          "total_energy_kj": 10.37432508289657,
+          "ee_mbit_per_kj": 3.130198805744031,
+          "e_poly_m": 3.844307770280228,
+          "flight_distance_m": 1123.3906568814698,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0729636595366052,
+          "rms_jerk_mps3": 2.489549233834633,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.6710482677444816,
+          "mean_beta": 0.10819129236539204
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 33.357935732138316,
+          "total_energy_kj": 10.483359422555647,
+          "ee_mbit_per_kj": 3.181989130351335,
+          "e_poly_m": 3.8855093532827834,
+          "flight_distance_m": 1134.8631146344671,
+          "mission_time_s": 75.8,
+          "avg_acc_mps2": 1.02809038946004,
+          "rms_jerk_mps3": 2.1971214587281978,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.6666335093869895,
+          "mean_beta": 0.09709460573334808
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 100.0,
+          "total_data_mbit": 39.12851560767312,
+          "total_energy_kj": 10.566608224489517,
+          "ee_mbit_per_kj": 3.7030345761270484,
+          "e_poly_m": 3.659901981492339,
+          "flight_distance_m": 1143.7118913607046,
+          "mission_time_s": 76.4,
+          "avg_acc_mps2": 0.9909303172362753,
+          "rms_jerk_mps3": 1.7800703370918587,
+          "constraint_violations": 0,
+          "avg_compute_ms": 4.120902617429066,
+          "mean_beta": 0.1115698385349821
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 100.0,
+          "total_data_mbit": 19.163570056263858,
+          "total_energy_kj": 10.52032646106465,
+          "ee_mbit_per_kj": 1.82157560672547,
+          "e_poly_m": 3.772427101972327,
+          "flight_distance_m": 1128.806194267357,
+          "mission_time_s": 76.4,
+          "avg_acc_mps2": 1.0953740067612074,
+          "rms_jerk_mps3": 2.503162535290437,
+          "constraint_violations": 0,
+          "avg_compute_ms": 4.032505495889424,
+          "mean_beta": 0.11962346194789827
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.927664448061243,
+          "total_energy_kj": 10.400033696890572,
+          "ee_mbit_per_kj": 2.6853436500317422,
+          "e_poly_m": 3.81906471380166,
+          "flight_distance_m": 1126.0688508346534,
+          "mission_time_s": 75.2,
+          "avg_acc_mps2": 1.0785284178870025,
+          "rms_jerk_mps3": 3.483351575773694,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.6410000025074276,
+          "mean_beta": 0.11430249618306915
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.253343014223365,
+          "total_energy_kj": 10.39609252645437,
+          "ee_mbit_per_kj": 3.006258643302249,
+          "e_poly_m": 3.8336879403009685,
+          "flight_distance_m": 1125.2779985571992,
+          "mission_time_s": 75.2,
+          "avg_acc_mps2": 1.0184570299494933,
+          "rms_jerk_mps3": 2.4777402886620123,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.6069664900114344,
+          "mean_beta": 0.10398245008384928
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.832296546365612,
+          "total_energy_kj": 10.34569277859086,
+          "ee_mbit_per_kj": 2.8835474998928907,
+          "e_poly_m": 3.878932583740029,
+          "flight_distance_m": 1120.1330835027336,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.9721100557311498,
+          "rms_jerk_mps3": 2.716269698532632,
+          "constraint_violations": 0,
+          "avg_compute_ms": 4.197954813723158,
+          "mean_beta": 0.12767435128197951
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.69964537906159,
+          "total_energy_kj": 10.37298776361476,
+          "ee_mbit_per_kj": 1.8027250976477747,
+          "e_poly_m": 3.9176306682061077,
+          "flight_distance_m": 1123.1860230576387,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0033494230538458,
+          "rms_jerk_mps3": 1.9086871465476407,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.666667198917518,
+          "mean_beta": 0.1183431196808815
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 100.0,
+          "total_data_mbit": 38.481525159906326,
+          "total_energy_kj": 10.373824131518239,
+          "ee_mbit_per_kj": 3.7094830866652106,
+          "e_poly_m": 3.8693732972652377,
+          "flight_distance_m": 1123.247907709682,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 0.974467759157376,
+          "rms_jerk_mps3": 1.860420873243823,
+          "constraint_violations": 0,
+          "avg_compute_ms": 4.3211192021456855,
+          "mean_beta": 0.08799061369895934
+        }
+      ],
+      "Residual Uniform-SAC-NMPC": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.493849204955737,
+          "total_energy_kj": 10.5742957408157,
+          "ee_mbit_per_kj": 2.789202224703485,
+          "e_poly_m": 3.8660740111762504,
+          "flight_distance_m": 1128.9324929890242,
+          "mission_time_s": 77.0,
+          "avg_acc_mps2": 1.3418646745596083,
+          "rms_jerk_mps3": 4.938828726156764,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.7201384433194415,
+          "mean_beta": 0.1352025244735384
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 100.0,
+          "total_data_mbit": 22.39546786849169,
+          "total_energy_kj": 10.41300254516739,
+          "ee_mbit_per_kj": 2.150721443824604,
+          "e_poly_m": 3.7822861757094453,
+          "flight_distance_m": 1125.3364091241278,
+          "mission_time_s": 75.4,
+          "avg_acc_mps2": 1.1784020664225814,
+          "rms_jerk_mps3": 4.295379925583149,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.628371619071011,
+          "mean_beta": 0.12154120196951479
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 100.0,
+          "total_data_mbit": 34.60860519341018,
+          "total_energy_kj": 10.373855488620665,
+          "ee_mbit_per_kj": 3.3361371990744617,
+          "e_poly_m": 3.788656568005836,
+          "flight_distance_m": 1123.1005035971903,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0059914426107894,
+          "rms_jerk_mps3": 2.9812598982143754,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.5210277321748435,
+          "mean_beta": 0.1064923887650172
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 100.0,
+          "total_data_mbit": 22.63174715462702,
+          "total_energy_kj": 10.63438230121508,
+          "ee_mbit_per_kj": 2.128167533721364,
+          "e_poly_m": 3.8995362360485157,
+          "flight_distance_m": 1121.5835365688692,
+          "mission_time_s": 77.60000000000001,
+          "avg_acc_mps2": 1.1328819462980422,
+          "rms_jerk_mps3": 4.443974492696493,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.425567526310279,
+          "mean_beta": 0.1290823160361657
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 47.508246293148346,
+          "total_energy_kj": 10.515611619207052,
+          "ee_mbit_per_kj": 4.517877610311628,
+          "e_poly_m": 3.8009230126542572,
+          "flight_distance_m": 1127.149421835081,
+          "mission_time_s": 76.4,
+          "avg_acc_mps2": 1.2459782479355097,
+          "rms_jerk_mps3": 4.6610265747891155,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.9849821975752127,
+          "mean_beta": 0.13658651044160733
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 100.0,
+          "total_data_mbit": 43.41313883501945,
+          "total_energy_kj": 10.37396242518626,
+          "ee_mbit_per_kj": 4.184817435777438,
+          "e_poly_m": 3.8835580896917308,
+          "flight_distance_m": 1123.3189533617779,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0285406208733066,
+          "rms_jerk_mps3": 2.3717304559805465,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6727781359416742,
+          "mean_beta": 0.11111247503757476
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 20.575898597470832,
+          "total_energy_kj": 10.363102403921877,
+          "ee_mbit_per_kj": 1.9854960218943665,
+          "e_poly_m": 3.8024910886956946,
+          "flight_distance_m": 1120.6581692966483,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0143101079065497,
+          "rms_jerk_mps3": 3.0495922171318175,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.698355732485652,
+          "mean_beta": 0.10755166548490525
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 100.0,
+          "total_data_mbit": 41.49832774033349,
+          "total_energy_kj": 10.42992438977379,
+          "ee_mbit_per_kj": 3.978775510685512,
+          "e_poly_m": 3.7351703472131086,
+          "flight_distance_m": 1124.6810935617764,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.1219945305914165,
+          "rms_jerk_mps3": 3.7407882142500726,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.681582804318399,
+          "mean_beta": 0.1531134802384903
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 34.369482069899206,
+          "total_energy_kj": 10.345689405692596,
+          "ee_mbit_per_kj": 3.322106504665392,
+          "e_poly_m": 3.80004286143538,
+          "flight_distance_m": 1120.1990271294387,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 1.0312462092901438,
+          "rms_jerk_mps3": 2.934011205628802,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.5173558830196425,
+          "mean_beta": 0.11930426985478616
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 100.0,
+          "total_data_mbit": 37.88069849041239,
+          "total_energy_kj": 10.565082797723969,
+          "ee_mbit_per_kj": 3.585461582806811,
+          "e_poly_m": 3.869319415470992,
+          "flight_distance_m": 1135.0078893502653,
+          "mission_time_s": 76.80000000000001,
+          "avg_acc_mps2": 1.271780568512017,
+          "rms_jerk_mps3": 5.600080095909076,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4074822924594628,
+          "mean_beta": 0.12968375718143457
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.95031195338459,
+          "total_energy_kj": 10.426866959841556,
+          "ee_mbit_per_kj": 2.6806050236407075,
+          "e_poly_m": 3.7860525124909916,
+          "flight_distance_m": 1124.2741154376383,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.1887605300800497,
+          "rms_jerk_mps3": 3.575927839408826,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4632669326297387,
+          "mean_beta": 0.09173998857537906
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.397397637086556,
+          "total_energy_kj": 10.373717867824151,
+          "ee_mbit_per_kj": 1.7734623084505903,
+          "e_poly_m": 3.867927110830121,
+          "flight_distance_m": 1123.261154985307,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.0528360156534708,
+          "rms_jerk_mps3": 3.644144778008935,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.485369599579523,
+          "mean_beta": 0.08105797608693441
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 100.0,
+          "total_data_mbit": 42.28672191356207,
+          "total_energy_kj": 10.813055245978298,
+          "ee_mbit_per_kj": 3.9107098735382655,
+          "e_poly_m": 3.7295108495760245,
+          "flight_distance_m": 1134.0705936455524,
+          "mission_time_s": 78.4,
+          "avg_acc_mps2": 1.2452861884037194,
+          "rms_jerk_mps3": 3.6247684975576564,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4774964291017922,
+          "mean_beta": 0.13717178421389617
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 30.822936801492563,
+          "total_energy_kj": 10.372803823531276,
+          "ee_mbit_per_kj": 2.971514484017237,
+          "e_poly_m": 3.858909031247722,
+          "flight_distance_m": 1123.0598970749709,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 1.1669990290293324,
+          "rms_jerk_mps3": 3.4192891653154533,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.445690664773186,
+          "mean_beta": 0.09591930816570918
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 100.0,
+          "total_data_mbit": 51.35181796329407,
+          "total_energy_kj": 12.910806833122932,
+          "ee_mbit_per_kj": 3.977429034996477,
+          "e_poly_m": 3.912349582232127,
+          "flight_distance_m": 1138.4536740435356,
+          "mission_time_s": 91.80000000000001,
+          "avg_acc_mps2": 1.3603192960333752,
+          "rms_jerk_mps3": 6.094653126252307,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.359755120582043,
+          "mean_beta": 0.22485824896159384
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 100.0,
+          "total_data_mbit": 14.262834676198958,
+          "total_energy_kj": 10.492854599078296,
+          "ee_mbit_per_kj": 1.3592902237920863,
+          "e_poly_m": 3.7992100309649763,
+          "flight_distance_m": 1133.9600023297803,
+          "mission_time_s": 76.0,
+          "avg_acc_mps2": 1.3730743620887487,
+          "rms_jerk_mps3": 4.053191253382204,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.470067895097217,
+          "mean_beta": 0.13725587366344896
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 100.0,
+          "total_data_mbit": 33.25258290770962,
+          "total_energy_kj": 10.510369937877824,
+          "ee_mbit_per_kj": 3.163788059245395,
+          "e_poly_m": 3.807667867118146,
+          "flight_distance_m": 1130.072515639642,
+          "mission_time_s": 76.2,
+          "avg_acc_mps2": 1.37286902671771,
+          "rms_jerk_mps3": 5.3527521307459365,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4658167971997202,
+          "mean_beta": 0.15437841636380498
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 100.0,
+          "total_data_mbit": 52.08885926504272,
+          "total_energy_kj": 10.650566926904075,
+          "ee_mbit_per_kj": 4.890712355739733,
+          "e_poly_m": 3.7957501540786076,
+          "flight_distance_m": 1121.7480106362088,
+          "mission_time_s": 77.60000000000001,
+          "avg_acc_mps2": 1.191288973011025,
+          "rms_jerk_mps3": 4.697593219439715,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4729182980018525,
+          "mean_beta": 0.14311157616296993
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 56.28176622794999,
+          "total_energy_kj": 10.841341495062702,
+          "ee_mbit_per_kj": 5.1914023973492105,
+          "e_poly_m": 3.8279792853629337,
+          "flight_distance_m": 1145.6150048944376,
+          "mission_time_s": 78.80000000000001,
+          "avg_acc_mps2": 1.502540881041839,
+          "rms_jerk_mps3": 4.698920803141949,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.455528424642649,
+          "mean_beta": 0.172057724905364
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.824610909496887,
+          "total_energy_kj": 10.394518072840425,
+          "ee_mbit_per_kj": 2.6768543490437633,
+          "e_poly_m": 3.818208247374093,
+          "flight_distance_m": 1124.785417272377,
+          "mission_time_s": 75.2,
+          "avg_acc_mps2": 1.1706636068535723,
+          "rms_jerk_mps3": 3.475703820968176,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4776638282718078,
+          "mean_beta": 0.1107473832436223
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.063272266136785,
+          "total_energy_kj": 10.506426990865386,
+          "ee_mbit_per_kj": 3.0517770022114648,
+          "e_poly_m": 3.9417202779650635,
+          "flight_distance_m": 1127.3228405602347,
+          "mission_time_s": 76.4,
+          "avg_acc_mps2": 1.2202530796252555,
+          "rms_jerk_mps3": 4.538884623274592,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.432479321332502,
+          "mean_beta": 0.1800535349894549
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 100.0,
+          "total_data_mbit": 40.23455415875052,
+          "total_energy_kj": 10.564825665451949,
+          "ee_mbit_per_kj": 3.808350031777769,
+          "e_poly_m": 3.8468020103608502,
+          "flight_distance_m": 1123.9583717146472,
+          "mission_time_s": 76.80000000000001,
+          "avg_acc_mps2": 1.2415129577004393,
+          "rms_jerk_mps3": 7.5222381022259235,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4832736993545645,
+          "mean_beta": 0.10252138254994254
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.279281172373672,
+          "total_energy_kj": 10.449344994870511,
+          "ee_mbit_per_kj": 2.9934202754075385,
+          "e_poly_m": 3.8871531310618406,
+          "flight_distance_m": 1130.4361987539542,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.1270266346549778,
+          "rms_jerk_mps3": 4.195414853720159,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.466182540659916,
+          "mean_beta": 0.083644493549376
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 100.0,
+          "total_data_mbit": 25.266980029556226,
+          "total_energy_kj": 10.640433639723488,
+          "ee_mbit_per_kj": 2.3746193891222687,
+          "e_poly_m": 3.663854608068112,
+          "flight_distance_m": 1138.9145538368991,
+          "mission_time_s": 77.4,
+          "avg_acc_mps2": 1.3161642423215965,
+          "rms_jerk_mps3": 5.520463344727194,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.479752455566088,
+          "mean_beta": 0.15600578888086
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 100.0,
+          "total_data_mbit": 22.065065467367173,
+          "total_energy_kj": 10.80276354581681,
+          "ee_mbit_per_kj": 2.0425389645699967,
+          "e_poly_m": 3.7774416125786923,
+          "flight_distance_m": 1127.1007426180133,
+          "mission_time_s": 78.60000000000001,
+          "avg_acc_mps2": 1.165450366133833,
+          "rms_jerk_mps3": 4.523403096794131,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4816027989222387,
+          "mean_beta": 0.14533278054697557
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 100.0,
+          "total_data_mbit": 34.13649942932153,
+          "total_energy_kj": 10.665932869903914,
+          "ee_mbit_per_kj": 3.2005169960936626,
+          "e_poly_m": 3.8024485047825327,
+          "flight_distance_m": 1126.9225865188962,
+          "mission_time_s": 77.80000000000001,
+          "avg_acc_mps2": 1.200074250620341,
+          "rms_jerk_mps3": 4.5293565804580185,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.4764087401332864,
+          "mean_beta": 0.1388321062669656
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.374775911752415,
+          "total_energy_kj": 10.42368971767814,
+          "ee_mbit_per_kj": 3.105884460168279,
+          "e_poly_m": 3.840105707875222,
+          "flight_distance_m": 1123.9952033755196,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.1236365385668092,
+          "rms_jerk_mps3": 3.659401970515442,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.5567547625211615,
+          "mean_beta": 0.11527138009726529
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.430901286412336,
+          "total_energy_kj": 10.464355594144365,
+          "ee_mbit_per_kj": 2.812490556311108,
+          "e_poly_m": 3.883758697672302,
+          "flight_distance_m": 1124.912122297565,
+          "mission_time_s": 76.0,
+          "avg_acc_mps2": 1.253720235759312,
+          "rms_jerk_mps3": 4.3848660785459135,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.4087671069489596,
+          "mean_beta": 0.18068795575711288
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 100.0,
+          "total_data_mbit": 12.668140745520956,
+          "total_energy_kj": 10.43451611099759,
+          "ee_mbit_per_kj": 1.2140611611274632,
+          "e_poly_m": 3.9212661976508834,
+          "flight_distance_m": 1127.2297427361318,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 1.2598468632748672,
+          "rms_jerk_mps3": 4.742695663669504,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5269851839605955,
+          "mean_beta": 0.17430522972372947
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 100.0,
+          "total_data_mbit": 40.4039667678592,
+          "total_energy_kj": 10.541217624086572,
+          "ee_mbit_per_kj": 3.8329506332870467,
+          "e_poly_m": 3.8651080393668056,
+          "flight_distance_m": 1130.3815743103742,
+          "mission_time_s": 76.60000000000001,
+          "avg_acc_mps2": 1.231784550289559,
+          "rms_jerk_mps3": 4.30579052627631,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6093605735057153,
+          "mean_beta": 0.1178572744586415
+        }
+      ],
+      "NMPC-only": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 100.0,
+          "total_data_mbit": 24.132142652881427,
+          "total_energy_kj": 10.374102544745375,
+          "ee_mbit_per_kj": 2.3261908727810567,
+          "e_poly_m": 3.85204847380956,
+          "flight_distance_m": 1123.2340284395311,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 0.88954306011333,
+          "rms_jerk_mps3": 1.1223908926919846,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.1201058664980035,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 100.0,
+          "total_data_mbit": 20.956493697676546,
+          "total_energy_kj": 10.346718919845374,
+          "ee_mbit_per_kj": 2.025424084680724,
+          "e_poly_m": 3.7770281223852633,
+          "flight_distance_m": 1120.38580869088,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8963898706632204,
+          "rms_jerk_mps3": 1.1294581478765262,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.111046253962512,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.14728650310764,
+          "total_energy_kj": 10.374028393904238,
+          "ee_mbit_per_kj": 3.0988238399267662,
+          "e_poly_m": 3.787270367848783,
+          "flight_distance_m": 1123.1978148214173,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 0.8923985956488059,
+          "rms_jerk_mps3": 1.087289755840651,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.48795519862324,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.618016305064533,
+          "total_energy_kj": 10.31895577703993,
+          "ee_mbit_per_kj": 1.8042539097308983,
+          "e_poly_m": 3.8997168656593866,
+          "flight_distance_m": 1117.3371150406022,
+          "mission_time_s": 74.60000000000001,
+          "avg_acc_mps2": 0.8784369018309235,
+          "rms_jerk_mps3": 1.118676925525321,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.3749171581691075,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 39.158731880773075,
+          "total_energy_kj": 10.34653008320984,
+          "ee_mbit_per_kj": 3.7847212124110237,
+          "e_poly_m": 3.7995721779187477,
+          "flight_distance_m": 1120.2756246639733,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8862291607532367,
+          "rms_jerk_mps3": 1.1693531713198322,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.6626406411458565,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 100.0,
+          "total_data_mbit": 41.310284274083145,
+          "total_energy_kj": 10.318949786730228,
+          "ee_mbit_per_kj": 4.003341922179579,
+          "e_poly_m": 3.884565692065554,
+          "flight_distance_m": 1117.3376322719182,
+          "mission_time_s": 74.60000000000001,
+          "avg_acc_mps2": 0.8844339590018704,
+          "rms_jerk_mps3": 1.133094047139307,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.54318900908351,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.531397921322775,
+          "total_energy_kj": 10.346519462183656,
+          "ee_mbit_per_kj": 1.7910755388857773,
+          "e_poly_m": 3.8030604746622254,
+          "flight_distance_m": 1120.2712286234143,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8875504587181174,
+          "rms_jerk_mps3": 1.1680082330139117,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.237985026740026,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 100.0,
+          "total_data_mbit": 37.725049921199464,
+          "total_energy_kj": 10.318885538836353,
+          "ee_mbit_per_kj": 3.6559228977990648,
+          "e_poly_m": 3.7341999854694854,
+          "flight_distance_m": 1117.2960109895662,
+          "mission_time_s": 74.60000000000001,
+          "avg_acc_mps2": 0.8787574882162595,
+          "rms_jerk_mps3": 1.1628447140098643,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.7496075090994663,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.411041123575174,
+          "total_energy_kj": 10.346757524037452,
+          "ee_mbit_per_kj": 2.8425370030415644,
+          "e_poly_m": 3.7971028389338275,
+          "flight_distance_m": 1120.408021311734,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8919363560567851,
+          "rms_jerk_mps3": 1.1034546487639707,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.6999045451941157,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.99904088015474,
+          "total_energy_kj": 10.401554161101501,
+          "ee_mbit_per_kj": 3.1725106045749047,
+          "e_poly_m": 3.8566412069495772,
+          "flight_distance_m": 1126.119976056458,
+          "mission_time_s": 75.2,
+          "avg_acc_mps2": 0.8937858275368243,
+          "rms_jerk_mps3": 1.0147711450600048,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.750798670033815,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 100.0,
+          "total_data_mbit": 25.099162130924555,
+          "total_energy_kj": 10.31894037668417,
+          "ee_mbit_per_kj": 2.432339098269873,
+          "e_poly_m": 3.7819623969017995,
+          "flight_distance_m": 1117.3296108819993,
+          "mission_time_s": 74.60000000000001,
+          "avg_acc_mps2": 0.8819874648569471,
+          "rms_jerk_mps3": 1.1339157247936025,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.6913981251094,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.714055519908566,
+          "total_energy_kj": 10.34673341948954,
+          "ee_mbit_per_kj": 1.7120432895798425,
+          "e_poly_m": 3.869846118464947,
+          "flight_distance_m": 1120.398635012962,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8955525949303135,
+          "rms_jerk_mps3": 1.1183402750282365,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.6330951871425112,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 100.0,
+          "total_data_mbit": 37.287495470801254,
+          "total_energy_kj": 10.484369104201127,
+          "ee_mbit_per_kj": 3.5564844293644726,
+          "e_poly_m": 3.7352517242621164,
+          "flight_distance_m": 1135.0204084766444,
+          "mission_time_s": 75.8,
+          "avg_acc_mps2": 0.9095322986351464,
+          "rms_jerk_mps3": 0.9387279711206005,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5650461738103494,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.893270397497776,
+          "total_energy_kj": 10.318931535651336,
+          "ee_mbit_per_kj": 2.7031161415431506,
+          "e_poly_m": 3.8669096890853747,
+          "flight_distance_m": 1117.3236728417885,
+          "mission_time_s": 74.60000000000001,
+          "avg_acc_mps2": 0.8799655945153028,
+          "rms_jerk_mps3": 1.1346233732435071,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.9411316355328317,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.025308603784733,
+          "total_energy_kj": 10.346549451368809,
+          "ee_mbit_per_kj": 2.8053128958799687,
+          "e_poly_m": 3.91585002454789,
+          "flight_distance_m": 1120.285219485958,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8864365830363065,
+          "rms_jerk_mps3": 1.181855713544586,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.9955917133322175,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.811797529801757,
+          "total_energy_kj": 10.346752083392412,
+          "ee_mbit_per_kj": 1.3348920915937568,
+          "e_poly_m": 3.7950887848912522,
+          "flight_distance_m": 1120.4062977211179,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8943891926764951,
+          "rms_jerk_mps3": 1.1105817527965611,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.2010588202647925,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 100.0,
+          "total_data_mbit": 40.809595140439185,
+          "total_energy_kj": 10.429092409002044,
+          "ee_mbit_per_kj": 3.913053364568302,
+          "e_poly_m": 3.798692350293941,
+          "flight_distance_m": 1129.0556342359403,
+          "mission_time_s": 75.4,
+          "avg_acc_mps2": 0.9045122553164391,
+          "rms_jerk_mps3": 0.9725108718025337,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.7855167101169456,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 100.0,
+          "total_data_mbit": 38.06497072490934,
+          "total_energy_kj": 10.346740348192926,
+          "ee_mbit_per_kj": 3.678933600721646,
+          "e_poly_m": 3.8011122594008215,
+          "flight_distance_m": 1120.3939869086887,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8909025976701689,
+          "rms_jerk_mps3": 1.0983333454709554,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.9156141700272893,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 53.79906067929609,
+          "total_energy_kj": 10.456741280867442,
+          "ee_mbit_per_kj": 5.144916493031295,
+          "e_poly_m": 3.7992212686444895,
+          "flight_distance_m": 1132.0455536820807,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 0.9094107223962521,
+          "rms_jerk_mps3": 0.97278577256169,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.49005714207321,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 100.0,
+          "total_data_mbit": 24.89981917288674,
+          "total_energy_kj": 10.318934145534403,
+          "ee_mbit_per_kj": 2.4130223937578212,
+          "e_poly_m": 3.819557346846347,
+          "flight_distance_m": 1117.3265255041838,
+          "mission_time_s": 74.60000000000001,
+          "avg_acc_mps2": 0.8786503171225879,
+          "rms_jerk_mps3": 1.1292607111823345,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.1061900798955446,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 100.0,
+          "total_data_mbit": 28.273709123072855,
+          "total_energy_kj": 10.346499282590703,
+          "ee_mbit_per_kj": 2.732683620888754,
+          "e_poly_m": 3.9359730015478265,
+          "flight_distance_m": 1120.2582483300923,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8888115606180352,
+          "rms_jerk_mps3": 1.1564635217028245,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.33433048093049,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 100.0,
+          "total_data_mbit": 30.260860695670658,
+          "total_energy_kj": 10.346742891455154,
+          "ee_mbit_per_kj": 2.924675041520705,
+          "e_poly_m": 3.8402312029676304,
+          "flight_distance_m": 1120.4028045616283,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8913112652640901,
+          "rms_jerk_mps3": 1.0971861152161602,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.284059093429652,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.445448949883513,
+          "total_energy_kj": 10.456691498256713,
+          "ee_mbit_per_kj": 3.0072082508244544,
+          "e_poly_m": 3.886414519883719,
+          "flight_distance_m": 1132.015830023119,
+          "mission_time_s": 75.60000000000001,
+          "avg_acc_mps2": 0.9092099051497363,
+          "rms_jerk_mps3": 0.9383157106677087,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.468478567868708,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.990226429044625,
+          "total_energy_kj": 10.539509037212492,
+          "ee_mbit_per_kj": 3.130148312655173,
+          "e_poly_m": 3.6605141224615116,
+          "flight_distance_m": 1140.900042575306,
+          "mission_time_s": 76.2,
+          "avg_acc_mps2": 0.9285616308205313,
+          "rms_jerk_mps3": 0.948778886184717,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.3155493432132825,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.356928549464378,
+          "total_energy_kj": 10.401548429741435,
+          "ee_mbit_per_kj": 1.6686869908556337,
+          "e_poly_m": 3.7720577348784428,
+          "flight_distance_m": 1126.1249901745377,
+          "mission_time_s": 75.2,
+          "avg_acc_mps2": 0.8993148924912993,
+          "rms_jerk_mps3": 1.0215422867242383,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.2541481395650833,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.415837734409152,
+          "total_energy_kj": 10.374445156116488,
+          "ee_mbit_per_kj": 2.5462410121118717,
+          "e_poly_m": 3.8160168635376395,
+          "flight_distance_m": 1123.4171868271387,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 0.9004443330277072,
+          "rms_jerk_mps3": 1.1153817563414212,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.1079394669892886,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 30.567227158247,
+          "total_energy_kj": 10.318990685468007,
+          "ee_mbit_per_kj": 2.9622303275546233,
+          "e_poly_m": 3.8297366791761367,
+          "flight_distance_m": 1117.3624496770797,
+          "mission_time_s": 74.60000000000001,
+          "avg_acc_mps2": 0.885284580368027,
+          "rms_jerk_mps3": 1.1198369656420102,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.3680077755496645,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 100.0,
+          "total_data_mbit": 25.514560680269543,
+          "total_energy_kj": 10.318892960176203,
+          "ee_mbit_per_kj": 2.4726063908927167,
+          "e_poly_m": 3.8797936063773832,
+          "flight_distance_m": 1117.3056416809861,
+          "mission_time_s": 74.60000000000001,
+          "avg_acc_mps2": 0.8799326488987318,
+          "rms_jerk_mps3": 1.152349472633558,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.833573994610019,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 100.0,
+          "total_data_mbit": 20.382440985672584,
+          "total_energy_kj": 10.346743925671449,
+          "ee_mbit_per_kj": 1.9699377052428475,
+          "e_poly_m": 3.917427356440939,
+          "flight_distance_m": 1120.4052363860296,
+          "mission_time_s": 74.8,
+          "avg_acc_mps2": 0.8937277263821962,
+          "rms_jerk_mps3": 1.106428747208628,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.29598342115184,
+          "mean_beta": 0.0
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 100.0,
+          "total_data_mbit": 36.8260441755567,
+          "total_energy_kj": 10.374024618418188,
+          "ee_mbit_per_kj": 3.549831963014164,
+          "e_poly_m": 3.868601890359917,
+          "flight_distance_m": 1123.1918130785325,
+          "mission_time_s": 75.0,
+          "avg_acc_mps2": 0.8929754921786774,
+          "rms_jerk_mps3": 1.078246832141643,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.1366800018586218,
+          "mean_beta": 0.0
+        }
+      ],
+      "Direct QiER-SAC-NMPC": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 0.0,
+          "total_data_mbit": 21.148515758847026,
+          "total_energy_kj": 16.454095404811856,
+          "ee_mbit_per_kj": 1.2853040679867656,
+          "e_poly_m": 3.8055167443346702,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 7.836228112609795,
+          "constraint_violations": 0,
+          "avg_compute_ms": 3.5876916620569923
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.776139427292836,
+          "total_energy_kj": 12.699347004172306,
+          "ee_mbit_per_kj": 1.4785121960305543,
+          "e_poly_m": 3.8059414973992793,
+          "mission_time_s": 92.2,
+          "rms_jerk_mps3": 3.7296896618961206,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7467728894761483
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.934999322928178,
+          "total_energy_kj": 14.02613388920134,
+          "ee_mbit_per_kj": 1.9916392887447918,
+          "e_poly_m": 3.8015277770926432,
+          "mission_time_s": 101.80000000000001,
+          "rms_jerk_mps3": 7.054691274944723,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7545243651077356
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.149687557200469,
+          "total_energy_kj": 11.954464829753158,
+          "ee_mbit_per_kj": 1.0999812826813085,
+          "e_poly_m": 3.8967923661045436,
+          "mission_time_s": 87.4,
+          "rms_jerk_mps3": 13.833934140632856,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7015297457072842
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 33.11780330139598,
+          "total_energy_kj": 11.563322700168648,
+          "ee_mbit_per_kj": 2.8640386643289792,
+          "e_poly_m": 3.787316403531935,
+          "mission_time_s": 84.4,
+          "rms_jerk_mps3": 7.499057997406523,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5381073482087437
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.006907393351238,
+          "total_energy_kj": 10.969037439485199,
+          "ee_mbit_per_kj": 2.826766483787885,
+          "e_poly_m": 3.8858528031222708,
+          "mission_time_s": 79.80000000000001,
+          "rms_jerk_mps3": 11.349947517869765,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7733378470046703
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 12.13131331986482,
+          "total_energy_kj": 11.751350717855198,
+          "ee_mbit_per_kj": 1.0323335258331028,
+          "e_poly_m": 3.7880426010092925,
+          "mission_time_s": 85.4,
+          "rms_jerk_mps3": 4.432193577075756,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.582625527610998
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 0.0,
+          "total_data_mbit": 25.701802826149095,
+          "total_energy_kj": 17.2456128671631,
+          "ee_mbit_per_kj": 1.4903386167903139,
+          "e_poly_m": 3.7175282332092237,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 6.871807502190282,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5408945056454588
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.577860678464447,
+          "total_energy_kj": 11.877054386926748,
+          "ee_mbit_per_kj": 1.1432010190514748,
+          "e_poly_m": 3.7942328715797933,
+          "mission_time_s": 88.2,
+          "rms_jerk_mps3": 21.852059167507843,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6572238136158914
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 100.0,
+          "total_data_mbit": 8.24971195293015,
+          "total_energy_kj": 11.22947734184821,
+          "ee_mbit_per_kj": 0.7346479005025863,
+          "e_poly_m": 3.8917134938031364,
+          "mission_time_s": 82.2,
+          "rms_jerk_mps3": 10.740071007043273,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.812334310653146
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 100.0,
+          "total_data_mbit": 23.058956869429473,
+          "total_energy_kj": 11.80018624709239,
+          "ee_mbit_per_kj": 1.954118044120811,
+          "e_poly_m": 3.7588980439963944,
+          "mission_time_s": 87.2,
+          "rms_jerk_mps3": 18.697237133922094,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6042756898234676
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 100.0,
+          "total_data_mbit": 16.382327640680323,
+          "total_energy_kj": 11.147077075205567,
+          "ee_mbit_per_kj": 1.4696523160425183,
+          "e_poly_m": 3.8269146142652763,
+          "mission_time_s": 81.4,
+          "rms_jerk_mps3": 9.133615712088304,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.50144472317793
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 100.0,
+          "total_data_mbit": 6.165858362467563,
+          "total_energy_kj": 10.622616530598144,
+          "ee_mbit_per_kj": 0.5804462906767823,
+          "e_poly_m": 3.7377021660363883,
+          "mission_time_s": 77.0,
+          "rms_jerk_mps3": 6.211481959641201,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.8115031254755987
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 22.647659797797612,
+          "total_energy_kj": 11.372338831061887,
+          "ee_mbit_per_kj": 1.9914689611550114,
+          "e_poly_m": 3.843595551320551,
+          "mission_time_s": 83.60000000000001,
+          "rms_jerk_mps3": 15.343377369276658,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6836284712161957
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.14795641510211,
+          "total_energy_kj": 13.059452699920215,
+          "ee_mbit_per_kj": 1.3896414215898178,
+          "e_poly_m": 3.8919511435623133,
+          "mission_time_s": 95.0,
+          "rms_jerk_mps3": 5.1661369805958115,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.8316237878446515
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.541411004275908,
+          "total_energy_kj": 10.736082113846955,
+          "ee_mbit_per_kj": 1.261299127622241,
+          "e_poly_m": 3.7957897927278994,
+          "mission_time_s": 77.80000000000001,
+          "rms_jerk_mps3": 4.87524153959812,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6110976786857858
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 100.0,
+          "total_data_mbit": 4.7276158698466135,
+          "total_energy_kj": 10.848721588240652,
+          "ee_mbit_per_kj": 0.4357763107287276,
+          "e_poly_m": 3.822252112957296,
+          "mission_time_s": 79.0,
+          "rms_jerk_mps3": 4.655890548200144,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.8028954374073427
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 100.0,
+          "total_data_mbit": 35.04346939823178,
+          "total_energy_kj": 10.932025883258008,
+          "ee_mbit_per_kj": 3.2055787072275,
+          "e_poly_m": 3.8019232468669864,
+          "mission_time_s": 79.2,
+          "rms_jerk_mps3": 4.553150993161125,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5870078321019507
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 16.947648993897086,
+          "total_energy_kj": 11.364383188833601,
+          "ee_mbit_per_kj": 1.4912951026281376,
+          "e_poly_m": 3.823672605168677,
+          "mission_time_s": 82.80000000000001,
+          "rms_jerk_mps3": 3.192761511391521,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4955400920063617
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.162791701509043,
+          "total_energy_kj": 10.945554276212954,
+          "ee_mbit_per_kj": 1.9334600302060851,
+          "e_poly_m": 3.815311202480382,
+          "mission_time_s": 80.0,
+          "rms_jerk_mps3": 8.72652012594466,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6835427441401407
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.175945238995496,
+          "total_energy_kj": 10.784674248510283,
+          "ee_mbit_per_kj": 1.963522008272117,
+          "e_poly_m": 3.938205406219555,
+          "mission_time_s": 78.0,
+          "rms_jerk_mps3": 3.0497745137656453,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.0418858979470453
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 0.0,
+          "total_data_mbit": 34.27575579485294,
+          "total_energy_kj": 17.73400434954297,
+          "ee_mbit_per_kj": 1.9327702372947864,
+          "e_poly_m": 3.790891049850585,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 3.50898158073537,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7889380051443975
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 10.828433789844281,
+          "total_energy_kj": 11.537141475497686,
+          "ee_mbit_per_kj": 0.9385716395037245,
+          "e_poly_m": 3.8703443249498344,
+          "mission_time_s": 85.2,
+          "rms_jerk_mps3": 16.649035274900164,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7113891947236208
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 100.0,
+          "total_data_mbit": 6.092428648318058,
+          "total_energy_kj": 11.373523063716917,
+          "ee_mbit_per_kj": 0.535667674315774,
+          "e_poly_m": 3.681590645454797,
+          "mission_time_s": 82.80000000000001,
+          "rms_jerk_mps3": 6.835806393150118,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.715560626477039
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 100.0,
+          "total_data_mbit": 10.62384301853932,
+          "total_energy_kj": 11.257777114071107,
+          "ee_mbit_per_kj": 0.9436892301998561,
+          "e_poly_m": 3.7991116564350595,
+          "mission_time_s": 82.2,
+          "rms_jerk_mps3": 9.535669217498082,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.9113484140113903
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 100.0,
+          "total_data_mbit": 16.197557243451445,
+          "total_energy_kj": 13.195951386915906,
+          "ee_mbit_per_kj": 1.227464149308075,
+          "e_poly_m": 3.788700676890854,
+          "mission_time_s": 95.80000000000001,
+          "rms_jerk_mps3": 3.80972267225161,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6601638900532167
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.018347288998626,
+          "total_energy_kj": 11.917925754434762,
+          "ee_mbit_per_kj": 1.5118694024666033,
+          "e_poly_m": 3.831409494848816,
+          "mission_time_s": 86.4,
+          "rms_jerk_mps3": 14.327264922927993,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5054268533950326
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.051206074170715,
+          "total_energy_kj": 13.56285754199136,
+          "ee_mbit_per_kj": 1.9945063929499134,
+          "e_poly_m": 3.8317095404738795,
+          "mission_time_s": 97.2,
+          "rms_jerk_mps3": 6.773231084252168,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7325006082362722
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 100.0,
+          "total_data_mbit": 10.729252372190185,
+          "total_energy_kj": 10.923667543992398,
+          "ee_mbit_per_kj": 0.9822023902668904,
+          "e_poly_m": 3.906010296087156,
+          "mission_time_s": 79.80000000000001,
+          "rms_jerk_mps3": 16.29846864755596,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6438949971056
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 0.0,
+          "total_data_mbit": 21.70702000837654,
+          "total_energy_kj": 16.260202141008463,
+          "ee_mbit_per_kj": 1.334978484285329,
+          "e_poly_m": 3.83193330348917,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 7.7976533586397965,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.8696543322099994
+        }
+      ],
+      "Direct Uniform-SAC-NMPC": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 100.0,
+          "total_data_mbit": 20.24507873131828,
+          "total_energy_kj": 11.104307970840006,
+          "ee_mbit_per_kj": 1.8231733832024477,
+          "e_poly_m": 3.855036544818171,
+          "mission_time_s": 81.0,
+          "rms_jerk_mps3": 4.770843215931822,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7770928359463996
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.29502806491368,
+          "total_energy_kj": 10.908806143956763,
+          "ee_mbit_per_kj": 1.9520951957433632,
+          "e_poly_m": 3.817335028198643,
+          "mission_time_s": 79.2,
+          "rms_jerk_mps3": 5.336818793381067,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.589065156594822
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 0.0,
+          "total_data_mbit": 34.157376455575296,
+          "total_energy_kj": 17.029008992331153,
+          "ee_mbit_per_kj": 2.005834659606894,
+          "e_poly_m": 3.800835430842763,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 4.865297082445435,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6535981612590451
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 100.0,
+          "total_data_mbit": 15.175723163495174,
+          "total_energy_kj": 10.779134031195682,
+          "ee_mbit_per_kj": 1.4078796236854845,
+          "e_poly_m": 3.906856374806373,
+          "mission_time_s": 78.0,
+          "rms_jerk_mps3": 4.76018359874448,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6317494846402834
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.439745084600037,
+          "total_energy_kj": 11.119649289114308,
+          "ee_mbit_per_kj": 2.3777499089367407,
+          "e_poly_m": 3.790002344411696,
+          "mission_time_s": 80.60000000000001,
+          "rms_jerk_mps3": 6.786150098369285,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5979411921674205
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.243025804739283,
+          "total_energy_kj": 10.661486561009044,
+          "ee_mbit_per_kj": 2.7428657005193102,
+          "e_poly_m": 3.8784537639232384,
+          "mission_time_s": 77.2,
+          "rms_jerk_mps3": 7.12067602974218,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.67084610574623
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.57470784269785,
+          "total_energy_kj": 11.070069078432763,
+          "ee_mbit_per_kj": 1.2262532190647972,
+          "e_poly_m": 3.7950942498938542,
+          "mission_time_s": 80.2,
+          "rms_jerk_mps3": 4.332438858944216,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6858274264590922
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 100.0,
+          "total_data_mbit": 19.367237123319576,
+          "total_energy_kj": 11.264291222714721,
+          "ee_mbit_per_kj": 1.719348047772865,
+          "e_poly_m": 3.7336357727015237,
+          "mission_time_s": 81.60000000000001,
+          "rms_jerk_mps3": 6.420897353752537,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7939460813067853
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.078691068598145,
+          "total_energy_kj": 10.587792111578569,
+          "ee_mbit_per_kj": 1.2352614152950345,
+          "e_poly_m": 3.797104512430055,
+          "mission_time_s": 76.60000000000001,
+          "rms_jerk_mps3": 7.564539278420369,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4781524851558336
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 100.0,
+          "total_data_mbit": 8.557787211861378,
+          "total_energy_kj": 12.91389671055789,
+          "ee_mbit_per_kj": 0.6626804754342561,
+          "e_poly_m": 3.8751227510147057,
+          "mission_time_s": 94.4,
+          "rms_jerk_mps3": 7.025979814428259,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.941576701691532
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.333583125251009,
+          "total_energy_kj": 10.687775964003357,
+          "ee_mbit_per_kj": 1.2475545118234872,
+          "e_poly_m": 3.7846882788760516,
+          "mission_time_s": 77.60000000000001,
+          "rms_jerk_mps3": 7.78629551719078,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6742025750458778
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 0.0,
+          "total_data_mbit": 11.690488114452586,
+          "total_energy_kj": 16.408867920662548,
+          "ee_mbit_per_kj": 0.7124494005909796,
+          "e_poly_m": 3.77889679118393,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 4.929189844484756,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.506331660784781
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 100.0,
+          "total_data_mbit": 10.199775440017573,
+          "total_energy_kj": 10.5783612928678,
+          "ee_mbit_per_kj": 0.964211294890686,
+          "e_poly_m": 3.7405692447370433,
+          "mission_time_s": 76.80000000000001,
+          "rms_jerk_mps3": 9.134832338683015,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6935768235271098
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 14.430342931223267,
+          "total_energy_kj": 12.275958804351026,
+          "ee_mbit_per_kj": 1.1754962004359817,
+          "e_poly_m": 3.8451182936271815,
+          "mission_time_s": 89.80000000000001,
+          "rms_jerk_mps3": 12.202130082831076,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.77302472303748
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.49994284918355,
+          "total_energy_kj": 11.316968152988405,
+          "ee_mbit_per_kj": 1.546345506376851,
+          "e_poly_m": 3.9127115004862856,
+          "mission_time_s": 82.2,
+          "rms_jerk_mps3": 2.701620483113081,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5827345541721423
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.27682160549578,
+          "total_energy_kj": 15.805327448591795,
+          "ee_mbit_per_kj": 1.0931011497034875,
+          "e_poly_m": 3.791733610397996,
+          "mission_time_s": 115.80000000000001,
+          "rms_jerk_mps3": 10.119921964468361,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7236573412525427
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 100.0,
+          "total_data_mbit": 8.98942754771626,
+          "total_energy_kj": 14.570272587680998,
+          "ee_mbit_per_kj": 0.61697044400643,
+          "e_poly_m": 3.822808070314598,
+          "mission_time_s": 106.4,
+          "rms_jerk_mps3": 3.7064313701103537,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7121306452480025
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 100.0,
+          "total_data_mbit": 39.140074899178465,
+          "total_energy_kj": 10.453156514979492,
+          "ee_mbit_per_kj": 3.744330704614467,
+          "e_poly_m": 3.802512114516274,
+          "mission_time_s": 75.60000000000001,
+          "rms_jerk_mps3": 3.934030210381208,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6303904663781246
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.886274931910107,
+          "total_energy_kj": 10.690618367521875,
+          "ee_mbit_per_kj": 1.2989215828802423,
+          "e_poly_m": 3.8168307859428494,
+          "mission_time_s": 78.0,
+          "rms_jerk_mps3": 15.43973493257543,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4810333338876565
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.428145508958035,
+          "total_energy_kj": 11.302404620791032,
+          "ee_mbit_per_kj": 2.3382763576118,
+          "e_poly_m": 3.822531449518753,
+          "mission_time_s": 82.2,
+          "rms_jerk_mps3": 5.018297077158773,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5641880751906956
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 100.0,
+          "total_data_mbit": 25.727653007402182,
+          "total_energy_kj": 13.712619045236567,
+          "ee_mbit_per_kj": 1.8762027095282976,
+          "e_poly_m": 3.8780258438938713,
+          "mission_time_s": 100.2,
+          "rms_jerk_mps3": 4.055388278338177,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.9320894168418443
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 100.0,
+          "total_data_mbit": 20.57358372957637,
+          "total_energy_kj": 11.753514220628483,
+          "ee_mbit_per_kj": 1.7504197760247624,
+          "e_poly_m": 3.815233529980686,
+          "mission_time_s": 86.4,
+          "rms_jerk_mps3": 8.528707736937234,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7894648130836517
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.043702886960247,
+          "total_energy_kj": 11.944006361169672,
+          "ee_mbit_per_kj": 1.510690997756069,
+          "e_poly_m": 3.871084726928487,
+          "mission_time_s": 86.80000000000001,
+          "rms_jerk_mps3": 8.431973580228115,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7146059963208395
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 100.0,
+          "total_data_mbit": 10.560788793123804,
+          "total_energy_kj": 11.27634046363921,
+          "ee_mbit_per_kj": 0.9365439813720846,
+          "e_poly_m": 3.6818023481460598,
+          "mission_time_s": 82.4,
+          "rms_jerk_mps3": 6.112177213349929,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.792939322733872
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 100.0,
+          "total_data_mbit": 12.650286697761631,
+          "total_energy_kj": 10.90834090519217,
+          "ee_mbit_per_kj": 1.1596893430182704,
+          "e_poly_m": 3.782154018828832,
+          "mission_time_s": 79.4,
+          "rms_jerk_mps3": 5.13523506339672,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.6365619643077594
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.33305064397214,
+          "total_energy_kj": 14.963122298523079,
+          "ee_mbit_per_kj": 1.4257084997612963,
+          "e_poly_m": 3.769099199478041,
+          "mission_time_s": 108.80000000000001,
+          "rms_jerk_mps3": 5.215522538485672,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.730343938962666
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.201228990337075,
+          "total_energy_kj": 12.281752979163313,
+          "ee_mbit_per_kj": 1.4819732184173129,
+          "e_poly_m": 3.826127491587605,
+          "mission_time_s": 89.2,
+          "rms_jerk_mps3": 5.052566749663071,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7915493255322423
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.221794202548672,
+          "total_energy_kj": 11.720916825565006,
+          "ee_mbit_per_kj": 1.1280511925236119,
+          "e_poly_m": 3.8502641938242803,
+          "mission_time_s": 86.2,
+          "rms_jerk_mps3": 13.088721327921434,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.986797221043858
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 100.0,
+          "total_data_mbit": 10.456273970184984,
+          "total_energy_kj": 11.620741235835784,
+          "ee_mbit_per_kj": 0.8997940628726986,
+          "e_poly_m": 3.9160430938905733,
+          "mission_time_s": 84.2,
+          "rms_jerk_mps3": 4.930807065123477,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.799523515732972
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.034098693816055,
+          "total_energy_kj": 10.708979711543199,
+          "ee_mbit_per_kj": 2.5244327117994283,
+          "e_poly_m": 3.8575462152723463,
+          "mission_time_s": 77.60000000000001,
+          "rms_jerk_mps3": 3.7843516858646113,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.7938662317975127
+        }
+      ],
+      "Wang PPO-NMPC": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 0.0,
+          "total_data_mbit": 17.837438760391436,
+          "total_energy_kj": 17.814361504013096,
+          "ee_mbit_per_kj": 1.0012954298908294,
+          "e_poly_m": 3.7970349365800375,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.3714796759832295,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.414256328328823
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 0.0,
+          "total_data_mbit": 15.655906707077062,
+          "total_energy_kj": 17.741921550755563,
+          "ee_mbit_per_kj": 0.8824245255672621,
+          "e_poly_m": 3.7823004626160452,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.278297068692631,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4645521657075733
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 0.0,
+          "total_data_mbit": 19.004124514286634,
+          "total_energy_kj": 17.427763855901368,
+          "ee_mbit_per_kj": 1.0904511141773063,
+          "e_poly_m": 3.7996860302000584,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.1027954349923954,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4035379971998434
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 0.0,
+          "total_data_mbit": 18.2417628711781,
+          "total_energy_kj": 17.684360179361494,
+          "ee_mbit_per_kj": 1.0315195283382161,
+          "e_poly_m": 3.8671589178442427,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.3711075040578815,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4095863335145016
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 24.967547808630606,
+          "total_energy_kj": 12.187095614052051,
+          "ee_mbit_per_kj": 2.048687283608602,
+          "e_poly_m": 3.7833021592031524,
+          "mission_time_s": 86.80000000000001,
+          "rms_jerk_mps3": 1.8705303897258114,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.333134784255915
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 0.0,
+          "total_data_mbit": 32.606089072198934,
+          "total_energy_kj": 17.562614222777583,
+          "ee_mbit_per_kj": 1.8565623920561285,
+          "e_poly_m": 3.8072017334730632,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.5921471432487162,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.3808779957859467
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.258095043062006,
+          "total_energy_kj": 13.075193964192058,
+          "ee_mbit_per_kj": 1.0139884027243378,
+          "e_poly_m": 3.7946140834777715,
+          "mission_time_s": 92.4,
+          "rms_jerk_mps3": 2.6027963100905613,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6188623425974087
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.16340497152387,
+          "total_energy_kj": 11.96640769897791,
+          "ee_mbit_per_kj": 1.7685679365020721,
+          "e_poly_m": 3.7469484259467314,
+          "mission_time_s": 85.4,
+          "rms_jerk_mps3": 2.6151930095160862,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4838887606496625
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 16.829061797260962,
+          "total_energy_kj": 12.447502338095918,
+          "ee_mbit_per_kj": 1.352003103928341,
+          "e_poly_m": 3.786409306177303,
+          "mission_time_s": 88.4,
+          "rms_jerk_mps3": 1.8618520708089636,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5574757866266424
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 0.0,
+          "total_data_mbit": 16.75056003298811,
+          "total_energy_kj": 17.414014993214867,
+          "ee_mbit_per_kj": 0.9619010917077271,
+          "e_poly_m": 3.8382622010145484,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.9056868891611587,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4129483307867001
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 0.0,
+          "total_data_mbit": 19.303145918026132,
+          "total_energy_kj": 17.747984970364516,
+          "ee_mbit_per_kj": 1.0876246486718586,
+          "e_poly_m": 3.742963276294465,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.3462006062504246,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4139453329456348
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 100.0,
+          "total_data_mbit": 11.26714708505314,
+          "total_energy_kj": 11.135246298672522,
+          "ee_mbit_per_kj": 1.0118453407174606,
+          "e_poly_m": 3.828141914757041,
+          "mission_time_s": 80.4,
+          "rms_jerk_mps3": 1.9528844101786431,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.2888559719445694
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 0.0,
+          "total_data_mbit": 14.360027340436117,
+          "total_energy_kj": 17.488146886488675,
+          "ee_mbit_per_kj": 0.8211291587178204,
+          "e_poly_m": 3.7329820365537567,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.896682095635788,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4523641617658238
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.55330537447346,
+          "total_energy_kj": 12.472798983688149,
+          "ee_mbit_per_kj": 1.4073268876881257,
+          "e_poly_m": 3.84185246675501,
+          "mission_time_s": 88.80000000000001,
+          "rms_jerk_mps3": 2.331530013325344,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.3926997770312
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 0.0,
+          "total_data_mbit": 17.237088400296695,
+          "total_energy_kj": 17.7585380819322,
+          "ee_mbit_per_kj": 0.9706366774545458,
+          "e_poly_m": 3.855362668063774,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.2867845478886026,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4301875004700075
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 0.0,
+          "total_data_mbit": 15.488744644316117,
+          "total_energy_kj": 17.50051327420631,
+          "ee_mbit_per_kj": 0.8850451641978238,
+          "e_poly_m": 3.7860352721785557,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.9410675099344,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4280763419810683
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 0.0,
+          "total_data_mbit": 11.526862623744993,
+          "total_energy_kj": 17.525461839688056,
+          "ee_mbit_per_kj": 0.6577209051142566,
+          "e_poly_m": 3.825597978009854,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.3594426203260745,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4344335005929072
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 0.0,
+          "total_data_mbit": 23.44568509558011,
+          "total_energy_kj": 17.698670787312885,
+          "ee_mbit_per_kj": 1.3247144589178366,
+          "e_poly_m": 3.78105831163601,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.2527240063540734,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4575610018800944
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.674401478927702,
+          "total_energy_kj": 13.316479914651243,
+          "ee_mbit_per_kj": 1.3272577732409394,
+          "e_poly_m": 3.799253104858552,
+          "mission_time_s": 93.60000000000001,
+          "rms_jerk_mps3": 2.5048346234208423,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.2806510696044335
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 0.0,
+          "total_data_mbit": 21.604929177728767,
+          "total_energy_kj": 17.211411168189432,
+          "ee_mbit_per_kj": 1.255267738746463,
+          "e_poly_m": 3.791017090405399,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.5181532558123196,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4830250013619661
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 0.0,
+          "total_data_mbit": 16.744473619221466,
+          "total_energy_kj": 17.23766161872485,
+          "ee_mbit_per_kj": 0.9713889267342593,
+          "e_poly_m": 3.852326073918894,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.6578228408585485,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.6335911653004587
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 0.0,
+          "total_data_mbit": 18.04994390436928,
+          "total_energy_kj": 17.56641420597094,
+          "ee_mbit_per_kj": 1.027525805365217,
+          "e_poly_m": 3.789629322059184,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.813225788118068,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.3691528362687677
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.272081999594818,
+          "total_energy_kj": 11.00181099183192,
+          "ee_mbit_per_kj": 1.2063543001646198,
+          "e_poly_m": 3.891171497803786,
+          "mission_time_s": 79.60000000000001,
+          "rms_jerk_mps3": 2.507561582355831,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4658474852447982
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 0.0,
+          "total_data_mbit": 12.323013225685614,
+          "total_energy_kj": 17.678680174063395,
+          "ee_mbit_per_kj": 0.6970550462112469,
+          "e_poly_m": 3.7026081315252406,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.433954408470113,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.497799172066152
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 0.0,
+          "total_data_mbit": 12.683054915768574,
+          "total_energy_kj": 17.709755037103083,
+          "ee_mbit_per_kj": 0.7161620750369925,
+          "e_poly_m": 3.7980315973098095,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.624275469610286,
+          "constraint_violations": 0,
+          "avg_compute_ms": 2.3306041618343443
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 0.0,
+          "total_data_mbit": 16.826393068282762,
+          "total_energy_kj": 17.74239111719081,
+          "ee_mbit_per_kj": 0.9483723449191397,
+          "e_poly_m": 3.7795496170410687,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.8487435372947807,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.634497504758959
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 22.184855366617118,
+          "total_energy_kj": 10.921277127334688,
+          "ee_mbit_per_kj": 2.031342590061285,
+          "e_poly_m": 3.844205091706989,
+          "mission_time_s": 79.2,
+          "rms_jerk_mps3": 1.4632989414537507,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.3012472243810242
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 0.0,
+          "total_data_mbit": 19.39186360418368,
+          "total_energy_kj": 17.85351164717425,
+          "ee_mbit_per_kj": 1.0861652310991103,
+          "e_poly_m": 3.8251074941374656,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.0515181320552007,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.5789086658818026
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 0.0,
+          "total_data_mbit": 12.170308137974889,
+          "total_energy_kj": 17.672778956340995,
+          "ee_mbit_per_kj": 0.688647109095889,
+          "e_poly_m": 3.9134908118744582,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 1.7456686906946683,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4365836640354246
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 0.0,
+          "total_data_mbit": 21.88613779763898,
+          "total_energy_kj": 17.709125779457892,
+          "ee_mbit_per_kj": 1.2358677706737116,
+          "e_poly_m": 3.8332799704672014,
+          "mission_time_s": 120.0,
+          "rms_jerk_mps3": 2.103580491360565,
+          "constraint_violations": 0,
+          "avg_compute_ms": 1.4501503300076972
+        }
+      ],
+      "PSO": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 100.0,
+          "total_data_mbit": 23.79310624314506,
+          "total_energy_kj": 10.338979072434526,
+          "ee_mbit_per_kj": 2.301301325445326,
+          "e_poly_m": 3.850941611840245,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.673519612500013,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.024568723335385
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.12203712953752,
+          "total_energy_kj": 10.339541038523826,
+          "ee_mbit_per_kj": 2.042840881509099,
+          "e_poly_m": 3.776797993299114,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.467239614314647,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.739510965199871
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.67313476680527,
+          "total_energy_kj": 10.339308041423385,
+          "ee_mbit_per_kj": 3.160089111950595,
+          "e_poly_m": 3.7881341541574276,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.4671572668302915,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.701203480900768
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.75940569297015,
+          "total_energy_kj": 10.312332526933199,
+          "ee_mbit_per_kj": 1.7221521558374,
+          "e_poly_m": 3.9012870097928944,
+          "mission_time_s": 74.60000000000001,
+          "rms_jerk_mps3": 4.063250995836131,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.708343971825277
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 37.81965981255814,
+          "total_energy_kj": 10.33933858866142,
+          "ee_mbit_per_kj": 3.6578413104715297,
+          "e_poly_m": 3.8002444301698084,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.5286939055526645,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.449992509533896
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 100.0,
+          "total_data_mbit": 41.22444881662957,
+          "total_energy_kj": 10.311944163527928,
+          "ee_mbit_per_kj": 3.997737784736592,
+          "e_poly_m": 3.8823408112683437,
+          "mission_time_s": 74.60000000000001,
+          "rms_jerk_mps3": 4.527813417745279,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.02892814362896
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 19.39384108944173,
+          "total_energy_kj": 10.339477786522037,
+          "ee_mbit_per_kj": 1.8757079893070083,
+          "e_poly_m": 3.801720982140047,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.367655545310418,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.924978882632153
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 100.0,
+          "total_data_mbit": 35.920567025691724,
+          "total_energy_kj": 10.339561593089588,
+          "ee_mbit_per_kj": 3.4740899507479233,
+          "e_poly_m": 3.7321178184768278,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.419468243963087,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.258551065635713
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 30.19101553223751,
+          "total_energy_kj": 10.33953268745646,
+          "ee_mbit_per_kj": 2.919959387416429,
+          "e_poly_m": 3.796146513239598,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.502601104587468,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.443999729970878
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 100.0,
+          "total_data_mbit": 28.10728532325064,
+          "total_energy_kj": 10.394325337875234,
+          "ee_mbit_per_kj": 2.704099054974954,
+          "e_poly_m": 3.857809585368357,
+          "mission_time_s": 75.2,
+          "rms_jerk_mps3": 4.351654191921954,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.749863557512574
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.361282646910123,
+          "total_energy_kj": 10.312437332882043,
+          "ee_mbit_per_kj": 2.556261123920243,
+          "e_poly_m": 3.780944986436559,
+          "mission_time_s": 74.60000000000001,
+          "rms_jerk_mps3": 4.107274714925372,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.044936461973405
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.512778178528887,
+          "total_energy_kj": 10.339228935209542,
+          "ee_mbit_per_kj": 1.6938185901745835,
+          "e_poly_m": 3.8699456958809053,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.881251606294331,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.006692516298736
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.027069736624906,
+          "total_energy_kj": 10.421052580849468,
+          "ee_mbit_per_kj": 2.977345090230391,
+          "e_poly_m": 3.7386169001934406,
+          "mission_time_s": 75.4,
+          "rms_jerk_mps3": 4.52055387110629,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.312010347734475
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.46976863321568,
+          "total_energy_kj": 10.312137270426598,
+          "ee_mbit_per_kj": 2.8577750528719017,
+          "e_poly_m": 3.865984642662724,
+          "mission_time_s": 74.60000000000001,
+          "rms_jerk_mps3": 4.199016148131142,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.497689803163384
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.89770710425915,
+          "total_energy_kj": 10.339790805018609,
+          "ee_mbit_per_kj": 2.6980920243297843,
+          "e_poly_m": 3.9167379125799138,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.140708996413404,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.30877406482789
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.855049790583532,
+          "total_energy_kj": 10.33959876038214,
+          "ee_mbit_per_kj": 1.3399987863814808,
+          "e_poly_m": 3.7952098769147695,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.405489852175456,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.260874067393337
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 100.0,
+          "total_data_mbit": 33.79793530126614,
+          "total_energy_kj": 10.393876261146922,
+          "ee_mbit_per_kj": 3.251716150172513,
+          "e_poly_m": 3.8016744671793767,
+          "mission_time_s": 75.2,
+          "rms_jerk_mps3": 4.705638484552133,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.75006516098461
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 100.0,
+          "total_data_mbit": 37.93873743307448,
+          "total_energy_kj": 10.339602182420093,
+          "ee_mbit_per_kj": 3.669264712870657,
+          "e_poly_m": 3.800572684155992,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.408621708952767,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.693151064032818
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 41.92872228218286,
+          "total_energy_kj": 10.393728878128933,
+          "ee_mbit_per_kj": 4.034040407808947,
+          "e_poly_m": 3.7991317664455484,
+          "mission_time_s": 75.2,
+          "rms_jerk_mps3": 4.373498422776557,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.545524469695668
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 100.0,
+          "total_data_mbit": 25.298716669112608,
+          "total_energy_kj": 10.312488189958612,
+          "ee_mbit_per_kj": 2.4532116985836896,
+          "e_poly_m": 3.819942966803885,
+          "mission_time_s": 74.60000000000001,
+          "rms_jerk_mps3": 4.053431327358062,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.874968638064354
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.823516988859147,
+          "total_energy_kj": 10.339090726199831,
+          "ee_mbit_per_kj": 2.6910990265665053,
+          "e_poly_m": 3.936433852216498,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.383995680160974,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.370981823433848
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.32474025142705,
+          "total_energy_kj": 10.33961106322739,
+          "ee_mbit_per_kj": 3.0295859350873298,
+          "e_poly_m": 3.838887187870884,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.433532647156397,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.227794925746991
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 27.370945089080767,
+          "total_energy_kj": 10.393840605459339,
+          "ee_mbit_per_kj": 2.6333812618508166,
+          "e_poly_m": 3.886535806403851,
+          "mission_time_s": 75.2,
+          "rms_jerk_mps3": 4.413517634727164,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.065765964169492
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.959544181861148,
+          "total_energy_kj": 10.448023976565082,
+          "ee_mbit_per_kj": 2.101789221685977,
+          "e_poly_m": 3.6650331360215223,
+          "mission_time_s": 75.60000000000001,
+          "rms_jerk_mps3": 5.0461968261409424,
+          "constraint_violations": 0,
+          "avg_compute_ms": 19.326034389441173
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 100.0,
+          "total_data_mbit": 14.256135732687499,
+          "total_energy_kj": 10.366355709560413,
+          "ee_mbit_per_kj": 1.3752311933054469,
+          "e_poly_m": 3.771220702378933,
+          "mission_time_s": 75.0,
+          "rms_jerk_mps3": 4.5610686741049,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.529966938619813
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.14840595738864,
+          "total_energy_kj": 10.366630411740818,
+          "ee_mbit_per_kj": 2.522363093775778,
+          "e_poly_m": 3.816644225865981,
+          "mission_time_s": 75.0,
+          "rms_jerk_mps3": 4.929781106237439,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.962476797401905
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 30.508766643212518,
+          "total_energy_kj": 10.312408924032004,
+          "ee_mbit_per_kj": 2.958451984202739,
+          "e_poly_m": 3.829505073370917,
+          "mission_time_s": 74.60000000000001,
+          "rms_jerk_mps3": 3.942665426483563,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.322117694730974
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 100.0,
+          "total_data_mbit": 28.094290034864798,
+          "total_energy_kj": 10.339450150154988,
+          "ee_mbit_per_kj": 2.717193818516903,
+          "e_poly_m": 3.879417528638841,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.491946181438702,
+          "constraint_violations": 0,
+          "avg_compute_ms": 13.818396790759927
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 100.0,
+          "total_data_mbit": 20.421988104099402,
+          "total_energy_kj": 10.339193668278954,
+          "ee_mbit_per_kj": 1.9752012351557793,
+          "e_poly_m": 3.918929326538984,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.896737144440186,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.846744912527104
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 100.0,
+          "total_data_mbit": 37.11498275210679,
+          "total_energy_kj": 10.338792327216659,
+          "ee_mbit_per_kj": 3.5898760297566246,
+          "e_poly_m": 3.8704306106685102,
+          "mission_time_s": 74.8,
+          "rms_jerk_mps3": 4.909215583847275,
+          "constraint_violations": 0,
+          "avg_compute_ms": 12.821913105410768
+        }
+      ],
+      "IBUR": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 100.0,
+          "total_data_mbit": 25.60851822823539,
+          "total_energy_kj": 10.857385681217878,
+          "ee_mbit_per_kj": 2.358626558927109,
+          "e_poly_m": 3.895864662692596,
+          "mission_time_s": 81.60000000000001,
+          "rms_jerk_mps3": 21.93509426198092,
+          "constraint_violations": 3,
+          "avg_compute_ms": 0.178669846968214
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.678971700624825,
+          "total_energy_kj": 10.831318231039694,
+          "ee_mbit_per_kj": 2.0015081487033246,
+          "e_poly_m": 3.8377192931291004,
+          "mission_time_s": 81.4,
+          "rms_jerk_mps3": 21.362836072342187,
+          "constraint_violations": 9,
+          "avg_compute_ms": 0.2356031909584999
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.27975436137111,
+          "total_energy_kj": 10.908582896112465,
+          "ee_mbit_per_kj": 2.9591152827811187,
+          "e_poly_m": 3.83821129567317,
+          "mission_time_s": 82.2,
+          "rms_jerk_mps3": 21.591272331878443,
+          "constraint_violations": 3,
+          "avg_compute_ms": 0.1602104594228549
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.600887289424804,
+          "total_energy_kj": 10.814708544631953,
+          "ee_mbit_per_kj": 1.7199619585363344,
+          "e_poly_m": 3.8998003765768474,
+          "mission_time_s": 81.2,
+          "rms_jerk_mps3": 22.05204406411755,
+          "constraint_violations": 6,
+          "avg_compute_ms": 0.15696280996035325
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 39.178611253613745,
+          "total_energy_kj": 10.857404308302128,
+          "ee_mbit_per_kj": 3.608469404022817,
+          "e_poly_m": 3.8344901952846953,
+          "mission_time_s": 81.60000000000001,
+          "rms_jerk_mps3": 20.592174800273273,
+          "constraint_violations": 12,
+          "avg_compute_ms": 0.2377313737501847
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 100.0,
+          "total_data_mbit": 42.482706618714545,
+          "total_energy_kj": 10.848597549424777,
+          "ee_mbit_per_kj": 3.9159630012237936,
+          "e_poly_m": 3.9049545442606677,
+          "mission_time_s": 81.60000000000001,
+          "rms_jerk_mps3": 21.728779161347127,
+          "constraint_violations": 4,
+          "avg_compute_ms": 0.1867727933488056
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 20.065980405941133,
+          "total_energy_kj": 10.860701340024788,
+          "ee_mbit_per_kj": 1.8475768532546109,
+          "e_poly_m": 3.849717867955567,
+          "mission_time_s": 81.60000000000001,
+          "rms_jerk_mps3": 21.908969663565344,
+          "constraint_violations": 6,
+          "avg_compute_ms": 0.20042622140060892
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 100.0,
+          "total_data_mbit": 36.724923736166915,
+          "total_energy_kj": 10.896269070138093,
+          "ee_mbit_per_kj": 3.370412707301242,
+          "e_poly_m": 3.7835406566901493,
+          "mission_time_s": 82.2,
+          "rms_jerk_mps3": 22.098954336195924,
+          "constraint_violations": 8,
+          "avg_compute_ms": 0.21092140868106754
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.830936405638347,
+          "total_energy_kj": 10.877342150551577,
+          "ee_mbit_per_kj": 2.74248396278733,
+          "e_poly_m": 3.8594428094600506,
+          "mission_time_s": 81.80000000000001,
+          "rms_jerk_mps3": 20.532283684750105,
+          "constraint_violations": 6,
+          "avg_compute_ms": 0.21748313416150789
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.4613958639,
+          "total_energy_kj": 10.89126628016649,
+          "ee_mbit_per_kj": 2.8886811739414258,
+          "e_poly_m": 3.9203401245685723,
+          "mission_time_s": 81.80000000000001,
+          "rms_jerk_mps3": 21.66749538380382,
+          "constraint_violations": 11,
+          "avg_compute_ms": 0.19225158699057213
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.86498586653716,
+          "total_energy_kj": 10.837083670756561,
+          "ee_mbit_per_kj": 2.755813904724814,
+          "e_poly_m": 3.8287061586711753,
+          "mission_time_s": 81.4,
+          "rms_jerk_mps3": 21.610399029153616,
+          "constraint_violations": 12,
+          "avg_compute_ms": 0.1557147461023978
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 100.0,
+          "total_data_mbit": 17.594032617559474,
+          "total_energy_kj": 10.835758048167557,
+          "ee_mbit_per_kj": 1.6237011328002855,
+          "e_poly_m": 3.864615827904837,
+          "mission_time_s": 81.4,
+          "rms_jerk_mps3": 21.456315938523616,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.18138206776698332
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 100.0,
+          "total_data_mbit": 36.33700244435396,
+          "total_energy_kj": 10.965231790714212,
+          "ee_mbit_per_kj": 3.31383805996017,
+          "e_poly_m": 3.7796244383641175,
+          "mission_time_s": 82.4,
+          "rms_jerk_mps3": 21.906274974612632,
+          "constraint_violations": 12,
+          "avg_compute_ms": 0.19586117128904873
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.366936587692855,
+          "total_energy_kj": 10.830740968195164,
+          "ee_mbit_per_kj": 2.7114429819649324,
+          "e_poly_m": 3.8889670721515106,
+          "mission_time_s": 81.4,
+          "rms_jerk_mps3": 21.757443735754162,
+          "constraint_violations": 9,
+          "avg_compute_ms": 0.17104275050946038
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.79333304041254,
+          "total_energy_kj": 10.903430007775402,
+          "ee_mbit_per_kj": 2.4573306767967336,
+          "e_poly_m": 3.96242235984227,
+          "mission_time_s": 82.2,
+          "rms_jerk_mps3": 21.70545854446564,
+          "constraint_violations": 2,
+          "avg_compute_ms": 0.16222457705097332
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 100.0,
+          "total_data_mbit": 14.891733546785828,
+          "total_energy_kj": 10.876755133332567,
+          "ee_mbit_per_kj": 1.3691338422383972,
+          "e_poly_m": 3.8648165377659702,
+          "mission_time_s": 81.80000000000001,
+          "rms_jerk_mps3": 20.696193234594556,
+          "constraint_violations": 6,
+          "avg_compute_ms": 0.17675795207542427
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 100.0,
+          "total_data_mbit": 33.69370685018822,
+          "total_energy_kj": 10.872956929171972,
+          "ee_mbit_per_kj": 3.098854071590088,
+          "e_poly_m": 3.897025684548009,
+          "mission_time_s": 81.60000000000001,
+          "rms_jerk_mps3": 21.519721691170467,
+          "constraint_violations": 13,
+          "avg_compute_ms": 0.17008503873869046
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 100.0,
+          "total_data_mbit": 41.687601027477484,
+          "total_energy_kj": 10.801012833783014,
+          "ee_mbit_per_kj": 3.859601101212335,
+          "e_poly_m": 3.849317639024431,
+          "mission_time_s": 81.0,
+          "rms_jerk_mps3": 21.450732267679584,
+          "constraint_violations": 9,
+          "avg_compute_ms": 0.22195061427299623
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 45.55653543397256,
+          "total_energy_kj": 10.870302549919426,
+          "ee_mbit_per_kj": 4.190916970780196,
+          "e_poly_m": 3.876445743529058,
+          "mission_time_s": 81.4,
+          "rms_jerk_mps3": 21.499773215350245,
+          "constraint_violations": 22,
+          "avg_compute_ms": 0.2007916442711245
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.45396447604254,
+          "total_energy_kj": 10.832290099685938,
+          "ee_mbit_per_kj": 2.442139587529097,
+          "e_poly_m": 3.8553570432694113,
+          "mission_time_s": 81.4,
+          "rms_jerk_mps3": 21.823250705180378,
+          "constraint_violations": 2,
+          "avg_compute_ms": 0.20408477057549526
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.543118461704097,
+          "total_energy_kj": 10.893286590614846,
+          "ee_mbit_per_kj": 2.712048215747586,
+          "e_poly_m": 3.9708748202348545,
+          "mission_time_s": 82.0,
+          "rms_jerk_mps3": 20.908379314312064,
+          "constraint_violations": 6,
+          "avg_compute_ms": 0.19262682975883164
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.822692057914423,
+          "total_energy_kj": 10.85883443730666,
+          "ee_mbit_per_kj": 2.9305808318233715,
+          "e_poly_m": 3.8866801241303848,
+          "mission_time_s": 81.60000000000001,
+          "rms_jerk_mps3": 21.906831400450763,
+          "constraint_violations": 20,
+          "avg_compute_ms": 0.19524803307528296
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 23.971503664880316,
+          "total_energy_kj": 10.906573477730321,
+          "ee_mbit_per_kj": 2.1978950321864823,
+          "e_poly_m": 3.9051889751741413,
+          "mission_time_s": 82.0,
+          "rms_jerk_mps3": 19.690880973442827,
+          "constraint_violations": 8,
+          "avg_compute_ms": 0.193288786018767
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.876693574625712,
+          "total_energy_kj": 10.966656947937585,
+          "ee_mbit_per_kj": 1.9948370481981652,
+          "e_poly_m": 3.717867732021042,
+          "mission_time_s": 82.4,
+          "rms_jerk_mps3": 21.60380520955215,
+          "constraint_violations": 7,
+          "avg_compute_ms": 0.2024830042077138
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.524210468613123,
+          "total_energy_kj": 10.82351528135474,
+          "ee_mbit_per_kj": 1.249521076753203,
+          "e_poly_m": 3.825482239290514,
+          "mission_time_s": 81.2,
+          "rms_jerk_mps3": 21.795139245264426,
+          "constraint_violations": 13,
+          "avg_compute_ms": 0.16946994454090672
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 100.0,
+          "total_data_mbit": 28.66649357877166,
+          "total_energy_kj": 10.886066681960207,
+          "ee_mbit_per_kj": 2.6333196751657053,
+          "e_poly_m": 3.85417515882564,
+          "mission_time_s": 81.80000000000001,
+          "rms_jerk_mps3": 20.779607150315137,
+          "constraint_violations": 4,
+          "avg_compute_ms": 0.20255671852794283
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.222494695288674,
+          "total_energy_kj": 10.866378576074988,
+          "ee_mbit_per_kj": 2.9653388633297246,
+          "e_poly_m": 3.853014583672731,
+          "mission_time_s": 81.80000000000001,
+          "rms_jerk_mps3": 21.726460604884615,
+          "constraint_violations": 4,
+          "avg_compute_ms": 0.21801099709456007
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 100.0,
+          "total_data_mbit": 28.8351616962692,
+          "total_energy_kj": 10.871663478893419,
+          "ee_mbit_per_kj": 2.652322871495302,
+          "e_poly_m": 3.8986572807453297,
+          "mission_time_s": 81.80000000000001,
+          "rms_jerk_mps3": 21.35172994356868,
+          "constraint_violations": 7,
+          "avg_compute_ms": 0.22512957941021197
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 100.0,
+          "total_data_mbit": 23.41298809130531,
+          "total_energy_kj": 10.881950515344323,
+          "ee_mbit_per_kj": 2.151543333917144,
+          "e_poly_m": 3.9583116377648055,
+          "mission_time_s": 81.80000000000001,
+          "rms_jerk_mps3": 21.924520745784918,
+          "constraint_violations": 7,
+          "avg_compute_ms": 0.22512346888666923
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 100.0,
+          "total_data_mbit": 38.9528403711537,
+          "total_energy_kj": 10.8239986035691,
+          "ee_mbit_per_kj": 3.5987477269545662,
+          "e_poly_m": 3.886209367996119,
+          "mission_time_s": 81.2,
+          "rms_jerk_mps3": 22.08862743143079,
+          "constraint_violations": 14,
+          "avg_compute_ms": 0.21244285357519618
+        }
+      ],
+      "SPOC": [
+        {
+          "scenario_seed": 500,
+          "success_pct": 100.0,
+          "total_data_mbit": 25.083294196521216,
+          "total_energy_kj": 10.992400849051286,
+          "ee_mbit_per_kj": 2.281875865060549,
+          "e_poly_m": 3.869107686672843,
+          "mission_time_s": 83.4,
+          "rms_jerk_mps3": 21.244592312342796,
+          "constraint_violations": 4,
+          "avg_compute_ms": 0.031247478742286457
+        },
+        {
+          "scenario_seed": 501,
+          "success_pct": 100.0,
+          "total_data_mbit": 23.0740635599634,
+          "total_energy_kj": 10.969686688527387,
+          "ee_mbit_per_kj": 2.1034387047804506,
+          "e_poly_m": 3.811194304087533,
+          "mission_time_s": 83.2,
+          "rms_jerk_mps3": 21.589358534038805,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.020970916711331274
+        },
+        {
+          "scenario_seed": 502,
+          "success_pct": 100.0,
+          "total_data_mbit": 35.86532788145843,
+          "total_energy_kj": 10.994306390383924,
+          "ee_mbit_per_kj": 3.262172856382075,
+          "e_poly_m": 3.817096317334756,
+          "mission_time_s": 83.4,
+          "rms_jerk_mps3": 20.679660227903867,
+          "constraint_violations": 3,
+          "avg_compute_ms": 0.017269542418438182
+        },
+        {
+          "scenario_seed": 503,
+          "success_pct": 100.0,
+          "total_data_mbit": 19.200492752560606,
+          "total_energy_kj": 10.955013617164742,
+          "ee_mbit_per_kj": 1.7526671735465966,
+          "e_poly_m": 3.8918564647974505,
+          "mission_time_s": 83.0,
+          "rms_jerk_mps3": 22.00737041470147,
+          "constraint_violations": 2,
+          "avg_compute_ms": 0.0202542176492602
+        },
+        {
+          "scenario_seed": 504,
+          "success_pct": 100.0,
+          "total_data_mbit": 39.439261057936086,
+          "total_energy_kj": 10.920364716161824,
+          "ee_mbit_per_kj": 3.6115333217366925,
+          "e_poly_m": 3.7986800440674093,
+          "mission_time_s": 82.60000000000001,
+          "rms_jerk_mps3": 21.181161713457907,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.02278716440964265
+        },
+        {
+          "scenario_seed": 505,
+          "success_pct": 100.0,
+          "total_data_mbit": 43.74433504166318,
+          "total_energy_kj": 10.937764757679748,
+          "ee_mbit_per_kj": 3.999385250167216,
+          "e_poly_m": 3.8819971701709837,
+          "mission_time_s": 82.80000000000001,
+          "rms_jerk_mps3": 21.444435967746823,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.01773743998205316
+        },
+        {
+          "scenario_seed": 506,
+          "success_pct": 100.0,
+          "total_data_mbit": 20.741458172650653,
+          "total_energy_kj": 10.919148247416238,
+          "ee_mbit_per_kj": 1.899549095100768,
+          "e_poly_m": 3.812086249115945,
+          "mission_time_s": 82.60000000000001,
+          "rms_jerk_mps3": 20.89782789422731,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.02354237681692218
+        },
+        {
+          "scenario_seed": 507,
+          "success_pct": 100.0,
+          "total_data_mbit": 38.14934683769947,
+          "total_energy_kj": 10.918356494117793,
+          "ee_mbit_per_kj": 3.49405580027106,
+          "e_poly_m": 3.7701296998371063,
+          "mission_time_s": 82.60000000000001,
+          "rms_jerk_mps3": 20.85615749788017,
+          "constraint_violations": 3,
+          "avg_compute_ms": 0.020725908520074502
+        },
+        {
+          "scenario_seed": 508,
+          "success_pct": 100.0,
+          "total_data_mbit": 30.426072576678003,
+          "total_energy_kj": 11.011946735924115,
+          "ee_mbit_per_kj": 2.7630057887421002,
+          "e_poly_m": 3.8162344320202317,
+          "mission_time_s": 83.60000000000001,
+          "rms_jerk_mps3": 21.356318305810273,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.022238986588943233
+        },
+        {
+          "scenario_seed": 509,
+          "success_pct": 100.0,
+          "total_data_mbit": 31.188292548578556,
+          "total_energy_kj": 11.020397610865233,
+          "ee_mbit_per_kj": 2.8300514781634907,
+          "e_poly_m": 3.9017003624627455,
+          "mission_time_s": 83.60000000000001,
+          "rms_jerk_mps3": 20.44725179281261,
+          "constraint_violations": 2,
+          "avg_compute_ms": 0.020372244065992855
+        },
+        {
+          "scenario_seed": 510,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.00367670707325,
+          "total_energy_kj": 10.914602113451815,
+          "ee_mbit_per_kj": 2.6573278994135174,
+          "e_poly_m": 3.7861787840546164,
+          "mission_time_s": 82.60000000000001,
+          "rms_jerk_mps3": 20.960624627350402,
+          "constraint_violations": 6,
+          "avg_compute_ms": 0.017476510527131055
+        },
+        {
+          "scenario_seed": 511,
+          "success_pct": 100.0,
+          "total_data_mbit": 18.10547226082693,
+          "total_energy_kj": 10.979291150760718,
+          "ee_mbit_per_kj": 1.6490565749841202,
+          "e_poly_m": 3.8268900580738867,
+          "mission_time_s": 83.2,
+          "rms_jerk_mps3": 21.147296635763666,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.025592786327111892
+        },
+        {
+          "scenario_seed": 512,
+          "success_pct": 100.0,
+          "total_data_mbit": 33.51785327086346,
+          "total_energy_kj": 11.039748376290294,
+          "ee_mbit_per_kj": 3.0361066329055704,
+          "e_poly_m": 3.7504769334302996,
+          "mission_time_s": 83.60000000000001,
+          "rms_jerk_mps3": 21.095974734478222,
+          "constraint_violations": 3,
+          "avg_compute_ms": 0.021126792480964125
+        },
+        {
+          "scenario_seed": 513,
+          "success_pct": 100.0,
+          "total_data_mbit": 30.966742561756085,
+          "total_energy_kj": 10.948218943002244,
+          "ee_mbit_per_kj": 2.8284730806876173,
+          "e_poly_m": 3.8555753846617824,
+          "mission_time_s": 83.0,
+          "rms_jerk_mps3": 22.15851829705028,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.026278554024287016
+        },
+        {
+          "scenario_seed": 514,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.18748551111216,
+          "total_energy_kj": 10.919362337470902,
+          "ee_mbit_per_kj": 2.6730027458611145,
+          "e_poly_m": 3.933704660827663,
+          "mission_time_s": 82.60000000000001,
+          "rms_jerk_mps3": 21.818191638639064,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.01763002879322297
+        },
+        {
+          "scenario_seed": 515,
+          "success_pct": 100.0,
+          "total_data_mbit": 15.438062254799606,
+          "total_energy_kj": 10.99289008822882,
+          "ee_mbit_per_kj": 1.4043679260771171,
+          "e_poly_m": 3.8192589640620724,
+          "mission_time_s": 83.4,
+          "rms_jerk_mps3": 21.3302618439747,
+          "constraint_violations": 4,
+          "avg_compute_ms": 0.025521819781270817
+        },
+        {
+          "scenario_seed": 516,
+          "success_pct": 100.0,
+          "total_data_mbit": 35.01375353030848,
+          "total_energy_kj": 11.042270350039674,
+          "ee_mbit_per_kj": 3.1708835611131976,
+          "e_poly_m": 3.861864803727487,
+          "mission_time_s": 83.80000000000001,
+          "rms_jerk_mps3": 21.86824400398531,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.02498997304241811
+        },
+        {
+          "scenario_seed": 517,
+          "success_pct": 100.0,
+          "total_data_mbit": 42.421438714299654,
+          "total_energy_kj": 10.934786689073658,
+          "ee_mbit_per_kj": 3.8794939417234664,
+          "e_poly_m": 3.807613033651182,
+          "mission_time_s": 82.80000000000001,
+          "rms_jerk_mps3": 21.416002552528035,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.025717627059146403
+        },
+        {
+          "scenario_seed": 518,
+          "success_pct": 100.0,
+          "total_data_mbit": 43.78560937831284,
+          "total_energy_kj": 10.991908840441402,
+          "ee_mbit_per_kj": 3.9834400024513434,
+          "e_poly_m": 3.8297890144618023,
+          "mission_time_s": 83.2,
+          "rms_jerk_mps3": 21.22308120976341,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.020511780278936315
+        },
+        {
+          "scenario_seed": 519,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.900278479986994,
+          "total_energy_kj": 10.900241599946998,
+          "ee_mbit_per_kj": 2.467860756418261,
+          "e_poly_m": 3.835856072593015,
+          "mission_time_s": 82.4,
+          "rms_jerk_mps3": 20.764837158010053,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.023894416602346504
+        },
+        {
+          "scenario_seed": 520,
+          "success_pct": 100.0,
+          "total_data_mbit": 29.5760743643802,
+          "total_energy_kj": 10.994280120730446,
+          "ee_mbit_per_kj": 2.6901328726937335,
+          "e_poly_m": 3.9414835046974406,
+          "mission_time_s": 83.4,
+          "rms_jerk_mps3": 21.58779696153512,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.02380551567091216
+        },
+        {
+          "scenario_seed": 521,
+          "success_pct": 100.0,
+          "total_data_mbit": 32.87880576374505,
+          "total_energy_kj": 11.007700617259802,
+          "ee_mbit_per_kj": 2.9868913506052204,
+          "e_poly_m": 3.8241637213856174,
+          "mission_time_s": 83.60000000000001,
+          "rms_jerk_mps3": 22.129175263275663,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.024102627674037473
+        },
+        {
+          "scenario_seed": 522,
+          "success_pct": 100.0,
+          "total_data_mbit": 26.536641143840818,
+          "total_energy_kj": 11.04443165077291,
+          "ee_mbit_per_kj": 2.402716770127663,
+          "e_poly_m": 3.8807980138310456,
+          "mission_time_s": 83.80000000000001,
+          "rms_jerk_mps3": 21.144064448167377,
+          "constraint_violations": 3,
+          "avg_compute_ms": 0.02358686501218055
+        },
+        {
+          "scenario_seed": 523,
+          "success_pct": 100.0,
+          "total_data_mbit": 22.877606091141914,
+          "total_energy_kj": 11.062225284951788,
+          "ee_mbit_per_kj": 2.068083545745798,
+          "e_poly_m": 3.6916293583410646,
+          "mission_time_s": 83.80000000000001,
+          "rms_jerk_mps3": 20.962713884428915,
+          "constraint_violations": 1,
+          "avg_compute_ms": 0.0264334102296815
+        },
+        {
+          "scenario_seed": 524,
+          "success_pct": 100.0,
+          "total_data_mbit": 13.237082755213798,
+          "total_energy_kj": 10.92676068284908,
+          "ee_mbit_per_kj": 1.211437052519239,
+          "e_poly_m": 3.8055604312310836,
+          "mission_time_s": 82.60000000000001,
+          "rms_jerk_mps3": 20.870618812593797,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.019432200551862868
+        },
+        {
+          "scenario_seed": 525,
+          "success_pct": 100.0,
+          "total_data_mbit": 28.62636203634877,
+          "total_energy_kj": 11.004861183842326,
+          "ee_mbit_per_kj": 2.601246990591655,
+          "e_poly_m": 3.8071311187180754,
+          "mission_time_s": 83.4,
+          "rms_jerk_mps3": 21.425961857014066,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.020673861995124988
+        },
+        {
+          "scenario_seed": 526,
+          "success_pct": 100.0,
+          "total_data_mbit": 33.539784447219105,
+          "total_energy_kj": 10.968763864613337,
+          "ee_mbit_per_kj": 3.0577542612092166,
+          "e_poly_m": 3.8419287936326616,
+          "mission_time_s": 83.2,
+          "rms_jerk_mps3": 21.539341616540156,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.02228461548489017
+        },
+        {
+          "scenario_seed": 527,
+          "success_pct": 100.0,
+          "total_data_mbit": 28.98889479408091,
+          "total_energy_kj": 10.936374523893392,
+          "ee_mbit_per_kj": 2.6506859956877875,
+          "e_poly_m": 3.8612283641935825,
+          "mission_time_s": 82.80000000000001,
+          "rms_jerk_mps3": 21.021900434372977,
+          "constraint_violations": 0,
+          "avg_compute_ms": 0.02218768392028152
+        },
+        {
+          "scenario_seed": 528,
+          "success_pct": 100.0,
+          "total_data_mbit": 21.71751580307069,
+          "total_energy_kj": 10.979277274236898,
+          "ee_mbit_per_kj": 1.978046028041508,
+          "e_poly_m": 3.9223779152204257,
+          "mission_time_s": 83.2,
+          "rms_jerk_mps3": 21.123360246142152,
+          "constraint_violations": 4,
+          "avg_compute_ms": 0.025505774269381967
+        },
+        {
+          "scenario_seed": 529,
+          "success_pct": 100.0,
+          "total_data_mbit": 39.9478112275379,
+          "total_energy_kj": 10.956989994721173,
+          "ee_mbit_per_kj": 3.645874573836778,
+          "e_poly_m": 3.857749371018624,
+          "mission_time_s": 83.0,
+          "rms_jerk_mps3": 21.058217088383717,
+          "constraint_violations": 3,
+          "avg_compute_ms": 0.01691060690545892
+        }
+      ]
+    },
+    "vs_nmpc_only": {
+      "Residual QiER-SAC-NMPC": {
+        "wins": 25,
+        "ties": 0,
+        "losses": 5,
+        "median_delta_ee": 0.12893704825535135,
+        "max_delta_ee": 0.5728862634718754,
+        "max_delta_seed": 523
+      },
+      "Residual Uniform-SAC-NMPC": {
+        "wins": 26,
+        "ties": 0,
+        "losses": 4,
+        "median_delta_ee": 0.2757585063734844,
+        "max_delta_ee": 1.2117787550180874,
+        "max_delta_seed": 517
+      }
+    }
+  },
+  "multiseed_6j": {
+    "Residual QiER-SAC-NMPC": {
+      "seeds": [
+        2032,
+        2033,
+        2034,
+        2035,
+        42
+      ],
+      "succ_pct_mean": 100.0,
+      "succ_pct_sd": 0.0,
+      "ee_mean": 3.0195122037502466,
+      "ee_sd": 0.16520422660972273,
+      "data_mean": 31.685462234181664,
+      "data_sd": 2.0226649193607544,
+      "viols_mean": 0.0,
+      "per_seed_succ": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "per_seed_ee": [
+        3.2831770009727608,
+        2.9140221786162446,
+        2.865523597814821,
+        3.066415153728626,
+        2.968423087618781
+      ]
+    },
+    "Residual Uniform-SAC-NMPC": {
+      "seeds": [
+        2032,
+        2033,
+        2034,
+        2035,
+        42
+      ],
+      "succ_pct_mean": 100.0,
+      "succ_pct_sd": 0.0,
+      "ee_mean": 3.04316064164881,
+      "ee_sd": 0.17735848094837495,
+      "data_mean": 32.14685824931479,
+      "data_sd": 2.070540925152396,
+      "viols_mean": 0.0,
+      "per_seed_succ": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "per_seed_ee": [
+        2.9942487525186134,
+        3.2407997867969605,
+        2.767142199979075,
+        3.113241114037562,
+        3.1003713549118377
+      ]
+    }
+  },
+  "nmpc_only_val15_ee": 3.043374449133538,
+  "seed_averaged_30_6j": {
+    "num_seeds": 5,
+    "summary": {
+      "Residual QiER-SAC-NMPC": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 31.68546223418166,
+          "sd": 9.982621088551069,
+          "ci95": 3.7275719753957945
+        },
+        "total_energy_kj": {
+          "mean": 10.475620084490261,
+          "sd": 0.0995048149786764,
+          "ci95": 0.03715570855001708
+        },
+        "ee_mbit_per_kj": {
+          "mean": 3.019512203750246,
+          "sd": 0.948511026773747,
+          "ci95": 0.35417983818004367
+        },
+        "e_poly_m": {
+          "mean": 3.827110320840229,
+          "sd": 0.061228134674087956,
+          "ci95": 0.022862961229555858
+        },
+        "mission_time_s": {
+          "mean": 75.82666666666667,
+          "sd": 0.7050817185866183,
+          "ci95": 0.26328184063619103
+        },
+        "rms_jerk_mps3": {
+          "mean": 3.013581080296895,
+          "sd": 0.5634526949574012,
+          "ci95": 0.21039669406998343
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 3.2381834097271596,
+          "sd": 0.35326890590497845,
+          "ci95": 0.13191277739073876
+        }
+      },
+      "Residual Uniform-SAC-NMPC": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 32.146858249314796,
+          "sd": 9.965556304953079,
+          "ci95": 3.721199880477856
+        },
+        "total_energy_kj": {
+          "mean": 10.528266184318769,
+          "sd": 0.16261475794918168,
+          "ci95": 0.06072134854565747
+        },
+        "ee_mbit_per_kj": {
+          "mean": 3.0431606416488095,
+          "sd": 0.9185508678958723,
+          "ci95": 0.34299253099679755
+        },
+        "e_poly_m": {
+          "mean": 3.8287518815541928,
+          "sd": 0.06055673283617455,
+          "ci95": 0.022612255663048322
+        },
+        "mission_time_s": {
+          "mean": 76.356,
+          "sd": 1.2169538001601135,
+          "ci95": 0.4544180171308769
+        },
+        "rms_jerk_mps3": {
+          "mean": 3.6046372456176834,
+          "sd": 0.521337460183792,
+          "ci95": 0.1946706069545096
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 2.9894977798920386,
+          "sd": 0.3580293008144487,
+          "ci95": 0.133690338063327
+        }
+      },
+      "NMPC-only": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 29.44757683371265,
+          "sd": 8.846767516027239,
+          "ci95": 3.3034372809567842
+        },
+        "total_energy_kj": {
+          "mean": 10.367695827704164,
+          "sd": 0.05542868873726646,
+          "ci95": 0.02069741252694988
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.8387721766627485,
+          "sd": 0.8464297872725325,
+          "ci95": 0.3160620769024168
+        },
+        "e_poly_m": {
+          "mean": 3.8260488382224183,
+          "sd": 0.06136735568755235,
+          "ci95": 0.02291494721034914
+        },
+        "mission_time_s": {
+          "mean": 74.95333333333335,
+          "sd": 0.40234942210877367,
+          "ci95": 0.15023974333649126
+        },
+        "rms_jerk_mps3": {
+          "mean": 1.0911602495749628,
+          "sd": 0.07247818769864184,
+          "ci95": 0.027063800067778296
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 2.882053330700714,
+          "sd": 0.9234074036236455,
+          "ci95": 0.3448059912409331
+        }
+      },
+      "Direct QiER-SAC-NMPC": {
+        "success_pct": {
+          "mean": 86.66666666666667,
+          "sd": 34.57459036417604,
+          "ci95": 12.910364217880808
+        },
+        "total_data_mbit": {
+          "mean": 18.64400756897998,
+          "sd": 8.485918971571111,
+          "ci95": 3.1686942200166386
+        },
+        "total_energy_kj": {
+          "mean": 12.371535321177932,
+          "sd": 2.01884239938529,
+          "ci95": 0.7538481410779144
+        },
+        "ee_mbit_per_kj": {
+          "mean": 1.5008246988866154,
+          "sd": 0.6737712752928801,
+          "ci95": 0.25159032896569267
+        },
+        "e_poly_m": {
+          "mean": 3.8187460555089547,
+          "sd": 0.056418445018816786,
+          "ci95": 0.02106699359637565
+        },
+        "mission_time_s": {
+          "mean": 89.72666666666667,
+          "sd": 13.527135775871054,
+          "ci95": 5.051115511470295
+        },
+        "rms_jerk_mps3": {
+          "mean": 8.81135671662245,
+          "sd": 5.074741815247723,
+          "ci95": 1.8949397362764402
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 1.762945480542337,
+          "sd": 0.36808080632050316,
+          "ci95": 0.13744363190294553
+        }
+      },
+      "Direct Uniform-SAC-NMPC": {
+        "success_pct": {
+          "mean": 93.33333333333333,
+          "sd": 25.37081317024625,
+          "ci95": 9.473617332313177
+        },
+        "total_data_mbit": {
+          "mean": 18.39372463733962,
+          "sd": 7.628321364758402,
+          "ci95": 2.8484620107637126
+        },
+        "total_energy_kj": {
+          "mean": 12.080616261088856,
+          "sd": 1.8592397749344745,
+          "ci95": 0.6942515416652816
+        },
+        "ee_mbit_per_kj": {
+          "mean": 1.5528101758423147,
+          "sd": 0.6871836392721511,
+          "ci95": 0.25659858798398577
+        },
+        "e_poly_m": {
+          "mean": 3.820508585815759,
+          "sd": 0.054268324607748504,
+          "ci95": 0.020264125440113905
+        },
+        "mission_time_s": {
+          "mean": 87.81333333333332,
+          "sd": 13.396956250641756,
+          "ci95": 5.002505677869419
+        },
+        "rms_jerk_mps3": {
+          "mean": 6.609725306148831,
+          "sd": 2.9752187927233864,
+          "ci95": 1.1109649554009382
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 1.7376269191949694,
+          "sd": 0.21154902642686269,
+          "ci95": 0.07899370469299201
+        }
+      },
+      "Wang PPO-NMPC": {
+        "success_pct": {
+          "mean": 30.0,
+          "sd": 46.6091599699399,
+          "ci95": 17.404146361915544
+        },
+        "total_data_mbit": {
+          "mean": 17.710248478550607,
+          "sd": 4.577867826758618,
+          "ci95": 1.7094039397791347
+        },
+        "total_energy_kj": {
+          "mean": 15.942329826057627,
+          "sd": 2.6315139144255064,
+          "ci95": 0.9826234446108139
+        },
+        "ee_mbit_per_kj": {
+          "mean": 1.1454950253776477,
+          "sd": 0.37116402189223263,
+          "ci95": 0.13859492351837746
+        },
+        "e_poly_m": {
+          "mean": 3.807219399462982,
+          "sd": 0.04562688161480221,
+          "ci95": 0.017037357596102476
+        },
+        "mission_time_s": {
+          "mean": 109.82,
+          "sd": 16.066787332021722,
+          "ci95": 5.999436987764214
+        },
+        "rms_jerk_mps3": {
+          "mean": 2.107061302255859,
+          "sd": 0.4214247293524475,
+          "ci95": 0.15736258012182533
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 1.4746434231603383,
+          "sd": 0.18576857341893727,
+          "ci95": 0.06936712533142884
+        }
+      },
+      "PSO": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 27.93718616478712,
+          "sd": 7.541614662033617,
+          "ci95": 2.8160851958682174
+        },
+        "total_energy_kj": {
+          "mean": 10.349389319843535,
+          "sd": 0.03386139975225159,
+          "ci95": 0.012644054466709952
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.6993838463214983,
+          "sd": 0.7286766223959709,
+          "ci95": 0.27209232251482035
+        },
+        "e_poly_m": {
+          "mean": 3.8263113419660226,
+          "sd": 0.061071082539244786,
+          "ci95": 0.022804316998614457
+        },
+        "mission_time_s": {
+          "mean": 74.87333333333335,
+          "sd": 0.24904414971194824,
+          "ci95": 0.09299461382614449
+        },
+        "rms_jerk_mps3": {
+          "mean": 4.472439864532833,
+          "sd": 0.2748159499516394,
+          "ci95": 0.10261796219094903
+        },
+        "constraint_violations": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "avg_compute_ms": {
+          "mean": 13.35389403221954,
+          "sd": 1.2064950333513633,
+          "ci95": 0.4505126494215677
+        }
+      },
+      "IBUR": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 29.099357147172658,
+          "sd": 8.162669939967666,
+          "ci95": 3.0479910479147985
+        },
+        "total_energy_kj": {
+          "mean": 10.868268755796594,
+          "sd": 0.03907166192333617,
+          "ci95": 0.014589598335511518
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.6773908685549137,
+          "sd": 0.7517326191912931,
+          "ci95": 0.28070157320726874
+        },
+        "e_poly_m": {
+          "mean": 3.8682614083739253,
+          "sd": 0.05350427993868941,
+          "ci95": 0.01997882647192993
+        },
+        "mission_time_s": {
+          "mean": 81.68666666666668,
+          "sd": 0.36268475276065537,
+          "ci95": 0.13542871238942297
+        },
+        "rms_jerk_mps3": {
+          "mean": 21.4890483038582,
+          "sd": 0.5549445110263437,
+          "ci95": 0.20721968597745988
+        },
+        "constraint_violations": {
+          "mean": 8.2,
+          "sd": 5.0062030487703195,
+          "ci95": 1.8693469402679475
+        },
+        "avg_compute_ms": {
+          "mean": 0.19511027911304488,
+          "sd": 0.02338421430261299,
+          "ci95": 0.008731809123862226
+        }
+      },
+      "SPOC": {
+        "success_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "ci95": 0.0
+        },
+        "total_data_mbit": {
+          "mean": 29.63929652405427,
+          "sd": 8.165868201310468,
+          "ci95": 3.0491852983271577
+        },
+        "total_energy_kj": {
+          "mean": 10.972812393128999,
+          "sd": 0.044742913747947186,
+          "ci95": 0.01670727856992184
+        },
+        "ee_mbit_per_kj": {
+          "mean": 2.701353929888164,
+          "sd": 0.7457178819452741,
+          "ci95": 0.27845563340861773
+        },
+        "e_poly_m": {
+          "mean": 3.8370447010793476,
+          "sd": 0.053937155645062455,
+          "ci95": 0.020140464917143122
+        },
+        "mission_time_s": {
+          "mean": 83.14000000000001,
+          "sd": 0.42393883748842204,
+          "ci95": 0.15830136352827168
+        },
+        "rms_jerk_mps3": {
+          "mean": 21.2783439324973,
+          "sd": 0.4246799460703818,
+          "ci95": 0.15857809802077955
+        },
+        "constraint_violations": {
+          "mean": 1.5,
+          "sd": 1.6347519056735944,
+          "ci95": 0.6104263936555189
+        },
+        "avg_compute_ms": {
+          "mean": 0.02236032421785306,
+          "sd": 0.003335393426347247,
+          "ci95": 0.001245456373900688
+        }
+      }
+    },
+    "paired_tests": {
+      "ee_mbit_per_kj": {
+        "Residual Uniform-SAC-NMPC": {
+          "t_stat": -0.5823,
+          "p_raw": 0.5648372234867534,
+          "p_holm": 0.5648372234867534
+        },
+        "NMPC-only": {
+          "t_stat": 5.2338,
+          "p_raw": 1.3242979938033296e-05,
+          "p_holm": 6.621489969016648e-05
+        },
+        "Direct QiER-SAC-NMPC": {
+          "t_stat": 8.3145,
+          "p_raw": 3.6384396402390653e-09,
+          "p_holm": 2.5469077481673457e-08
+        },
+        "Direct Uniform-SAC-NMPC": {
+          "t_stat": 8.2952,
+          "p_raw": 3.818312071388273e-09,
+          "p_holm": 2.5469077481673457e-08
+        },
+        "Wang PPO-NMPC": {
+          "t_stat": 11.9308,
+          "p_raw": 1.0425455419734153e-12,
+          "p_holm": 8.340364335787322e-12
+        },
+        "PSO": {
+          "t_stat": 4.3903,
+          "p_raw": 0.00013742803896504773,
+          "p_holm": 0.00048482465788546124
+        },
+        "IBUR": {
+          "t_stat": 4.4359,
+          "p_raw": 0.00012120616447136531,
+          "p_holm": 0.00048482465788546124
+        },
+        "SPOC": {
+          "t_stat": 4.0971,
+          "p_raw": 0.0003071831282173523,
+          "p_holm": 0.0006143662564347046
+        }
+      },
+      "total_data_mbit": {
+        "Residual Uniform-SAC-NMPC": {
+          "t_stat": -1.0307,
+          "p_raw": 0.31120484475159904,
+          "p_holm": 0.31120484475159904
+        },
+        "NMPC-only": {
+          "t_stat": 5.537,
+          "p_raw": 5.710682056669851e-06,
+          "p_holm": 2.8553410283349256e-05
+        },
+        "Direct QiER-SAC-NMPC": {
+          "t_stat": 6.3059,
+          "p_raw": 6.905350215163196e-07,
+          "p_holm": 4.143210129097918e-06
+        },
+        "Direct Uniform-SAC-NMPC": {
+          "t_stat": 6.6861,
+          "p_raw": 2.472222278281335e-07,
+          "p_holm": 1.7305555947969346e-06
+        },
+        "Wang PPO-NMPC": {
+          "t_stat": 8.3432,
+          "p_raw": 3.387723166449153e-09,
+          "p_holm": 2.7101785331593223e-08
+        },
+        "PSO": {
+          "t_stat": 4.7694,
+          "p_raw": 4.814227082834856e-05,
+          "p_holm": 0.00019256908331339423
+        },
+        "IBUR": {
+          "t_stat": 3.1692,
+          "p_raw": 0.0035897637945669315,
+          "p_holm": 0.010769291383700794
+        },
+        "SPOC": {
+          "t_stat": 2.5082,
+          "p_raw": 0.01798033975744312,
+          "p_holm": 0.03596067951488624
+        }
+      },
+      "mission_time_s": {
+        "Residual Uniform-SAC-NMPC": {
+          "t_stat": -2.2864,
+          "p_raw": 0.029723406077854925,
+          "p_holm": 0.029723406077854925
+        },
+        "NMPC-only": {
+          "t_stat": 7.2144,
+          "p_raw": 6.077160552543896e-08,
+          "p_holm": 2.4308642210175585e-07
+        },
+        "Direct QiER-SAC-NMPC": {
+          "t_stat": -5.562,
+          "p_raw": 5.3285400131246325e-06,
+          "p_holm": 1.59856200393739e-05
+        },
+        "Direct Uniform-SAC-NMPC": {
+          "t_stat": -4.9376,
+          "p_raw": 3.0170500507945813e-05,
+          "p_holm": 6.0341001015891625e-05
+        },
+        "Wang PPO-NMPC": {
+          "t_stat": -11.6197,
+          "p_raw": 1.9730798260517793e-12,
+          "p_holm": 1.1838478956310676e-11
+        },
+        "PSO": {
+          "t_stat": 8.3676,
+          "p_raw": 3.1890869351003414e-09,
+          "p_holm": 1.594543467550171e-08
+        },
+        "IBUR": {
+          "t_stat": -41.7905,
+          "p_raw": 1.8203059769266327e-27,
+          "p_holm": 1.2742141838486429e-26
+        },
+        "SPOC": {
+          "t_stat": -60.2251,
+          "p_raw": 5.124959480209772e-32,
+          "p_holm": 4.099967584167818e-31
+        }
+      }
+    },
+    "vs_nmpc_only": {
+      "Residual QiER-SAC-NMPC": {
+        "wins": 27,
+        "ties": 0,
+        "losses": 3,
+        "median_delta_ee": 0.17247125027015242,
+        "max_delta_ee": 0.796820935911652,
+        "max_delta_seed": 517
+      },
+      "Residual Uniform-SAC-NMPC": {
+        "wins": 23,
+        "ties": 0,
+        "losses": 7,
+        "median_delta_ee": 0.2011214637890011,
+        "max_delta_ee": 0.7781251786767647,
+        "max_delta_seed": 513
+      }
+    }
+  }
+}

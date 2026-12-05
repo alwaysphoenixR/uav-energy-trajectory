@@ -19,6 +19,7 @@ from configs.sim_config import SimConfig
 from envs.uav_env import UAVTrajectoryEnv
 from controllers.nmpc_controller import NMPCTracker, NMPCParams
 from controllers.geometric_prior import u_nom, build_horizon_p_ref
+from baselines.wang_baselines import NMPCOnlyBaseline
 from agents.sac_agent import SACAgent
 from train_residual_sac import (
     make_residual_config,
@@ -171,6 +172,7 @@ def rollout_residual_checkpoint(
 
     tot_data = float(last_info.get("total_data_mbit", 0.0))
     tot_energy = float(last_info.get("total_energy_kj", 0.0))
+    avg_acc = float(np.mean(np.linalg.norm(np.asarray(acc_list, dtype=np.float64), axis=1))) if acc_list else 0.0
     return {
         "scenario_seed": scen_seed,
         "success_pct": 100.0 if last_info.get("reached_dest", False) else 0.0,
@@ -180,10 +182,60 @@ def rollout_residual_checkpoint(
         "e_poly_m": float(last_info.get("e_poly_mean", 0.0)),
         "flight_distance_m": float(last_info.get("flight_distance_m", 0.0)),
         "mission_time_s": float(last_info.get("step", 0)) * cfg.dt,
+        "avg_acc_mps2": avg_acc,
         "rms_jerk_mps3": _compute_rms_jerk(acc_list, cfg.dt),
         "constraint_violations": int(last_info.get("violation_count", 0)),
         "avg_compute_ms": float(np.mean(compute_ms_list)) if compute_ms_list else 0.0,
         "mean_beta": float(np.mean(betas)) if betas else 0.0,
+    }
+
+
+def rollout_nmpc_only_v4(
+    num_jammers: int,
+    scen_seed: int,
+    randomize: bool,
+    max_steps: int = 600,
+) -> dict:
+    """Runs live NMPC-only baseline under the current v4 a_z-priority safety filter."""
+    cfg = SimConfig(num_jammers=num_jammers, max_steps=max_steps, w_e=0.0)
+    env = UAVTrajectoryEnv(
+        cfg=cfg,
+        include_battery_obs=False,
+        enforce_battery_limit=False,
+        randomize_scenario=randomize,
+        seed=scen_seed,
+    )
+    env.reset(seed=scen_seed, options={"randomize_scenario": randomize})
+    baseline = NMPCOnlyBaseline(cfg=cfg, seed=scen_seed, solver_mode="projected")
+    compute_ms_list = []
+    acc_list = []
+    done = False
+    last_info = {}
+
+    while not done:
+        a_cmd, compute_ms = baseline.select_acceleration(env)
+        compute_ms_list.append(float(compute_ms))
+        _, _, term, trunc, last_info = env.step_with_acc(a_cmd)
+        acc_list.append(last_info["acc"])
+        done = term or trunc
+
+    tot_data = float(last_info.get("total_data_mbit", 0.0))
+    tot_energy = float(last_info.get("total_energy_kj", 0.0))
+    avg_acc = float(np.mean(np.linalg.norm(np.asarray(acc_list, dtype=np.float64), axis=1))) if acc_list else 0.0
+    return {
+        "scenario_seed": scen_seed,
+        "success_pct": 100.0 if last_info.get("reached_dest", False) else 0.0,
+        "total_data_mbit": tot_data,
+        "total_energy_kj": tot_energy,
+        "ee_mbit_per_kj": tot_data / max(1e-6, tot_energy),
+        "e_poly_m": float(last_info.get("e_poly_mean", 0.0)),
+        "flight_distance_m": float(last_info.get("flight_distance_m", 0.0)),
+        "mission_time_s": float(last_info.get("step", 0)) * cfg.dt,
+        "avg_acc_mps2": avg_acc,
+        "rms_jerk_mps3": _compute_rms_jerk(acc_list, cfg.dt),
+        "constraint_violations": int(last_info.get("violation_count", 0)),
+        "avg_compute_ms": float(np.mean(compute_ms_list)) if compute_ms_list else 0.0,
+        "mean_beta": 0.0,
     }
 
 
@@ -226,7 +278,11 @@ def evaluate_all(
             "IBUR",
             "SPOC",
         ]:
-            if m_name in s3:
+            if m_name == "NMPC-only":
+                nom_rows["NMPC-only"] = rollout_nmpc_only_v4(
+                    num_jammers=4, scen_seed=42, randomize=False, max_steps=max_steps
+                )
+            elif m_name in s3:
                 sm = s3[m_name]["summary"]
                 disp = "Direct QiER-SAC-NMPC" if m_name.startswith("Proposed") else m_name
                 nom_rows[disp] = {
@@ -235,7 +291,9 @@ def evaluate_all(
                     "total_energy_kj": sm["total_energy_kj"],
                     "ee_mbit_per_kj": sm["energy_efficiency_mbit_per_kj"],
                     "e_poly_m": sm["e_poly_m"],
+                    "flight_distance_m": sm.get("flight_distance_m", 0.0),
                     "mission_time_s": sm["mission_time_s"],
+                    "avg_acc_mps2": sm.get("avg_acc_mps2", 0.0),
                     "rms_jerk_mps3": sm["rms_jerk_mps3"],
                     "constraint_violations": sm["constraint_violations"],
                     "avg_compute_ms": sm["avg_compute_ms"],
@@ -287,8 +345,12 @@ def evaluate_all(
                 for s in SCENARIO_SEEDS_30
             ]
 
+    per_method_30["NMPC-only"] = [
+        rollout_nmpc_only_v4(num_jammers=6, scen_seed=s, randomize=True, max_steps=max_steps)
+        for s in SCENARIO_SEEDS_30
+    ]
+
     for b_key, disp in [
-        ("NMPC-only", "NMPC-only"),
         ("Proposed (QiER-SAC-NMPC)", "Direct QiER-SAC-NMPC"),
         ("Energy-SAC-Uniform", "Direct Uniform-SAC-NMPC"),
         ("Wang PPO-NMPC", "Wang PPO-NMPC"),
@@ -360,7 +422,21 @@ def evaluate_all(
                     wins = sum(1 for a, b in zip(r_recs, nmpc_recs) if a["ee_mbit_per_kj"] > b["ee_mbit_per_kj"] + 1e-6)
                     ties = sum(1 for a, b in zip(r_recs, nmpc_recs) if abs(a["ee_mbit_per_kj"] - b["ee_mbit_per_kj"]) <= 1e-6)
                     losses = len(nmpc_recs) - wins - ties
-                    win_lines.append(f"- **{res_lbl} > NMPC-only (EE):** {wins}/30 maps (ties={ties}, losses={losses})")
+                    diffs = np.array([a["ee_mbit_per_kj"] - b["ee_mbit_per_kj"] for a, b in zip(r_recs, nmpc_recs)])
+                    best_idx = int(np.argmax(diffs))
+                    best_seed = SCENARIO_SEEDS_30[best_idx]
+                    results["randomized_30_6j"].setdefault("vs_nmpc_only", {})[res_lbl] = {
+                        "wins": wins,
+                        "ties": ties,
+                        "losses": losses,
+                        "median_delta_ee": float(np.median(diffs)),
+                        "max_delta_ee": float(diffs[best_idx]),
+                        "max_delta_seed": int(best_seed),
+                    }
+                    win_lines.append(
+                        f"- **{res_lbl} > NMPC-only (EE):** {wins}/30 maps (ties={ties}, losses={losses}, "
+                        f"median ΔEE={float(np.median(diffs)):+.3f}, max ΔEE={float(diffs[best_idx]):+.3f} on Seed {best_seed})"
+                    )
             if win_lines:
                 md_sections.append("")
                 md_sections.extend(win_lines)
@@ -468,10 +544,35 @@ def evaluate_all(
                 c: {"t_stat": round(t_map[c], 4), "p_raw": p_raw[c], "p_holm": p_holm[c]}
                 for c in avg_comps
             }
+        avg_vs_nmpc = {}
+        if "NMPC-only" in seed_avg_methods:
+            nmpc_recs_5 = seed_avg_methods["NMPC-only"]
+            for res_lbl in ("Residual QiER-SAC-NMPC", "Residual Uniform-SAC-NMPC"):
+                if res_lbl in seed_avg_methods:
+                    r_recs_5 = seed_avg_methods[res_lbl]
+                    wins_5 = sum(1 for a, b in zip(r_recs_5, nmpc_recs_5) if a["ee_mbit_per_kj"] > b["ee_mbit_per_kj"] + 1e-6)
+                    ties_5 = sum(1 for a, b in zip(r_recs_5, nmpc_recs_5) if abs(a["ee_mbit_per_kj"] - b["ee_mbit_per_kj"]) <= 1e-6)
+                    losses_5 = len(nmpc_recs_5) - wins_5 - ties_5
+                    diffs_5 = np.array([a["ee_mbit_per_kj"] - b["ee_mbit_per_kj"] for a, b in zip(r_recs_5, nmpc_recs_5)])
+                    best_i5 = int(np.argmax(diffs_5))
+                    avg_vs_nmpc[res_lbl] = {
+                        "wins": wins_5,
+                        "ties": ties_5,
+                        "losses": losses_5,
+                        "median_delta_ee": float(np.median(diffs_5)),
+                        "max_delta_ee": float(diffs_5[best_i5]),
+                        "max_delta_seed": int(SCENARIO_SEEDS_30[best_i5]),
+                    }
+        val_15_recs = [
+            rollout_nmpc_only_v4(num_jammers=6, scen_seed=s, randomize=True, max_steps=max_steps)
+            for s in range(700, 715)
+        ]
+        results["nmpc_only_val15_ee"] = float(np.mean([r["ee_mbit_per_kj"] for r in val_15_recs]))
         results["seed_averaged_30_6j"] = {
             "num_seeds": qier_ms_count,
             "summary": avg_summary,
             "paired_tests": avg_paired,
+            "vs_nmpc_only": avg_vs_nmpc,
         }
         md_sections.extend(
             [
@@ -491,6 +592,14 @@ def evaluate_all(
                 f"{st['mission_time_s']['mean']:.1f} +- {st['mission_time_s']['ci95']:.1f} | "
                 f"{st['constraint_violations']['mean']:.2f} +- {st['constraint_violations']['ci95']:.2f} | {p_str} |"
             )
+        if avg_vs_nmpc:
+            md_sections.append("")
+            for res_lbl, vs_info in avg_vs_nmpc.items():
+                md_sections.append(
+                    f"- **5-Seed {res_lbl} > NMPC-only (EE):** {vs_info['wins']}/30 maps (ties={vs_info['ties']}, losses={vs_info['losses']}, "
+                    f"median ΔEE={vs_info['median_delta_ee']:+.3f}, max ΔEE={vs_info['max_delta_ee']:+.3f} on Seed {vs_info['max_delta_seed']})"
+                )
+        md_sections.append(f"- **15-Map Validation NMPC-only (v4) Mean EE:** {results['nmpc_only_val15_ee']:.4f} Mbit/kJ")
         md_sections.append("")
 
     out_json = odir / "residual_eval_results.json"

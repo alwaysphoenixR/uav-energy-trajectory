@@ -11,7 +11,7 @@
 
 \newtheorem{proposition}{Proposition}
 
-\title{Energy-Efficient and Survival-Aware 3D Trajectory Planning for UAV-Assisted IoT Networks: A Hierarchical QiER-SAC-NMPC Approach}
+\title{Energy-Efficient and Survival-Aware 3D Trajectory Planning for UAV-Assisted IoT Networks: A Confidence-Gated Residual QiER-SAC-NMPC Approach}
 
 \author{Rajveer~Singh%
 \thanks{Rajveer Singh is with the Department of Computer Science and Engineering, National Institute of Technology Raipur, Raipur, India.}}
@@ -20,7 +20,7 @@
 \maketitle
 
 \begin{abstract}
-Unmanned aerial vehicle (UAV)-assisted Internet of Things (IoT) data collection in contested airspace must jointly maximize uplink throughput, evade moving directional jammers equipped with predictive beam steering, enforce strict 3D kinematic limits, and minimize rotary-wing propulsion energy consumption. Existing hierarchical deep reinforcement learning (DRL) and nonlinear model predictive control (NMPC) architectures achieve zero kinematic violations but neglect onboard propulsion energy efficiency and rely on uniform sample replay. In this work, we extend the survival-aware hierarchical DRL-NMPC paradigm into a unified energy-aware Quantum-Inspired Experience Replay Soft Actor-Critic and NMPC (QiER-SAC-NMPC) framework. A high-level QiER-SAC agent issues 3D tactical waypoints scaled to the controller horizon while a parametric CasADi NMPC tracker projects trajectory rollouts onto exact damped quadrotor kinematics, velocity/acceleration balls, and altitude corridors.
+Unmanned aerial vehicle (UAV)-assisted Internet of Things (IoT) data collection in contested airspace must jointly maximize uplink throughput, evade moving directional jammers equipped with predictive beam steering, enforce strict 3D kinematic limits, and minimize rotary-wing propulsion energy consumption. Existing hierarchical deep reinforcement learning (DRL) and nonlinear model predictive control (NMPC) architectures eliminate constraint violations in known corridors but experience navigation drift and degraded completion rates under randomized out-of-distribution (OOD) sensor and jammer layouts. In this work, we introduce a Confidence-Gated Residual Quantum-Inspired Experience Replay Soft Actor-Critic and NMPC (Residual QiER-SAC-NMPC) framework. A 4D actor policy outputs a bounded tactical vector blended convexly with a shared geometric NMPC prior via a state-dependent trust gate $\beta_t \in [0, 1]$, backed by permutation-invariant distance-sorted jammer observations, dense per-step energy-efficiency shaping, and an $a_z$-priority $L_2$-invariant safety filter. On a nominal four-jammer mission, Residual QiER-SAC-NMPC achieves $3.252$~Mbit/kJ ($+24.2\%$ over live v4 \texttt{NMPC-only}) with zero violations. Across 300 unseen randomized six-jammer rollouts spanning five training seeds, it attains $100.0\%$ mission completion with $0.00$ kinematic violations and $3.020 \pm 0.354$~Mbit/kJ ($+6.4\%$ EE and $+7.6\%$ data over live v4 \texttt{NMPC-only}'s $2.839 \pm 0.316$~Mbit/kJ, $p_{\mathrm{Holm}} = 6.62 \times 10^{-5}$; $+101.2\%$ over direct QiER-SAC and $+163.8\%$ over PPO-NMPC, $p_{\mathrm{Holm}} < 10^{-4}$).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -35,8 +35,8 @@ Unmanned aerial vehicles (UAVs) offer agile line-of-sight (LoS) relaying and rap
 To bridge survival-aware anti-jamming navigation with propulsion efficiency, this paper builds upon the hierarchical DRL-NMPC control architecture of Wang~\emph{et al.}~\cite{wang2026survival} and introduces three key extensions:
 \begin{enumerate}
     \item \textbf{Propulsion-Aware Hierarchical Control:} Integrates the rotary-wing aerodynamic power model~\cite{zeng2019energy,qi2026energy} and finite battery state directly into the MDP observation and energy-normalized reward objective.
-    \item \textbf{Sample-Efficient QiER-SAC Tactical Planning:} Combines off-policy maximum-entropy Soft Actor-Critic (SAC)~\cite{haarnoja2018soft} with Grover-inspired priority amplitude amplification~\cite{li2022path} to accelerate policy convergence across contested corridors.
-    \item \textbf{Parametric Warm-Started NMPC \& APF Swarm Extension:} Formulates a parametric CasADi Opti solver for exact damped 3D kinematics ($<5$~ms/step on CPU) and extends cleanly to dual-UAV Artificial Potential Field (APF) collision-free coordination~\cite{feng2026energy}.
+    \item \textbf{Confidence-Gated Residual QiER-SAC Planning:} Extends off-policy Soft Actor-Critic (SAC)~\cite{haarnoja2018soft} with Grover-inspired priority amplification~\cite{li2022path} into a 4D confidence-gated convex residual policy anchored to a geometric NMPC prior, using distance-sorted jammer observations and dense per-step EE shaping for zero-loss OOD generalization.
+    \item \textbf{Exact $a_z$-Priority NMPC Safety Filter \& APF Swarm Extension:} Couples condensed CasADi/FISTA receding-horizon tracking with closed-form 3D $L_2$-invariant orthogonal braking reserves ($<2.2$~ms/step on CPU) and extends cleanly to dual-UAV Artificial Potential Field (APF) collision-free coordination~\cite{feng2026energy}.
 \end{enumerate}
 
 % ==============================================================================
@@ -120,37 +120,35 @@ where $D_{\text{mis}} = \|\mathbf{p}_f - \mathbf{p}_0\|_2$. At each decision epo
 % ==============================================================================
 To overcome slow on-policy sample convergence and high propulsion overhead under reactive directional jammers, the proposed architecture couples an off-policy maximum-entropy Soft Actor-Critic (SAC) planner~\cite{wang2026tce,haarnoja2018soft} with three-phase Quantum-Inspired Experience Replay (QiER)~\cite{li2022path} and a dual-backend receding-horizon NMPC safety tracker~\cite{wang2026survival}.
 
-\subsection{Energy-Aware Soft Actor-Critic Formulation}
-At each slot $n$, the actor network $\pi_\phi(\mathbf{u}_n \mid \mathbf{o}_n)$ outputs Gaussian pre-squashing moments $(\boldsymbol{\mu}_\phi, \log\boldsymbol{\sigma}_\phi)$ over $\mathbf{o}_n \in \mathbb{R}^{10+6M}$ (including remaining battery $b(n)$), generating bounded tactical direction $\mathbf{u}_n = \tanh(\tilde{\mathbf{u}}_n) \in (-1,1)^3$ with exact Jacobian log-density:
+\subsection{Confidence-Gated Residual SAC and Dense EE Shaping}
+Direct end-to-end DRL policies frequently lose destination-arrival reliability when randomized IoT and jammer layouts shift trajectories near workspace boundaries. To inherit the $100\%$ completion floor of geometric guidance while preserving full maneuver authority over high-SNR IoT hotspots, we form a permutation-invariant Markovian observation $\mathbf{o}_n^{\mathrm{res}} \in \mathbb{R}^{16+6M}$ ($40$-dim for $M=4$, $52$-dim for $M=6$) by sorting the $M$ jammer blocks in ascending Euclidean distance $\|\mathbf{p}_v - \mathbf{p}_j^m\|_2$ and appending the normalized nominal direction $\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n) \in [-1, 1]^3$, clipped quota flag $\min(R_{\mathrm{tot}}/R_{\mathrm{req}}, 1)$, unclipped cumulative progress $\min(R_{\mathrm{tot}}/50, 2)$, and IoT proximity indicator $\exp(-d_{v,i}/150)$.
+
+The residual actor emits a 4D squashed output $[\mathbf{u}_{\mathrm{SAC},n}^\top, \beta_{\mathrm{raw},n}]^\top \in (-1,1)^4$, mapping $\beta_n = \frac{1}{2}(\beta_{\mathrm{raw},n} + 1) \in (0, 1)$ to blend convexly with the geometric prior:
 \begin{equation}
-\log \pi_\phi(\mathbf{u}_n \mid \mathbf{o}_n) = \log \mathcal{N}(\tilde{\mathbf{u}}_n; \boldsymbol{\mu}_\phi, \boldsymbol{\sigma}_\phi^2) - \sum_{i=1}^{3} \log\bigl(1 - \tanh^2(\tilde{u}_{n,i})\bigr).
+\mathbf{u}_n = (1 - \beta_n)\,\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n) + \beta_n\,\mathbf{u}_{\mathrm{SAC},n} \in [-1, 1]^3. \label{eq:gated_blend}
 \end{equation}
-Twin critic networks $Q_{\theta_1}(\mathbf{o}_n,\mathbf{u}_n)$ and $Q_{\theta_2}(\mathbf{o}_n,\mathbf{u}_n)$ minimize mean-squared Bellman error against soft target values $y_n = r_n + \gamma (1 - d_n)\bigl(\min_{j=1,2} Q_{\bar{\theta}_j}(\mathbf{o}_{n+1}, \mathbf{u}_{n+1}) - \alpha \log\pi_\phi(\mathbf{u}_{n+1}\mid\mathbf{o}_{n+1})\bigr)$ using Polyak averaging $\bar{\theta}_j \leftarrow \tau\theta_j + (1-\tau)\bar{\theta}_j$ ($\tau=0.005$), while the entropy temperature $\alpha = \exp(\log\alpha)$ automatically tracks target entropy $\mathcal{H}_{\text{targ}} = -3.0$. Beyond~\eqref{eq:p1_obj}, the energy-aware reward augments slot throughput with a tapered instantaneous energy-efficiency incentive:
-\begin{equation}
-r_{\text{EE}}(n) = \omega_{\text{ee}} \, \xi(n) \, \frac{R(n) / E_{\text{kJ}}(n)}{\mathrm{EE}_{\text{norm}}},
-\end{equation}
-where $\xi(n) \in [0, 1]$ smoothly tapers to zero above saturation threshold $R_{\text{cap}}$ to encourage dipping toward $H_{\min} = 20$~m over $\mathbf{p}_{\text{IoT}}$ without hovering indefinitely.
+Initializing the $\beta_{\mathrm{raw}}$ bias at $-2.2$ yields $\beta_0 \approx 0.012$ at Episode $0$, anchoring initial rollouts strictly to \texttt{NMPC-only}. Twin critics $Q_{\theta_{1,2}}(\mathbf{o}_n^{\mathrm{res}}, [\mathbf{u}_{\mathrm{SAC},n}^\top, \beta_{\mathrm{raw},n}]^\top)$ train with target entropy $\mathcal{H}_{\mathrm{targ}} = -2.0$, minimum temperature floor $\alpha \ge 0.015$, gradient clipping ($\|\nabla\|_2 \le 1.0$), two-timescale cosine-annealed learning rates ($\eta_{\pi}: 1.5\times 10^{-4} \to 5\times 10^{-5}$, $\eta_Q: 3\times 10^{-4} \to 1\times 10^{-4}$), and a Critic-Only Warmup phase ($20$ episodes for $M=6$, $10$ for $M=4$) so critics calibrate before actor updates begin. Rather than injecting sparse terminal bonuses—which create delayed credit-assignment spikes—residual training augments the base reward with pure dense per-step EE shaping $r_{\mathrm{dense}}(n) = \omega_{\mathrm{res,ee}}\,\xi_{\mathrm{res}}(R_{\mathrm{tot}})\frac{R(n)/E_{\mathrm{kJ}}(n)}{\mathrm{EE}_{\mathrm{norm}}} - \omega_{\mathrm{tr}}(1 - e^{-d_{v,i}/150})\frac{E(n)}{P_{\mathrm{hover}}\Delta t} - \omega_\beta \beta_n^2 - \omega_{\Delta u}\|\mathbf{u}_n - \mathbf{u}_{n-1}\|_2^2$ ($\omega_\beta=0.04$, $\omega_{\Delta u}=0.08$, $\xi_{\mathrm{res}}$ tapered over $55$--$75$~Mbit), avoiding infinite hovering while driving $\beta_n \to 0$ during empty cruise.
 
 \subsection{Three-Phase Quantum-Inspired Experience Replay}
-Following Li~\emph{et al.}~\cite{li2022path}, each circular buffer entry $e_k = (\mathbf{o}_k, \mathbf{u}_k, r_k, \mathbf{o}_{k+1}, d_k)$ maintains a priority qubit $|\Psi_k\rangle = \alpha_k |0\rangle + \beta_k |1\rangle$ and replay counter $\mathrm{rt}_k$:
+Following Li~\emph{et al.}~\cite{li2022path}, each circular buffer entry $e_k = (\mathbf{o}_k, \mathbf{a}_k, r_k, \mathbf{o}_{k+1}, d_k)$ maintains a priority qubit $|\Psi_k\rangle = \alpha_k |0\rangle + \beta_k |1\rangle$ and replay counter $\mathrm{rt}_k$:
 \begin{enumerate}
     \item \textbf{Quantum Initialization:} Newly stored transitions enter the $|\Psi_k\rangle = |0\rangle$ state with $p_k = |\langle 0 | \Psi_k \rangle|^2 = 1.0$ and $\mathrm{rt}_k = 0$.
-    \item \textbf{Quantum Preparation:} After each mini-batch update, twin-critic temporal-difference errors $\delta_k = \frac{1}{2}\sum_{j=1}^2 |Q_{\theta_j}(\mathbf{o}_k, \mathbf{u}_k) - y_k|$ drive closed-form Grover amplitude rotation:
+    \item \textbf{Quantum Preparation:} After each mini-batch update, twin-critic temporal-difference errors $\delta_k = \frac{1}{2}\sum_{j=1}^2 |Q_{\theta_j}(\mathbf{o}_k, \mathbf{a}_k) - y_k|$ drive closed-form Grover amplitude rotation:
     \begin{align}
     \phi_1(k) &= \frac{\pi}{2}\tanh\!\left(\frac{|\delta_k|\pi}{\delta_{\max}}\right), \quad
     \phi_2(k) = \frac{\mathrm{rt}_k}{\mathrm{rt}_{\max}}\frac{N_{\text{ep}}}{N_{\max}}\pi + \frac{\pi}{2}, \\
     \mathcal{P}_k &= \bigl(1 - e^{\mathrm{j}\phi_2(k)}\bigr)\!\left(1 - \frac{1 - e^{\mathrm{j}\phi_1(k)}}{2}\right), \\
     p_k &\leftarrow \frac{1}{2}\bigl|\mathcal{P}_k - e^{\mathrm{j}\phi_1(k)}\bigr|^2, \qquad \mathrm{rt}_k \leftarrow \mathrm{rt}_k + 1.
     \end{align}
-    \item \textbf{Sum-Tree Quantum Measurement \& IS Correction:} Tempered priorities $(p_k + \epsilon_q)^{\alpha_q}$ ($\epsilon_q = 10^{-4}$, $\alpha_q = 0.6$) are maintained in an $O(\log C)$ binary sum-tree for stratified mini-batch sampling ($B = 128$). To prevent gradient bias in twin-critic MSE updates, each sample receives normalized importance-sampling (IS) weight $w_k = \bigl(N_{\text{buf}} P(k)\bigr)^{-\beta} / \max_j w_j$, with $\beta$ annealed linearly from $0.4$ to $1.0$. In addition, an action-smoothness regularizer $-\omega_{\Delta u}\|\mathbf{u}_n - \mathbf{u}_{n-1}\|_2^2$ ($\omega_{\Delta u} = 0.08$) encourages low-jerk 3D tactical curves.
+    \item \textbf{Sum-Tree Quantum Measurement \& IS Correction:} Tempered priorities $(p_k + \epsilon_q)^{\alpha_q}$ ($\epsilon_q = 10^{-4}$, $\alpha_q = 0.6$) are maintained in an $O(\log C)$ binary sum-tree for stratified mini-batch sampling ($B = 128$). Each sample receives normalized importance-sampling (IS) weight $w_k = \bigl(N_{\text{buf}} P(k)\bigr)^{-\beta_{\mathrm{IS}}} / \max_j w_j$, with $\beta_{\mathrm{IS}}$ annealed linearly from $0.4$ to $1.0$.
 \end{enumerate}
 
-\subsection{Finite-Horizon Damped NMPC Tracker}
-Given tactical direction $\mathbf{u}_n$, reference waypoints $\mathbf{p}_{\text{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\text{step}}\mathbf{u}_n$ ($k=1,\dots,N_{\text{mpc}}$) are tracked over damped kinematics~\eqref{eq:kin_pos}--\eqref{eq:kin_vel}:
+\subsection{Finite-Horizon Damped NMPC and $a_z$-Priority Safety Filter}
+Given convexly blended direction $\mathbf{u}_n$, reference waypoints $\mathbf{p}_{\text{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\text{step}}\mathbf{u}_n$ ($k=1,\dots,N_{\text{mpc}}$) are tracked over damped kinematics~\eqref{eq:kin_pos}--\eqref{eq:kin_vel}:
 \begin{equation}
 \min_{\{\mathbf{a}_k\}_{k=0}^{N_{\text{mpc}}-1}} \sum_{k=0}^{N_{\text{mpc}}-1} \Bigl(\|\mathbf{p}_{k+1} - \mathbf{p}_{\text{ref}}(n+k+1)\|_{\mathbf{Q}}^2 + \|\mathbf{a}_k\|_{\mathbf{R}}^2\Bigr),
 \end{equation}
-subject to L2 ball bounds $\|\mathbf{v}_{k+1}\|_2 \le V_{\max}$, $\|\mathbf{a}_k\|_2 \le A_{\max}$, airspace box limits, and terminal control-invariant braking barriers. We support both compiled condensed CasADi/IPOPT (\texttt{casadi}) and a 50-iteration condensed FISTA projected-gradient solver (\texttt{projected}, $<1.5$~ms/step). Algorithms~\ref{alg:qier_sac_train} and~\ref{alg:online_exec} detail training and online execution.
+subject to L2 ball bounds $\|\mathbf{v}_{k+1}\|_2 \le V_{\max}$, $\|\mathbf{a}_k\|_2 \le A_{\max}$, and airspace box limits. Both compiled CasADi/IPOPT (\texttt{casadi}) and a 50-iteration condensed FISTA projected-gradient solver (\texttt{projected}) terminate with a closed-form quadratic $a_z$-priority safety projection. Using $L_2$-compatible orthogonal braking reserves ($a_{\mathrm{brk},z} = 0.70 A_{\max}$ and $a_{\mathrm{brk},xy} = 0.50 A_{\max}$, satisfying $\sqrt{0.70^2+0.50^2+0.50^2} = 0.995 < 1.0$), the filter enforces $a_z$ inside $[Z_{\min}, Z_{\max}]$ braking bounds prior to horizontal disk projection $\sqrt{A_{\max}^2 - a_z^2}$ and exact damped speed $\|\mathbf{v}_{n+1}\|_2 \le V_{\max}$. Algorithms~\ref{alg:qier_sac_train} and~\ref{alg:online_exec} detail training and online execution.
 
 \begin{algorithm}[t]
 \caption{Off-Policy Energy-Aware QiER-SAC Training}
@@ -222,7 +220,7 @@ Table~\ref{tab:sim_params} lists all exact physical, wireless channel, predictiv
 
 \input{tables/table_nominal_comparison}
 
-On the nominal Seed-42 mission, Proposed (QiER-SAC-NMPC) achieves \textbf{100\%} mission completion with \textbf{0} kinematic or airspace violations, collecting $33.92$~Mbit ($+113.6\%$ over Wang~\emph{et al.} PPO-NMPC's $15.88$~Mbit and $+47.0\%$ over SPOC's $23.07$~Mbit) at $3.216$~Mbit/kJ energy efficiency ($+112.1\%$ over Wang~\emph{et al.} PPO-NMPC's $1.516$~Mbit/kJ and $+51.4\%$ over NMPC-only's $2.124$~Mbit/kJ), while averaging $3.01$~ms/step under matched projected-iterative NMPC parity ($15.83$~ms/step, $33.49$~Mbit, $3.174$~Mbit/kJ with CasADi IPOPT verification). Compared with the uniform-replay ablation (Energy-SAC-NMPC, Uniform: $32.03$~Mbit, $3.056$~Mbit/kJ, $3.25$~ms/step, $0$ violations), QiER-SAC-NMPC improves harvested data by $+5.9\%$ and energy efficiency by $+5.2\%$, reduces average control acceleration ($1.18$ vs.\ $1.43$~m/s$^2$), and cuts RMS control jerk by $51.8\%$ ($2.30$ vs.\ $4.77$~m/s$^3$), demonstrating the regularization benefit of Grover-amplified IS-weighted replay.
+On the nominal Seed-42 mission (Table~\ref{tab:nominal_comparison}), \textbf{Residual QiER-SAC-NMPC} achieves the highest energy efficiency across all ten evaluated controllers at \textbf{3.252~Mbit/kJ} ($+24.2\%$ over live v4 \texttt{NMPC-only}'s $2.619$~Mbit/kJ and $+114.5\%$ over Wang~\emph{et al.} PPO-NMPC's $1.516$~Mbit/kJ), collecting $33.78$~Mbit in $75.2$~s ($10.39$~kJ propulsion energy, RMS jerk $3.21$~m/s$^3$) with \textbf{100\%} completion, \textbf{0} kinematic violations, and $1.70$~ms/step projected-NMPC latency. It also edges out Direct QiER-SAC-NMPC ($3.216$~Mbit/kJ, $33.92$~Mbit, $10.55$~kJ), Residual Uniform-SAC-NMPC ($3.206$~Mbit/kJ, $33.53$~Mbit, $10.46$~kJ), Direct Uniform-SAC-NMPC ($3.056$~Mbit/kJ), PSO ($2.087$~Mbit/kJ), IBUR ($2.117$~Mbit/kJ, $3$ violations), and SPOC ($2.108$~Mbit/kJ), while in direct ablation Direct QiER gained $+5.2\%$ EE and cut RMS jerk by $51.8\%$ ($2.30$ vs.\ $4.77$~m/s$^3$) over Direct Uniform.
 
 \begin{figure*}[t]
 \centering
@@ -266,21 +264,46 @@ On the nominal Seed-42 mission, Proposed (QiER-SAC-NMPC) achieves \textbf{100\%}
 \label{fig:radar}
 \end{figure}
 
-\subsection{Six-Jammer Multi-Seed Convergence and 30-Scenario Statistical Generalization}
-To stress-test scalability beyond stationary four-jammer corridors, we expand the fleet to $M=6$ mobile predictive jammers and evaluate 120-episode curriculum training across three independent random seeds $\{42, 2032, 2033\}$ ($15\%$ nominal lock-in, $20\%$ linear domain-randomization ramp, $65\%$ full randomization). Fig.~\ref{fig:multiseed} compares Mean $\pm 1\sigma$ episodic return and multi-scenario deterministic energy efficiency across the three seeds, and Table~\ref{tab:randomized_30scenarios} reports Mean $\pm$ 95\% Student-$t$ confidence intervals plus Holm--Bonferroni corrected paired $t$-tests over 30 paired randomized scenarios (Seeds $500$--$529$, randomized IoT placement and $M=6$ jammer kinematics).
+\subsection{Six-Jammer Multi-Seed Generalization and 30-Scenario Statistical Evaluation}
+To evaluate scalability and zero-shot OOD generalization beyond nominal corridors, we expand the jammer fleet to $M=6$ mobile predictive jammers and train five independent random seeds $\{42, 2032, 2033, 2034, 2035\}$ under a $250$-episode curriculum ($10\%$ nominal bootstrap, $15\%$ linear ramp, $75\%$ full randomization; $20$-episode Critic-Only Warmup; 15 disjoint validation maps $700$--$714$). Fig.~\ref{fig:res_learning} traces Mean $\pm$ 95\% CI validation EE and trust-gate activation ($\bar{\beta}_t$ and $\max\,\beta_t$), Fig.~\ref{fig:res_30map} displays the paired 30-map EE distributions across unseen test seeds $500$--$529$, and Tables~\ref{tab:randomized_30scenarios}--\ref{tab:multiseed_robustness} report Mean $\pm$ 95\% Student-$t$ CIs, Holm--Bonferroni corrected paired $t$-tests, and cross-seed robustness.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig_multiseed_convergence.pdf}
-\caption{Three-seed (42, 2032, 2033) 120-episode 6-jammer convergence (Mean $\pm$ 1 SD): (a) episodic return and (b) 5-scenario deterministic energy efficiency.}
-\label{fig:multiseed}
+\includegraphics[width=0.95\textwidth]{figures/fig_residual_learning_curves.pdf}
+\caption{Five-seed ($42, 2032, 2033, 2034, 2035$) 6-jammer curriculum convergence (Mean $\pm$ 95\% Student-$t$ CI): (a) 15-map validation EE against the live v4 \texttt{NMPC-only} validation prior ($3.043$~Mbit/kJ) and (b) selective trust-gate activation ($\bar{\beta}_t$ and $\max\,\beta_t$).}
+\label{fig:res_learning}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig_residual_30map_comparison.pdf}
+\caption{Paired EE distribution across 30 unseen randomized 6-jammer test scenarios (Seeds $500$--$529$) with completion rates and constraint violations annotated.}
+\label{fig:res_30map}
 \end{figure*}
 
 \input{tables/table_30scenarios}
 
 \input{tables/table_multiseed_robustness}
 
-On Seed 42 (Table~\ref{tab:randomized_30scenarios}), both SAC-NMPC variants maintain zero kinematic violations ($0.00 \pm 0.00$) and statistically outperform Wang~\emph{et al.} PPO-NMPC's $30.0\%$ success ($p_{\mathrm{Holm}} = 0.0020$ for EE). While single-seed Seed-42 evaluation shows sampling fluctuation between Uniform SAC ($93.3\%$) and QiER-SAC ($86.7\%$, $p_{\mathrm{Holm}} = 0.5404$), pooling all three independent training seeds across 90 randomized rollouts (Table~\ref{tab:multiseed_robustness}) establishes QiER's superior training consistency: Proposed QiER-SAC-NMPC attains \textbf{86.7\% $\pm$ 3.3\%} completion rate ($1.644 \pm 0.127$~Mbit/kJ, $20.00 \pm 1.58$~Mbit, $0.000$ violations/ep), outperforming both Energy-SAC-Uniform ($81.1\% \pm 11.7\%$, $1.537 \pm 0.054$~Mbit/kJ, $18.81 \pm 0.82$~Mbit) and Wang PPO-NMPC ($66.7\% \pm 32.1\%$, $1.437 \pm 0.269$~Mbit/kJ, $17.97 \pm 1.49$~Mbit) with a $3.5\times$ reduction in cross-seed completion standard deviation relative to Uniform SAC ($3.3\%$ vs.\ $11.7\%$) because amplitude-amplified prioritization stabilizes early rare-corridor transitions across seeds. Furthermore, classical waypoint-switching baselines (\texttt{NMPC-only} and \texttt{PSO}) exhibit zero-shot domain invariance on randomized 6-jammer layouts ($100.0\%$ completion, $2.721$ and $2.699$~Mbit/kJ) because their geometric reference rule depends directly on instantaneous IoT coordinates rather than learned state-space extrapolation; conversely, inside nominal four-jammer corridors (Table~\ref{tab:nominal_comparison}), QiER-SAC-NMPC exploits learned predictive-beam evasion and minimum-power propulsion shaping to outperform \texttt{NMPC-only} by $+51.4\%$ in energy efficiency ($3.216$ vs.\ $2.124$~Mbit/kJ).
+Across all $300$ unseen 6-jammer rollouts ($5$ seeds $\times$ $30$ maps for both residual variants), \textbf{Residual QiER-SAC-NMPC} achieves \textbf{100.0\% $\pm$ 0.0\%} mission completion with strictly \textbf{0.00} kinematic violations, averaging $31.69 \pm 3.73$~Mbit, $10.48 \pm 0.04$~kJ, $75.8 \pm 0.3$~s, and \textbf{3.020 $\pm$ 0.354~Mbit/kJ} energy efficiency. With Holm--Bonferroni family-wise correction across the 5-seed paired 30-scenario benchmark (Table~\ref{tab:randomized_30scenarios}), Residual QiER-SAC-NMPC significantly outperforms live v4 \texttt{NMPC-only} ($2.839 \pm 0.316$~Mbit/kJ, $29.45 \pm 3.30$~Mbit, $+6.4\%$ EE gain, $+7.6\%$ data gain, $p_{\mathrm{Holm}} = 6.62 \times 10^{-5}$), PSO ($2.699$~Mbit/kJ, $p_{\mathrm{Holm}} = 4.85 \times 10^{-4}$), IBUR ($2.677$~Mbit/kJ, $8.20$ violations/ep, $p_{\mathrm{Holm}} = 4.85 \times 10^{-4}$), SPOC ($2.701$~Mbit/kJ, $1.50$ violations/ep, $p_{\mathrm{Holm}} = 6.14 \times 10^{-4}$), Direct QiER-SAC-NMPC ($1.501$~Mbit/kJ, $86.7\%$ success, $+101.2\%$, $p_{\mathrm{Holm}} < 10^{-4}$), Direct Uniform-SAC-NMPC ($1.553$~Mbit/kJ, $93.3\%$ success, $p_{\mathrm{Holm}} < 10^{-4}$), and Wang~\emph{et al.} PPO-NMPC ($1.145$~Mbit/kJ, $30.0\%$ success, $+163.8\%$, $p_{\mathrm{Holm}} < 10^{-4}$). Across the 5-seed ensemble, Residual QiER outperforms live v4 \texttt{NMPC-only} on $27/30$ unseen maps (median $\Delta\mathrm{EE} = +0.172$~Mbit/kJ, max $+0.797$~Mbit/kJ on Seed~517; vs.\ $23/30$ for Residual Uniform), while Seed~42 individually wins $25/30$ maps (median $\Delta\mathrm{EE} = +0.129$~Mbit/kJ, max $+0.573$~Mbit/kJ on Seed~523).
+
+Fig.~\ref{fig:res_beta_traj} illustrates this selective trust-gating mechanism on Seed~42's highest-gain unseen map (Seed~523): $\beta_t$ remains low during open-airspace cruise (Seed~523 $\bar{\beta}_t = 0.112$, consistent with the global $150$-rollout OOD range $\bar{\beta}_t \in [0.066, 0.231]$ and $5$-seed final-checkpoint means $0.098$--$0.162$, while global validation/OOD peaks reach up to $0.988$) to inherit \texttt{NMPC-only}'s transit efficiency and arrival guarantee, and activates right over the IoT hotspot (Seed~523 $\max\,\beta_t = 0.628$) to harvest $39.13$~Mbit at $3.703$~Mbit/kJ vs.\ live v4 \texttt{NMPC-only}'s $32.99$~Mbit at $3.130$~Mbit/kJ ($+0.573$~Mbit/kJ, $0$ violations).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig_residual_beta_trajectory.pdf}
+\caption{Highest-gain unseen Seed~523 rollout comparing live v4 \texttt{NMPC-only} ($3.130$~Mbit/kJ) and Residual QiER-SAC-NMPC ($3.703$~Mbit/kJ; $\bar{\beta}_t = 0.112$, $\max\,\beta_t = 0.628$): (a) 2D path with jammer beam cones and high-gate IoT dip ($\beta_t \ge 0.25$), and (b) trust gate $\beta_t$ co-localized with instantaneous throughput peaks.}
+\label{fig:res_beta_traj}
+\end{figure*}
+
+\textbf{QiER vs.\ Uniform Replay Ablation Analysis:} Across the 5-seed OOD 6-jammer sweep, Residual QiER-SAC-NMPC ($3.020 \pm 0.165$~Mbit/kJ cross-seed) and Residual Uniform-SAC-NMPC ($3.043 \pm 0.177$~Mbit/kJ) are statistically equivalent ($p_{\mathrm{Holm}} = 0.5648$). Meanwhile, Residual QiER leads on the nominal 4-jammer scenario ($3.252$ vs.\ $3.206$~Mbit/kJ), expends slightly less propulsion energy ($10.48$ vs.\ $10.53$~kJ), finishes faster ($75.8$ vs.\ $76.4$~s), and exhibits tighter cross-seed standard deviation ($0.165$ vs.\ $0.177$~Mbit/kJ). This indicates that anchoring the residual policy to the feasible \texttt{NMPC-only} prior via confidence-gated convex blending and the $a_z$-priority safety filter is the primary driver of zero-violation OOD generalization, making residual learning considerably less sensitive to replay prioritization than direct policy learning (where QiER yielded $+5.2\%$ EE on 4-jammer and $3.5\times$ lower seed variance on 6-jammer).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig_multiseed_convergence.pdf}
+\caption{Direct DRL baseline convergence across three seeds ($42, 2032, 2033$, Mean $\pm$ 1 SD) without geometric residual anchoring.}
+\label{fig:multiseed}
+\end{figure*}
 
 % ==============================================================================
 \section{Multi-UAV APF Swarm Extension and Conclusion}
@@ -297,7 +320,7 @@ We extend the projected-NMPC safety architecture to decentralized cooperative du
 \end{figure}
 
 \subsection{Conclusion}
-This paper presented Energy-Aware QiER-SAC-NMPC for survival-aware and propulsion-efficient 3D UAV-assisted IoT data acquisition under predictive directional jammers. By combining off-policy maximum-entropy tactical planning, $O(\log C)$ binary sum-tree Grover-amplified replay with annealed IS weighting, and a dual-backend receding-horizon NMPC safety tracker, the proposed controller eliminates pre-clipping kinematic violations ($0$ across all evaluations), achieves $3.216$~Mbit/kJ ($+112.1\%$ over Wang~\emph{et al.} PPO-NMPC) on nominal four-jammer corridors, exhibits superior cross-seed stability ($86.7\% \pm 3.3\%$ across 90 randomized six-jammer rollouts) over prior DRL baselines, and scales seamlessly to collision-free dual-UAV APF swarms at $1.44$~ms/step. Future work will explore hybrid DRL--NMPC fallback switching to combine DRL's corridor optimality with geometric NMPC's $100\%$ zero-shot out-of-distribution arrival guarantee.
+This paper presented Confidence-Gated Residual QiER-SAC-NMPC for survival-aware and propulsion-efficient 3D UAV-assisted IoT data acquisition under moving predictive directional jammers. By coupling a 4D convex trust-gated SAC planner with permutation-invariant sorted observations, dense per-step EE shaping, $O(\log C)$ binary sum-tree QiER replay with annealed IS weighting, and an $a_z$-priority $L_2$-invariant NMPC safety filter, the proposed controller eliminates pre-clipping kinematic violations ($0.00$ across all $300$ unseen 6-jammer OOD rollouts), achieves $3.252$~Mbit/kJ ($+24.2\%$ over live v4 \texttt{NMPC-only}) on nominal four-jammer corridors, reaches $100.0\%$ completion at $3.020 \pm 0.354$~Mbit/kJ across 5-seed randomized 6-jammer benchmarks ($p_{\mathrm{Holm}} = 6.62 \times 10^{-5}$ vs.\ live v4 \texttt{NMPC-only}, $<10^{-4}$ vs.\ direct DRL baselines), and extends cleanly to collision-free dual-UAV APF swarms at $1.44$~ms/step. Future work will extend trust-gated residual coordination directly to heterogeneous multi-UAV cooperative swarms under partial observability.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

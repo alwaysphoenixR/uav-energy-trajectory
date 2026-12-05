@@ -1,21 +1,23 @@
 \begin{table*}[t]
 \centering
-\caption{Statistical Generalization Across 30 Paired Randomized 6-Jammer Scenarios (Mean $\pm$ 95\% CI)}
+\caption{Statistical Generalization Across 30 Unseen Paired Randomized 6-Jammer Scenarios (5-Seed Residual Mean $\pm$ 95\% CI)}
 \label{tab:randomized_30scenarios}
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}lccccccccc@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
-\textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{Energy} & \textbf{EE} & \textbf{$E_{\mathrm{poly}}$} & \textbf{Time} & \textbf{RMS Jerk} & \textbf{Viol.} & \textbf{$p_{\mathrm{Holm}}$ (EE)} \\
- & (\%) & (Mbit) & (kJ) & (Mbit/kJ) & (m) & (s) & (m/s$^3$) & & vs.\ Prop. \\
+\textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{Energy} & \textbf{EE} & \textbf{Time} & \textbf{Viols} & \textbf{$p_{\mathrm{Holm}}$ (EE)} \\
+ & (\%) & (Mbit) & (kJ) & (Mbit/kJ) & (s) & (/ep) & vs.\ Res.\ QiER \\
 \midrule
-\textbf{Proposed (QiER-SAC-NMPC)} & $86.7 \pm 12.9$ & $18.64 \pm 3.17$ & $12.37 \pm 0.75$ & $1.501 \pm 0.252$ & $3.82 \pm 0.02$ & $89.7 \pm 5.1$ & $8.81 \pm 1.89$ & $0.00 \pm 0.00$ & -- \\
-Energy-SAC-Uniform & $93.3 \pm 9.5$ & $18.39 \pm 2.85$ & $12.08 \pm 0.69$ & $1.553 \pm 0.257$ & $3.82 \pm 0.02$ & $87.8 \pm 5.0$ & $6.61 \pm 1.11$ & $0.00 \pm 0.00$ & 0.5404 \\
-Wang PPO-NMPC & $30.0 \pm 17.4$ & $17.71 \pm 1.71$ & $15.94 \pm 0.98$ & $1.145 \pm 0.139$ & $3.81 \pm 0.02$ & $109.8 \pm 6.0$ & $2.11 \pm 0.16$ & $0.00 \pm 0.00$ & 0.0020 \\
-NMPC-only & $100.0 \pm 0.0$ & $\mathbf{28.15 \pm 2.84}$ & $\mathbf{10.34 \pm 0.01}$ & $\mathbf{2.721 \pm 0.274}$ & $\mathbf{3.83 \pm 0.02}$ & $\mathbf{74.8 \pm 0.1}$ & $\mathbf{1.30 \pm 0.03}$ & $0.00 \pm 0.00$ & $<10^{-4}$ \\
-PSO & $100.0 \pm 0.0$ & $27.94 \pm 2.82$ & $10.35 \pm 0.01$ & $2.699 \pm 0.272$ & $\mathbf{3.83 \pm 0.02}$ & $74.9 \pm 0.1$ & $4.47 \pm 0.10$ & $0.00 \pm 0.00$ & $<10^{-4}$ \\
-IBUR & $100.0 \pm 0.0$ & $29.10 \pm 3.05$ & $10.87 \pm 0.01$ & $2.677 \pm 0.281$ & $3.87 \pm 0.02$ & $81.7 \pm 0.1$ & $21.49 \pm 0.21$ & $8.20 \pm 1.87$ & $<10^{-4}$ \\
-SPOC & $100.0 \pm 0.0$ & $29.64 \pm 3.05$ & $10.97 \pm 0.02$ & $2.701 \pm 0.278$ & $3.84 \pm 0.02$ & $83.1 \pm 0.2$ & $21.28 \pm 0.16$ & $1.50 \pm 0.61$ & $<10^{-4}$ \\
+\textbf{Residual QiER-SAC-NMPC (5-Seed)} & $\mathbf{100.0 \pm 0.0}$ & $31.69 \pm 3.73$ & $10.48 \pm 0.04$ & $3.020 \pm 0.354$ & $75.8 \pm 0.3$ & $\mathbf{0.00 \pm 0.00}$ & -- \\
+Residual Uniform-SAC-NMPC (5-Seed) & $\mathbf{100.0 \pm 0.0}$ & $\mathbf{32.15 \pm 3.72}$ & $10.53 \pm 0.06$ & $\mathbf{3.043 \pm 0.343}$ & $76.4 \pm 0.5$ & $\mathbf{0.00 \pm 0.00}$ & 0.5648 \\
+NMPC-only & $\mathbf{100.0 \pm 0.0}$ & $29.45 \pm 3.30$ & $10.37 \pm 0.02$ & $2.839 \pm 0.316$ & $75.0 \pm 0.2$ & $\mathbf{0.00 \pm 0.00}$ & 6.62e-05 \\
+Direct QiER-SAC-NMPC & $86.7 \pm 12.9$ & $18.64 \pm 3.17$ & $12.37 \pm 0.75$ & $1.501 \pm 0.252$ & $89.7 \pm 5.1$ & $\mathbf{0.00 \pm 0.00}$ & $<10^{-4}$ \\
+Direct Uniform-SAC-NMPC & $93.3 \pm 9.5$ & $18.39 \pm 2.85$ & $12.08 \pm 0.69$ & $1.553 \pm 0.257$ & $87.8 \pm 5.0$ & $\mathbf{0.00 \pm 0.00}$ & $<10^{-4}$ \\
+Wang \emph{et al.} PPO-NMPC & $30.0 \pm 17.4$ & $17.71 \pm 1.71$ & $15.94 \pm 0.98$ & $1.145 \pm 0.139$ & $109.8 \pm 6.0$ & $\mathbf{0.00 \pm 0.00}$ & $<10^{-4}$ \\
+PSO & $\mathbf{100.0 \pm 0.0}$ & $27.94 \pm 2.82$ & $\mathbf{10.35 \pm 0.01}$ & $2.699 \pm 0.272$ & $\mathbf{74.9 \pm 0.1}$ & $\mathbf{0.00 \pm 0.00}$ & 4.85e-04 \\
+IBUR & $\mathbf{100.0 \pm 0.0}$ & $29.10 \pm 3.05$ & $10.87 \pm 0.01$ & $2.677 \pm 0.281$ & $81.7 \pm 0.1$ & $8.20 \pm 1.87$ & 4.85e-04 \\
+SPOC & $\mathbf{100.0 \pm 0.0}$ & $29.64 \pm 3.05$ & $10.97 \pm 0.02$ & $2.701 \pm 0.278$ & $83.1 \pm 0.2$ & $1.50 \pm 0.61$ & 6.14e-04 \\
 \bottomrule
 \end{tabular}
 \end{table*}
