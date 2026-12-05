@@ -12,6 +12,7 @@ from configs.sim_config import SimConfig
 from envs.uav_dynamics import UAVDynamics, UAVPhysicalParams
 from envs.predictive_jammer import PredictiveJammerFleet
 from envs.channel_model import WirelessChannel, ChannelParameters
+from controllers.geometric_prior import u_nom
 
 
 class UAVTrajectoryEnv(gym.Env):
@@ -26,6 +27,7 @@ class UAVTrajectoryEnv(gym.Env):
         cfg: SimConfig | None = None,
         include_battery_obs: bool = False,
         enforce_battery_limit: bool = False,
+        include_prior_obs: bool = False,
         randomize_scenario: bool = False,
         seed: int | None = None,
     ):
@@ -33,6 +35,7 @@ class UAVTrajectoryEnv(gym.Env):
         self.cfg = cfg if cfg is not None else SimConfig()
         self.include_battery_obs = bool(include_battery_obs)
         self.enforce_battery_limit = bool(enforce_battery_limit)
+        self.include_prior_obs = bool(include_prior_obs)
         self.randomize_scenario = bool(randomize_scenario)
 
         self.uav_params = UAVPhysicalParams.from_sim_config(self.cfg)
@@ -59,7 +62,11 @@ class UAVTrajectoryEnv(gym.Env):
         # Base observation: [v/V_max (3), (p - p_iot)/D_mis (3), (p - p_dest)/D_mis (3),
         #                    {(p - p_j^m)/D_mis (3), d_j^m (3)}_{m=1}^M] => 9 + 6*M dims
         base_dim = 9 + 6 * self.cfg.num_jammers
-        obs_dim = base_dim + (1 if self.include_battery_obs else 0)
+        obs_dim = (
+            base_dim
+            + (1 if self.include_battery_obs else 0)
+            + (4 if self.include_prior_obs else 0)
+        )
         self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(obs_dim,), dtype=np.float32)
 
         self.p_iot = self.cfg.p_iot_arr
@@ -95,6 +102,10 @@ class UAVTrajectoryEnv(gym.Env):
         obs_parts = [v_norm, rel_iot, rel_dest, *jam_parts]
         if self.include_battery_obs:
             obs_parts.append(np.array([self.uav.remaining_battery_ratio], dtype=np.float64))
+        if self.include_prior_obs:
+            data_ratio = min(self.total_data_mbit / max(1e-6, self.cfg.r_required_mbit), 1.0)
+            obs_parts.append(u_nom(self))
+            obs_parts.append(np.array([data_ratio], dtype=np.float64))
 
         return np.concatenate(obs_parts).astype(np.float32)
 

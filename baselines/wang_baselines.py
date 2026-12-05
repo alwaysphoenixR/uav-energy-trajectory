@@ -12,6 +12,7 @@ import numpy as np
 
 from configs.sim_config import SimConfig
 from controllers.nmpc_controller import NMPCTracker, NMPCParams
+from controllers.geometric_prior import nominal_target, u_nom_and_dist, build_horizon_p_ref
 
 
 class BaseCompetitor:
@@ -29,10 +30,7 @@ class BaseCompetitor:
             self.rng = np.random.default_rng(self.seed)
 
     def _current_waypoint(self, env) -> np.ndarray:
-        if env.total_data_mbit < self.cfg.r_required_mbit:
-            # Hover slightly above IoT ground node within legal altitude envelope
-            return np.array([env.p_iot[0], env.p_iot[1], max(self.cfg.z_min + 2.0, 22.0)], dtype=np.float64)
-        return self.cfg.p_dest_arr
+        return nominal_target(env)
 
     def select_acceleration(self, env) -> tuple[np.ndarray, float]:
         raise NotImplementedError
@@ -53,18 +51,14 @@ class NMPCOnlyBaseline(BaseCompetitor):
         t0 = time.perf_counter()
         p_cur = env.uav.pos
         v_cur = env.uav.vel
-        target = self._current_waypoint(env)
-
-        vec = target - p_cur
-        dist = float(np.linalg.norm(vec))
-        u_dir = vec / max(1e-6, dist)
-
-        n_mpc = self.cfg.n_mpc
-        p_ref = np.zeros((3, n_mpc + 1), dtype=np.float64)
-        p_ref[:, 0] = p_cur
-        for k in range(1, n_mpc + 1):
-            step_len = min(dist, k * self.cfg.l_step)
-            p_ref[:, k] = p_cur + step_len * u_dir
+        u_dir, dist = u_nom_and_dist(env)
+        p_ref = build_horizon_p_ref(
+            p_cur=p_cur,
+            u_cmd=u_dir,
+            n_mpc=self.cfg.n_mpc,
+            l_step=self.cfg.l_step,
+            dist_cap=dist,
+        )
 
         a_opt, _, _ = self.tracker.solve(p_cur, v_cur, p_ref)
         compute_ms = (time.perf_counter() - t0) * 1000.0

@@ -18,7 +18,13 @@ from torch.distributions import Normal
 
 
 class SquashedGaussianActor(nn.Module):
-    def __init__(self, state_dim: int, action_dim: int = 3, hidden_dim: int = 128):
+    def __init__(
+        self,
+        state_dim: int,
+        action_dim: int = 3,
+        hidden_dim: int = 128,
+        residual_init: bool = False,
+    ):
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(state_dim, hidden_dim),
@@ -33,8 +39,12 @@ class SquashedGaussianActor(nn.Module):
             if isinstance(m, nn.Linear):
                 nn.init.orthogonal_(m.weight, gain=math.sqrt(2.0))
                 nn.init.constant_(m.bias, 0.0)
-        nn.init.orthogonal_(self.mean_head.weight, gain=0.01)
-        nn.init.constant_(self.mean_head.bias, 0.0)
+        if residual_init:
+            nn.init.uniform_(self.mean_head.weight, -1.0e-3, 1.0e-3)
+            nn.init.uniform_(self.mean_head.bias, -1.0e-3, 1.0e-3)
+        else:
+            nn.init.orthogonal_(self.mean_head.weight, gain=0.01)
+            nn.init.constant_(self.mean_head.bias, 0.0)
         nn.init.orthogonal_(self.log_std_head.weight, gain=0.01)
         nn.init.constant_(self.log_std_head.bias, -0.5)
 
@@ -93,17 +103,24 @@ class SACAgent(nn.Module):
         gamma: float = 0.99,
         tau: float = 0.005,
         target_entropy: float | None = None,
-        device: str = "cpu",
+        device: str = "auto",
+        residual_init: bool = False,
     ):
         super().__init__()
         self.state_dim = int(state_dim)
         self.action_dim = int(action_dim)
         self.gamma = float(gamma)
         self.tau = float(tau)
-        self.device = torch.device(device)
+        if device == "auto":
+            resolved = "cuda" if torch.cuda.is_available() else "cpu"
+        else:
+            resolved = device
+        self.device = torch.device(resolved)
         self.target_entropy = float(target_entropy if target_entropy is not None else -action_dim)
 
-        self.actor = SquashedGaussianActor(state_dim, action_dim, hidden_dim).to(self.device)
+        self.actor = SquashedGaussianActor(
+            state_dim, action_dim, hidden_dim, residual_init=residual_init
+        ).to(self.device)
         self.q1 = QNetwork(state_dim, action_dim, hidden_dim).to(self.device)
         self.q2 = QNetwork(state_dim, action_dim, hidden_dim).to(self.device)
         self.q1_target = copy.deepcopy(self.q1).to(self.device)
