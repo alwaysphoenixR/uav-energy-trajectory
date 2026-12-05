@@ -96,43 +96,54 @@ def test_closed_loop_hierarchical_rollout():
 
 def test_projected_nmpc_adversarial_boundary_stress():
     """
-    Adversarial boundary stress test: commands extreme [-1,-1,-1] and [1,1,1] headings
-    near z_min=20.1 m and V_max=14.9 m/s across 200 steps, verifying strictly 0
-    raw pre-clipping kinematic or altitude/box violations.
+    Adversarial boundary stress test: commands 1,000 randomized extreme boundary dives/climbs
+    starting from z near z_min=20.05 m and z_max=99.95 m with speed near V_max=14.99 m/s,
+    asserting strictly 0 raw pre-clipping kinematic/altitude/box violations across all 1,000 steps.
     """
-    cfg = SimConfig(max_steps=250)
+    rng = np.random.default_rng(42)
+    cfg = SimConfig(max_steps=1200)
     env = UAVTrajectoryEnv(cfg=cfg, include_battery_obs=True, include_prior_obs=True, seed=42)
     nmpc_params = NMPCParams.from_sim_config(cfg)
     tracker = NMPCTracker(params=nmpc_params, solver_mode="projected")
 
-    # Place UAV at z = 20.1 m inside the braking-viable set descending at v_z=-0.8 m/s and ||v||=14.9 m/s
-    env.uav.pos = np.array([50.0, 50.0, cfg.z_min + 0.1], dtype=np.float64)
-    v_xy_mag = float(np.sqrt(14.9 ** 2 - 0.8 ** 2)) / np.sqrt(2.0)
-    env.uav.vel = np.array([-v_xy_mag, -v_xy_mag, -0.8], dtype=np.float64)
-
-    cmds = [np.array([-1.0, -1.0, -1.0]), np.array([1.0, 1.0, 1.0])]
+    # Test 500 steps near bottom floor + 500 steps near top ceiling with extreme commands
+    scenarios = [
+        ("floor", np.array([50.0, 50.0, cfg.z_min + 0.05]), -0.40),
+        ("ceiling", np.array([950.0, 950.0, cfg.z_max - 0.05]), +0.40),
+    ]
+    total_steps = 0
     total_viols = 0
-    for step in range(200):
-        u_ext = cmds[0] if (step // 25) % 2 == 0 else cmds[1]
-        p_cur = env.uav.pos
-        v_cur = env.uav.vel
-        p_ref = np.zeros((3, cfg.n_mpc + 1), dtype=np.float64)
-        p_ref[:, 0] = p_cur
-        for k in range(1, cfg.n_mpc + 1):
-            p_ref[:, k] = p_cur + k * cfg.l_step * u_ext
+    for tag, p0, vz0 in scenarios:
+        env.uav.pos = p0.copy()
+        v_xy_mag = float(np.sqrt(14.99 ** 2 - vz0 ** 2)) / np.sqrt(2.0)
+        sx = -1.0 if tag == "floor" else 1.0
+        env.uav.vel = np.array([sx * v_xy_mag, sx * v_xy_mag, vz0], dtype=np.float64)
+        for step in range(500):
+            total_steps += 1
+            if step % 20 == 0:
+                u_ext = np.array([-1.0, -1.0, -1.0]) if tag == "floor" else np.array([1.0, 1.0, 1.0])
+            else:
+                u_ext = rng.uniform(-1.0, 1.0, size=3)
+            p_cur = env.uav.pos
+            v_cur = env.uav.vel
+            p_ref = np.zeros((3, cfg.n_mpc + 1), dtype=np.float64)
+            p_ref[:, 0] = p_cur
+            for k in range(1, cfg.n_mpc + 1):
+                p_ref[:, k] = p_cur + k * cfg.l_step * u_ext
 
-        a_opt, _, _ = tracker.solve(p_cur, v_cur, p_ref)
-        _, _, _, _, info = env.step_with_acc(a_opt)
-        if info["kinematic_violation"]:
-            total_viols += 1
-        assert not info["kinematic_violation"], (
-            f"Boundary stress violation at step {step}: flags={info['violation_flags']} pos={info['pos']} vel={info['vel']} a={a_opt}"
-        )
-        assert np.linalg.norm(a_opt) <= cfg.a_max + 1e-6
-        assert np.linalg.norm(info["vel"]) <= cfg.v_max + 1e-6
-        assert cfg.z_min - 1e-6 <= info["pos"][2] <= cfg.z_max + 1e-6
+            a_opt, _, _ = tracker.solve(p_cur, v_cur, p_ref)
+            _, _, _, _, info = env.step_with_acc(a_opt)
+            if info["kinematic_violation"]:
+                total_viols += 1
+            assert not info["kinematic_violation"], (
+                f"Boundary stress violation ({tag}) at step {step}: flags={info['violation_flags']} "
+                f"pos={info['pos']} vel={info['vel']} a={a_opt}"
+            )
+            assert np.linalg.norm(a_opt) <= cfg.a_max + 1e-6
+            assert np.linalg.norm(info["vel"]) <= cfg.v_max + 1e-6
+            assert cfg.z_min - 1e-6 <= info["pos"][2] <= cfg.z_max + 1e-6
 
-    print(f"[PASS] Projected NMPC adversarial boundary stress test: 200 extreme steps -> {total_viols} violations!")
+    print(f"[PASS] Projected NMPC adversarial boundary stress test: {total_steps} extreme steps -> {total_viols} violations!")
 
 
 if __name__ == "__main__":

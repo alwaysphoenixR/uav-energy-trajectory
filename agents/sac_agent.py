@@ -44,7 +44,14 @@ class SquashedGaussianActor(nn.Module):
             nn.init.uniform_(self.mean_head.weight, -1.0e-3, 1.0e-3)
             nn.init.uniform_(self.mean_head.bias, -1.0e-3, 1.0e-3)
             nn.init.orthogonal_(self.log_std_head.weight, gain=0.01)
-            nn.init.constant_(self.log_std_head.bias, float(init_log_std))
+            if action_dim == 4:
+                # 4th output beta_raw initialized to -2.2 => beta_0 = 0.5*(tanh(-2.2)+1) ~ 0.012
+                with torch.no_grad():
+                    self.mean_head.bias[3].fill_(-2.2)
+                    self.log_std_head.bias[:3].fill_(-1.0)
+                    self.log_std_head.bias[3].fill_(-0.8)
+            else:
+                nn.init.constant_(self.log_std_head.bias, float(init_log_std))
         else:
             nn.init.orthogonal_(self.mean_head.weight, gain=0.01)
             nn.init.constant_(self.mean_head.bias, 0.0)

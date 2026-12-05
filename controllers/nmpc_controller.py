@@ -7,6 +7,7 @@ Dual-Backend Nonlinear Model Predictive Control (NMPC) Tracker:
                               hard L2 velocity/acceleration + braking-barrier feasibility.
 """
 from dataclasses import dataclass
+import math
 import time
 import casadi as ca
 import numpy as np
@@ -213,118 +214,184 @@ class NMPCTracker:
         self.solve(p0, v0, pref0)
         self.reset_stats()
 
+    @staticmethod
+    def _1d_safe_acc_interval(
+        p_cur: float,
+        v_cur: float,
+        lo: float,
+        hi: float,
+        dt: float,
+        gamma: float,
+        a_lim: float,
+        a_brk: float,
+    ) -> tuple[float, float]:
+        """
+        Closed-form 1D safe acceleration interval [a_lo, a_hi] within [-a_lim, a_lim]
+        so next state obeys lo <= p_next <= hi AND 1-step-ahead braking viability.
+        """
+        if a_lim <= 0.0:
+            return 0.0, 0.0
+        dt2 = dt * dt
+        a_box_lo = max(-a_lim, 2.0 * (lo - p_cur - v_cur * dt) / dt2)
+        a_box_hi = min(a_lim, 2.0 * (hi - p_cur - v_cur * dt) / dt2)
+        if a_box_lo > a_box_hi:
+            mid = float(min(a_lim, max(-a_lim, 0.5 * (a_box_lo + a_box_hi))))
+            return mid, mid
+
+        gv = gamma * v_cur
+        # Lower braking limit (active only when v_next < 0)
+        a_lo = a_box_lo
+        p_test = p_cur + v_cur * dt + 0.5 * dt2 * a_lo
+        v_test = gv + dt * a_lo
+        if v_test < 0.0 and (p_test - (v_test * v_test) / (2.0 * a_brk)) < lo:
+            b_q = 2.0 * gv / dt - a_brk
+            c_q = (gv * gv - 2.0 * a_brk * (p_cur + v_cur * dt - lo)) / dt2
+            disc = max(0.0, b_q * b_q - 4.0 * c_q)
+            r = 0.5 * (-b_q - math.sqrt(disc))
+            a_lo = max(a_lo, min(a_box_hi, r))
+
+        # Upper braking limit (active only when v_next > 0)
+        a_hi = a_box_hi
+        p_test = p_cur + v_cur * dt + 0.5 * dt2 * a_hi
+        v_test = gv + dt * a_hi
+        if v_test > 0.0 and (p_test + (v_test * v_test) / (2.0 * a_brk)) > hi:
+            b_q = 2.0 * gv / dt + a_brk
+            c_q = (gv * gv - 2.0 * a_brk * (hi - p_cur - v_cur * dt)) / dt2
+            disc = max(0.0, b_q * b_q - 4.0 * c_q)
+            r = 0.5 * (-b_q + math.sqrt(disc))
+            a_hi = min(a_hi, max(a_box_lo, r))
+
+        if a_lo > a_hi:
+            mid = min(a_box_hi, max(a_box_lo, 0.5 * (a_lo + a_hi)))
+            return mid, mid
+        return a_lo, a_hi
+
     def _project_safe_acc(self, a_cmd: np.ndarray, p_cur: np.ndarray, v_cur: np.ndarray) -> np.ndarray:
         """
-        Exact 3-iteration alternating kinematic safety projection guaranteeing:
-          - ||a_0||_2 <= A_max - 1e-4
-          - ||v_next||_2 <= V_max - 1e-3 (under exact damped step)
-          - Z_min + 1e-3 <= z_next <= Z_max - 1e-3 and X/Y within airspace
-          - Vertical/boundary braking safety within A_max
+        Pure-scalar exact a_z-priority kinematic safety filter matching uav_dynamics.py
+        (zero small-array NumPy allocations -> ~10 us/call).
         """
         dt = self.params.dt
         gamma = 1.0 - self.params.k_d * dt
         a_lim = self.params.A_max - 1e-4
-        v_lim = self.params.V_max - 1e-3
-        a_brake_z = self.params.A_max - 1e-3
-        a_brake_xy = 0.65 * self.params.A_max
-        a_out = np.array(a_cmd, dtype=np.float64)
+        v_lim = self.params.V_max - 2e-3
+        # L2-ball invariant orthogonal braking reserves: sqrt(0.70^2 + 0.50^2 + 0.50^2) = 0.995 < 1.0
+        a_brk_z = 0.70 * self.params.A_max
+        a_brk_xy = 0.50 * self.params.A_max
 
-        bounds = (
-            (0, self.params.X_min + 1e-3, self.params.X_max - 1e-3, a_brake_xy),
-            (1, self.params.Y_min + 1e-3, self.params.Y_max - 1e-3, a_brake_xy),
-            (2, self.params.Z_min + 1e-3, self.params.Z_max - 1e-3, a_brake_z),
-        )
+        ax0 = float(a_cmd[0])
+        ay0 = float(a_cmd[1])
+        az0 = float(a_cmd[2])
+        norm0 = math.sqrt(ax0 * ax0 + ay0 * ay0 + az0 * az0)
+        if norm0 > a_lim:
+            sc0 = a_lim / norm0
+            ax0 *= sc0
+            ay0 *= sc0
+            az0 *= sc0
 
-        # Precompute exact per-axis acceleration interval to stay inside 1-step position bounds
-        a_box_lo = np.empty(3, dtype=np.float64)
-        a_box_hi = np.empty(3, dtype=np.float64)
-        for ax, lo, hi, _ in bounds:
-            a_box_lo[ax] = max(-a_lim, 2.0 * (lo - p_cur[ax] - v_cur[ax] * dt) / (dt ** 2))
-            a_box_hi[ax] = min(a_lim, 2.0 * (hi - p_cur[ax] - v_cur[ax] * dt) / (dt ** 2))
-            if a_box_lo[ax] > a_box_hi[ax]:
-                mid = float(np.clip(0.5 * (a_box_lo[ax] + a_box_hi[ax]), -a_lim, a_lim))
-                a_box_lo[ax] = mid
-                a_box_hi[ax] = mid
+        px, py, pz = float(p_cur[0]), float(p_cur[1]), float(p_cur[2])
+        vx, vy, vz = float(v_cur[0]), float(v_cur[1]), float(v_cur[2])
 
-        for _ in range(3):
-            # 1. Clamp to acceleration ball
-            norm_a = float(np.linalg.norm(a_out))
-            if norm_a > a_lim:
-                a_out = (a_out / norm_a) * a_lim
+        # 1. Exact box/braking intervals on Z and X/Y
+        az_lo, az_hi = self._1d_safe_acc_interval(pz, vz, self.params.Z_min + 2e-3, self.params.Z_max - 2e-3, dt, gamma, a_lim, a_brk_z)
+        ax_lo0, ax_hi0 = self._1d_safe_acc_interval(px, vx, self.params.X_min + 2e-3, self.params.X_max - 2e-3, dt, gamma, a_lim, a_brk_xy)
+        ay_lo0, ay_hi0 = self._1d_safe_acc_interval(py, vy, self.params.Y_min + 2e-3, self.params.Y_max - 2e-3, dt, gamma, a_lim, a_brk_xy)
 
-            # 2. Enforce 1-step position bounds + braking viability per axis
-            pinned = np.zeros(3, dtype=bool)
-            for ax, lo, hi, a_brk in bounds:
-                a_ax = float(np.clip(a_out[ax], a_box_lo[ax], a_box_hi[ax]))
-                p_n = p_cur[ax] + v_cur[ax] * dt + 0.5 * a_ax * (dt ** 2)
-                v_n = gamma * v_cur[ax] + a_ax * dt
-                dist_hi = max(0.0, hi - p_n)
-                dist_lo = max(0.0, p_n - lo)
-                v_max_hi = np.sqrt(2.0 * a_brk * dist_hi)
-                v_min_lo = -np.sqrt(2.0 * a_brk * dist_lo)
-                if v_n < v_min_lo:
-                    a_req = (v_min_lo - gamma * v_cur[ax]) / dt
-                    a_ax = float(np.clip(a_req, a_box_lo[ax], a_box_hi[ax]))
-                    pinned[ax] = True
-                elif v_n > v_max_hi:
-                    a_req = (v_max_hi - gamma * v_cur[ax]) / dt
-                    a_ax = float(np.clip(a_req, a_box_lo[ax], a_box_hi[ax]))
-                    pinned[ax] = True
-                if abs(a_ax - a_out[ax]) > 1e-8:
-                    pinned[ax] = True
-                a_out[ax] = a_ax
+        ax_min_req = min(ax_lo0, ax_hi0) if ax_lo0 > 0.0 else (max(ax_hi0, ax_lo0) if ax_hi0 < 0.0 else 0.0)
+        ay_min_req = min(ay_lo0, ay_hi0) if ay_lo0 > 0.0 else (max(ay_hi0, ay_lo0) if ay_hi0 < 0.0 else 0.0)
+        az_disk_cap = math.sqrt(max(0.0, a_lim * a_lim - ax_min_req * ax_min_req - ay_min_req * ay_min_req))
 
-            # 3. Project free axes to satisfy ||v_next|| <= v_lim while preserving pinned safety axes (e.g. z floor)
-            v_next = gamma * v_cur + a_out * dt
-            spd_next = float(np.linalg.norm(v_next))
-            if spd_next > v_lim:
-                # Try scaling only non-pinned velocity components first
-                if pinned.any() and not pinned.all():
-                    pin_sq = float(np.sum(v_next[pinned] ** 2))
-                    rem_sq = max(0.0, v_lim * v_lim - pin_sq)
-                    free_sq = float(np.sum(v_next[~pinned] ** 2))
-                    if free_sq > 1e-12:
-                        scale_free = np.sqrt(rem_sq / free_sq)
-                        v_des_free = v_next[~pinned] * min(1.0, scale_free)
-                        a_out[~pinned] = np.clip(
-                            (v_des_free - gamma * v_cur[~pinned]) / dt,
-                            a_box_lo[~pinned],
-                            a_box_hi[~pinned],
-                        )
-                v_next = gamma * v_cur + a_out * dt
-                spd_next = float(np.linalg.norm(v_next))
-                if spd_next > v_lim:
-                    v_des = (v_next / spd_next) * v_lim
-                    a_cand = (v_des - gamma * v_cur) / dt
-                    # Never pull a boundary-pinned axis outside [a_box_lo, a_box_hi]
-                    a_out = np.clip(a_cand, a_box_lo, a_box_hi)
+        # 2. Priority clamp a_z within [az_lo, az_hi] without starving mandatory XY wall braking
+        az_lo_eff = max(-az_disk_cap, az_lo) if az_lo <= az_disk_cap else az_lo
+        az_hi_eff = min(az_disk_cap, az_hi) if az_hi >= -az_disk_cap else az_hi
+        if az_lo_eff <= az_hi_eff:
+            a_z = min(az_hi_eff, max(az_lo_eff, az0))
+        else:
+            a_z = min(az_hi, max(az_lo, az0))
 
-            # 4. Enforce ||a_out|| <= a_lim preserving z priority when near z boundaries
-            norm_a = float(np.linalg.norm(a_out))
-            if norm_a > a_lim:
-                if pinned[2] and abs(a_out[2]) < a_lim:
-                    rem_a_xy = np.sqrt(max(0.0, a_lim * a_lim - a_out[2] * a_out[2]))
-                    n_xy = float(np.linalg.norm(a_out[:2]))
-                    if n_xy > 1e-12:
-                        a_out[:2] = a_out[:2] * min(1.0, rem_a_xy / n_xy)
-                else:
-                    a_out = (a_out / norm_a) * a_lim
+        # 3. Project (a_x, a_y) into [ax_lo, ax_hi] x [ay_lo, ay_hi] AND disk a_rem
+        a_rem = math.sqrt(max(0.0, a_lim * a_lim - a_z * a_z))
+        ax_lo = min(a_rem, max(-a_rem, ax_lo0))
+        ax_hi = min(a_rem, max(-a_rem, ax_hi0))
+        ay_lo = min(a_rem, max(-a_rem, ay_lo0))
+        ay_hi = min(a_rem, max(-a_rem, ay_hi0))
+        anc_x = min(ax_hi, max(ax_lo, 0.0))
+        anc_y = min(ay_hi, max(ay_lo, 0.0))
 
-        # Final hard guarantee on speed & acceleration norms without breaking z bounds
-        v_next = gamma * v_cur + a_out * dt
-        if float(np.linalg.norm(v_next)) > v_lim:
-            v_des = (v_next / float(np.linalg.norm(v_next))) * v_lim
-            a_out = np.clip((v_des - gamma * v_cur) / dt, a_box_lo, a_box_hi)
-        n2 = float(np.linalg.norm(a_out))
-        if n2 > a_lim:
-            if abs(a_out[2]) < a_lim and (p_cur[2] <= self.params.Z_min + 2.5 or p_cur[2] >= self.params.Z_max - 2.5):
-                rem_xy = np.sqrt(max(0.0, a_lim * a_lim - a_out[2] * a_out[2]))
-                n_xy = float(np.linalg.norm(a_out[:2]))
-                if n_xy > 1e-12:
-                    a_out[:2] = a_out[:2] * min(1.0, rem_xy / n_xy)
+        a_x = min(ax_hi, max(ax_lo, ax0))
+        a_y = min(ay_hi, max(ay_lo, ay0))
+        n_xy = math.sqrt(a_x * a_x + a_y * a_y)
+        if n_xy > a_rem:
+            dx = a_x - anc_x
+            dy = a_y - anc_y
+            d2 = dx * dx + dy * dy
+            a2 = anc_x * anc_x + anc_y * anc_y
+            ad = anc_x * dx + anc_y * dy
+            if d2 > 1e-12 and a2 <= a_rem * a_rem + 1e-12:
+                disc = max(0.0, ad * ad - d2 * (a2 - a_rem * a_rem))
+                t_d = min(1.0, max(0.0, (-ad + math.sqrt(disc)) / d2))
+                a_x = anc_x + t_d * dx
+                a_y = anc_y + t_d * dy
             else:
-                a_out = (a_out / n2) * a_lim
-        return a_out
+                sc = a_rem / max(1e-12, n_xy)
+                a_x *= sc
+                a_y *= sc
+
+        # 4. Exact L2 velocity check on damped v_next = gamma * v_cur + a * dt
+        gvx, gvy, gvz = gamma * vx, gamma * vy, gamma * vz
+        vz_n = gvz + a_z * dt
+        vx_n = gvx + a_x * dt
+        vy_n = gvy + a_y * dt
+        v_lim_sq = v_lim * v_lim
+
+        if (vx_n * vx_n + vy_n * vy_n + vz_n * vz_n) > v_lim_sq:
+            bx = min(ax_hi, max(ax_lo, -gvx / dt))
+            by = min(ay_hi, max(ay_lo, -gvy / dt))
+            nb = math.sqrt(bx * bx + by * by)
+            if nb > a_rem:
+                dx = bx - anc_x
+                dy = by - anc_y
+                d2 = dx * dx + dy * dy
+                a2 = anc_x * anc_x + anc_y * anc_y
+                ad = anc_x * dx + anc_y * dy
+                if d2 > 1e-12 and a2 <= a_rem * a_rem + 1e-12:
+                    disc = max(0.0, ad * ad - d2 * (a2 - a_rem * a_rem))
+                    t_d = min(1.0, max(0.0, (-ad + math.sqrt(disc)) / d2))
+                    bx = anc_x + t_d * dx
+                    by = anc_y + t_d * dy
+                else:
+                    bx, by = anc_x, anc_y
+
+            l_t, r_t = 0.0, 1.0
+            for _ in range(10):
+                m_t = 0.5 * (l_t + r_t)
+                cx = (1.0 - m_t) * bx + m_t * a_x
+                cy = (1.0 - m_t) * by + m_t * a_y
+                vx_c = gvx + cx * dt
+                vy_c = gvy + cy * dt
+                if (vx_c * vx_c + vy_c * vy_c + vz_n * vz_n) <= v_lim_sq:
+                    l_t = m_t
+                else:
+                    r_t = m_t
+            a_x = (1.0 - l_t) * bx + l_t * a_x
+            a_y = (1.0 - l_t) * by + l_t * a_y
+            vx_n = gvx + a_x * dt
+            vy_n = gvy + a_y * dt
+
+            if (vx_n * vx_n + vy_n * vy_n + vz_n * vz_n) > v_lim_sq:
+                az_damp = min(az_hi, max(az_lo, -gvz / dt))
+                l_z, r_z = 0.0, 1.0
+                for _ in range(10):
+                    m_z = 0.5 * (l_z + r_z)
+                    az_t = (1.0 - m_z) * az_damp + m_z * a_z
+                    vz_t = gvz + az_t * dt
+                    if (vx_n * vx_n + vy_n * vy_n + vz_t * vz_t) <= v_lim_sq:
+                        l_z = m_z
+                    else:
+                        r_z = m_z
+                a_z = (1.0 - l_z) * az_damp + l_z * a_z
+
+        return np.array([a_x, a_y, a_z], dtype=np.float64)
 
     def _project_trajectory_actions(
         self,

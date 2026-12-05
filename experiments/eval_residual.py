@@ -20,7 +20,14 @@ from envs.uav_env import UAVTrajectoryEnv
 from controllers.nmpc_controller import NMPCTracker, NMPCParams
 from controllers.geometric_prior import u_nom, build_horizon_p_ref
 from agents.sac_agent import SACAgent
-from train_residual_sac import make_residual_config, combine_residual_action
+from train_residual_sac import (
+    make_residual_config,
+    combine_gated_action,
+)
+
+
+def _combine_additive_action(u_prior: np.ndarray, delta_u: np.ndarray, residual_scale: float = 0.55) -> np.ndarray:
+    return np.clip(u_prior + residual_scale * delta_u, -1.0, 1.0)
 
 
 SCENARIO_SEEDS_30 = list(range(500, 530))
@@ -73,10 +80,10 @@ def load_residual_checkpoint(
     default_obs_dim: int,
     default_residual_scale: float = 0.55,
     device: str = "cpu",
-) -> tuple[SACAgent, float, dict]:
+) -> tuple[SACAgent, str, float, dict]:
     """
-    Loads either new bundled checkpoints {'state_dict': ..., 'config': ...} or legacy
-    raw state_dicts, automatically resolving obs_dim and residual_scale cleanly.
+    Loads both 4D confidence-gated checkpoints ('gated_convex') and legacy 3D
+    additive residual checkpoints seamlessly, auto-detecting action_dim and control_mode.
     """
     raw = torch.load(ckpt_path, map_location=device, weights_only=True)
     if isinstance(raw, dict) and "state_dict" in raw:
@@ -86,9 +93,10 @@ def load_residual_checkpoint(
         state_dict = raw
         ckpt_cfg = {}
 
-    obs_dim = int(ckpt_cfg.get("obs_dim", default_obs_dim))
+    obs_dim = int(ckpt_cfg.get("obs_dim", state_dict["actor.net.0.weight"].shape[1] if "actor.net.0.weight" in state_dict else default_obs_dim))
     hidden_dim = int(ckpt_cfg.get("hidden_dim", 128))
-    action_dim = int(ckpt_cfg.get("action_dim", 3))
+    action_dim = int(ckpt_cfg.get("action_dim", state_dict["actor.mean_head.bias"].shape[0] if "actor.mean_head.bias" in state_dict else 4))
+    control_mode = str(ckpt_cfg.get("control_mode", "gated_convex" if action_dim == 4 else "additive"))
     residual_scale = float(ckpt_cfg.get("residual_scale", default_residual_scale))
     init_log_std = float(ckpt_cfg.get("init_log_std", -1.5))
 
@@ -102,7 +110,7 @@ def load_residual_checkpoint(
     )
     agent.load_state_dict(state_dict)
     agent.eval()
-    return agent, residual_scale, ckpt_cfg
+    return agent, control_mode, residual_scale, ckpt_cfg
 
 
 def rollout_residual_checkpoint(
@@ -126,7 +134,7 @@ def rollout_residual_checkpoint(
     obs, _ = env.reset(seed=scen_seed, options={"randomize_scenario": randomize})
     env_obs_dim = int(env.observation_space.shape[0])
 
-    agent, residual_scale, _ = load_residual_checkpoint(
+    agent, control_mode, residual_scale, _ = load_residual_checkpoint(
         ckpt_path=ckpt_path,
         default_obs_dim=env_obs_dim,
         default_residual_scale=default_residual_scale,
@@ -139,13 +147,18 @@ def rollout_residual_checkpoint(
     tracker = NMPCTracker(NMPCParams.from_sim_config(cfg), solver_mode="projected")
     compute_ms_list = []
     acc_list = []
+    betas = []
     done = False
     last_info = {}
 
     while not done:
         t0 = time.perf_counter()
-        delta_u = agent.get_action(obs, deterministic=True)
-        u_total = combine_residual_action(u_nom(env), delta_u, residual_scale=residual_scale)
+        act = agent.get_action(obs, deterministic=True)
+        if control_mode == "gated_convex" and len(act) == 4:
+            u_total, gate_b, _ = combine_gated_action(u_nom(env), act)
+            betas.append(gate_b)
+        else:
+            u_total = _combine_additive_action(u_nom(env), act[:3], residual_scale=residual_scale)
         p_cur = env.uav.pos
         v_cur = env.uav.vel
         p_ref = build_horizon_p_ref(p_cur, u_total, cfg.n_mpc, cfg.l_step)
@@ -170,6 +183,7 @@ def rollout_residual_checkpoint(
         "rms_jerk_mps3": _compute_rms_jerk(acc_list, cfg.dt),
         "constraint_violations": int(last_info.get("violation_count", 0)),
         "avg_compute_ms": float(np.mean(compute_ms_list)) if compute_ms_list else 0.0,
+        "mean_beta": float(np.mean(betas)) if betas else 0.0,
     }
 
 
