@@ -57,7 +57,7 @@ def build_jobs(preset: str, gpu_count: int) -> list[tuple[str, list[str], str]]:
         for s in FULL_SEEDS_6J:
             for v in ("qier", "uniform"):
                 raw_specs.append(
-                    (f"random_6j_{v}_s{s}", ["--mode", "6j_single", "--variant", v, "--seed", str(s), "--episodes", "300"])
+                    (f"random_6j_{v}_s{s}", ["--mode", "6j_single", "--variant", v, "--seed", str(s), "--episodes", "200"])
                 )
     else:
         raise ValueError(f"Unsupported preset: {preset}")

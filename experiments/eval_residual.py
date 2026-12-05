@@ -71,7 +71,7 @@ def _fmt_p(p_val: float) -> str:
 def load_residual_checkpoint(
     ckpt_path: Path,
     default_obs_dim: int,
-    default_residual_scale: float = 0.70,
+    default_residual_scale: float = 0.55,
     device: str = "cpu",
 ) -> tuple[SACAgent, float, dict]:
     """
@@ -111,7 +111,7 @@ def rollout_residual_checkpoint(
     scen_seed: int,
     randomize: bool,
     max_steps: int = 600,
-    default_residual_scale: float = 0.70,
+    default_residual_scale: float = 0.55,
     device: str = "cpu",
 ) -> dict:
     cfg = make_residual_config(num_jammers=num_jammers, max_steps=max_steps)
@@ -354,12 +354,14 @@ def evaluate_all(
 
     # Discover all multi-seed 6j checkpoints
     ms_summary = {}
+    ms_seed_records: dict[str, list[list[dict]]] = {}
     for label, vkey in [("Residual QiER-SAC-NMPC", "qier"), ("Residual Uniform-SAC-NMPC", "uniform")]:
         ckpts = sorted(wdir.glob(f"residual_{vkey}_sac_6j_s*.pt"))
         if not ckpts:
             continue
         seed_succ, seed_ee, seed_data, seed_viols = [], [], [], []
         seeds_found = []
+        per_seed_recs = []
         for ckpt in ckpts:
             m_seed = re.search(r"_s(\d+)\.pt$", ckpt.name)
             s_id = int(m_seed.group(1)) if m_seed else 0
@@ -373,10 +375,12 @@ def evaluate_all(
                     )
                     for s in SCENARIO_SEEDS_30
                 ]
+            per_seed_recs.append(recs)
             seed_succ.append(float(np.mean([r["success_pct"] for r in recs])))
             seed_ee.append(float(np.mean([r["ee_mbit_per_kj"] for r in recs])))
             seed_data.append(float(np.mean([r["total_data_mbit"] for r in recs])))
             seed_viols.append(float(np.mean([r["constraint_violations"] for r in recs])))
+        ms_seed_records[label] = per_seed_recs
         ms_summary[label] = {
             "seeds": seeds_found,
             "succ_pct_mean": float(np.mean(seed_succ)),
@@ -404,6 +408,74 @@ def evaluate_all(
                 f"| {m} | {st['seeds']} | {st['succ_pct_mean']:.1f} +- {st['succ_pct_sd']:.1f} | "
                 f"{st['data_mean']:.2f} +- {st['data_sd']:.2f} | {st['ee_mean']:.3f} +- {st['ee_sd']:.3f} | "
                 f"{st['viols_mean']:.3f} |"
+            )
+        md_sections.append("")
+
+    # Seed-averaged 30-scenario paired comparison when multiple seeds are present
+    seed_avg_methods: dict[str, list[dict]] = {}
+    for res_lbl, seed_lists in ms_seed_records.items():
+        if len(seed_lists) > 1:
+            avg_recs = []
+            for idx_scen in range(len(SCENARIO_SEEDS_30)):
+                rec_avg = {"scenario_seed": SCENARIO_SEEDS_30[idx_scen]}
+                for mk in metric_keys:
+                    rec_avg[mk] = float(np.mean([sl[idx_scen][mk] for sl in seed_lists]))
+                avg_recs.append(rec_avg)
+            seed_avg_methods[res_lbl] = avg_recs
+        elif label in per_method_30:
+            seed_avg_methods[res_lbl] = seed_lists[0]
+
+    qier_ms_count = len(ms_seed_records.get("Residual QiER-SAC-NMPC", []))
+    if qier_ms_count > 1 and per_method_30:
+        for b_disp, recs in per_method_30.items():
+            if b_disp not in ("Residual QiER-SAC-NMPC", "Residual Uniform-SAC-NMPC"):
+                seed_avg_methods[b_disp] = recs
+
+        avg_summary = {
+            m: {k: _mean_ci95([r[k] for r in recs]) for k in metric_keys}
+            for m, recs in seed_avg_methods.items()
+        }
+        avg_comps = [m for m in seed_avg_methods if m != "Residual QiER-SAC-NMPC"]
+        avg_paired = {}
+        for mk in ["ee_mbit_per_kj", "total_data_mbit", "mission_time_s"]:
+            arr_a = np.array([r[mk] for r in seed_avg_methods["Residual QiER-SAC-NMPC"]], dtype=np.float64)
+            p_raw, t_map = {}, {}
+            for comp in avg_comps:
+                arr_c = np.array([r[mk] for r in seed_avg_methods[comp]], dtype=np.float64)
+                if np.allclose(arr_a - arr_c, 0.0):
+                    t_v, p_v = 0.0, 1.0
+                else:
+                    res = stats.ttest_rel(arr_a, arr_c)
+                    t_v, p_v = float(res.statistic), float(res.pvalue)
+                t_map[comp] = t_v
+                p_raw[comp] = p_v
+            p_holm = _holm_bonferroni(p_raw)
+            avg_paired[mk] = {
+                c: {"t_stat": round(t_map[c], 4), "p_raw": p_raw[c], "p_holm": p_holm[c]}
+                for c in avg_comps
+            }
+        results["seed_averaged_30_6j"] = {
+            "num_seeds": qier_ms_count,
+            "summary": avg_summary,
+            "paired_tests": avg_paired,
+        }
+        md_sections.extend(
+            [
+                f"## (d) Seed-Averaged ({qier_ms_count} Seeds) 30-Scenario Paired Comparison (Mean +- 95% Student-t CI)",
+                "",
+                "| Method | Succ. (%) | Data (Mbit) | Energy (kJ) | EE (Mbit/kJ) | Time (s) | Viols | p_Holm (EE) |",
+                "|---|---|---|---|---|---|---|---|",
+            ]
+        )
+        for m, st in avg_summary.items():
+            p_str = "--" if m == "Residual QiER-SAC-NMPC" else _fmt_p(avg_paired["ee_mbit_per_kj"][m]["p_holm"])
+            md_sections.append(
+                f"| {m} | {st['success_pct']['mean']:.1f} +- {st['success_pct']['ci95']:.1f} | "
+                f"{st['total_data_mbit']['mean']:.2f} +- {st['total_data_mbit']['ci95']:.2f} | "
+                f"{st['total_energy_kj']['mean']:.2f} +- {st['total_energy_kj']['ci95']:.2f} | "
+                f"{st['ee_mbit_per_kj']['mean']:.3f} +- {st['ee_mbit_per_kj']['ci95']:.3f} | "
+                f"{st['mission_time_s']['mean']:.1f} +- {st['mission_time_s']['ci95']:.1f} | "
+                f"{st['constraint_violations']['mean']:.2f} +- {st['constraint_violations']['ci95']:.2f} | {p_str} |"
             )
         md_sections.append("")
 

@@ -158,6 +158,15 @@ class SACAgent(nn.Module):
     def alpha(self) -> torch.Tensor:
         return self.log_alpha.exp()
 
+    def set_lr(self, actor_lr: float, critic_lr: float) -> None:
+        """Updates actor and critic/alpha optimizer learning rates for annealing."""
+        for pg in self.actor_opt.param_groups:
+            pg["lr"] = float(actor_lr)
+        for pg in self.critic_opt.param_groups:
+            pg["lr"] = float(critic_lr)
+        for pg in self.alpha_opt.param_groups:
+            pg["lr"] = float(critic_lr)
+
     def get_action(self, state: np.ndarray, deterministic: bool = False) -> np.ndarray:
         """Selects 3D action in [-1, 1]^3."""
         state_t = torch.as_tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)

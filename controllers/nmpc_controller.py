@@ -214,54 +214,116 @@ class NMPCTracker:
         self.reset_stats()
 
     def _project_safe_acc(self, a_cmd: np.ndarray, p_cur: np.ndarray, v_cur: np.ndarray) -> np.ndarray:
-        """Guarantees L2 acceleration, L2 damped velocity, braking viability, and box invariants."""
+        """
+        Exact 3-iteration alternating kinematic safety projection guaranteeing:
+          - ||a_0||_2 <= A_max - 1e-4
+          - ||v_next||_2 <= V_max - 1e-3 (under exact damped step)
+          - Z_min + 1e-3 <= z_next <= Z_max - 1e-3 and X/Y within airspace
+          - Vertical/boundary braking safety within A_max
+        """
         dt = self.params.dt
         gamma = 1.0 - self.params.k_d * dt
         a_lim = self.params.A_max - 1e-4
         v_lim = self.params.V_max - 1e-3
-        a_brake = 0.65 * self.params.A_max
+        a_brake_z = self.params.A_max - 1e-3
+        a_brake_xy = 0.65 * self.params.A_max
         a_out = np.array(a_cmd, dtype=np.float64)
 
-        norm_a = float(np.linalg.norm(a_out))
-        if norm_a > a_lim:
-            a_out = (a_out / norm_a) * a_lim
+        bounds = (
+            (0, self.params.X_min + 1e-3, self.params.X_max - 1e-3, a_brake_xy),
+            (1, self.params.Y_min + 1e-3, self.params.Y_max - 1e-3, a_brake_xy),
+            (2, self.params.Z_min + 1e-3, self.params.Z_max - 1e-3, a_brake_z),
+        )
 
-        # Velocity ball constraint first, then per-axis braking + box bounds
-        v_next = gamma * v_cur + a_out * dt
-        spd_next = float(np.linalg.norm(v_next))
-        if spd_next > v_lim:
-            v_des = (v_next / spd_next) * v_lim
-            a_out = (v_des - gamma * v_cur) / dt
+        # Precompute exact per-axis acceleration interval to stay inside 1-step position bounds
+        a_box_lo = np.empty(3, dtype=np.float64)
+        a_box_hi = np.empty(3, dtype=np.float64)
+        for ax, lo, hi, _ in bounds:
+            a_box_lo[ax] = max(-a_lim, 2.0 * (lo - p_cur[ax] - v_cur[ax] * dt) / (dt ** 2))
+            a_box_hi[ax] = min(a_lim, 2.0 * (hi - p_cur[ax] - v_cur[ax] * dt) / (dt ** 2))
+            if a_box_lo[ax] > a_box_hi[ax]:
+                mid = float(np.clip(0.5 * (a_box_lo[ax] + a_box_hi[ax]), -a_lim, a_lim))
+                a_box_lo[ax] = mid
+                a_box_hi[ax] = mid
+
+        for _ in range(3):
+            # 1. Clamp to acceleration ball
             norm_a = float(np.linalg.norm(a_out))
             if norm_a > a_lim:
                 a_out = (a_out / norm_a) * a_lim
+
+            # 2. Enforce 1-step position bounds + braking viability per axis
+            pinned = np.zeros(3, dtype=bool)
+            for ax, lo, hi, a_brk in bounds:
+                a_ax = float(np.clip(a_out[ax], a_box_lo[ax], a_box_hi[ax]))
+                p_n = p_cur[ax] + v_cur[ax] * dt + 0.5 * a_ax * (dt ** 2)
+                v_n = gamma * v_cur[ax] + a_ax * dt
+                dist_hi = max(0.0, hi - p_n)
+                dist_lo = max(0.0, p_n - lo)
+                v_max_hi = np.sqrt(2.0 * a_brk * dist_hi)
+                v_min_lo = -np.sqrt(2.0 * a_brk * dist_lo)
+                if v_n < v_min_lo:
+                    a_req = (v_min_lo - gamma * v_cur[ax]) / dt
+                    a_ax = float(np.clip(a_req, a_box_lo[ax], a_box_hi[ax]))
+                    pinned[ax] = True
+                elif v_n > v_max_hi:
+                    a_req = (v_max_hi - gamma * v_cur[ax]) / dt
+                    a_ax = float(np.clip(a_req, a_box_lo[ax], a_box_hi[ax]))
+                    pinned[ax] = True
+                if abs(a_ax - a_out[ax]) > 1e-8:
+                    pinned[ax] = True
+                a_out[ax] = a_ax
+
+            # 3. Project free axes to satisfy ||v_next|| <= v_lim while preserving pinned safety axes (e.g. z floor)
             v_next = gamma * v_cur + a_out * dt
+            spd_next = float(np.linalg.norm(v_next))
+            if spd_next > v_lim:
+                # Try scaling only non-pinned velocity components first
+                if pinned.any() and not pinned.all():
+                    pin_sq = float(np.sum(v_next[pinned] ** 2))
+                    rem_sq = max(0.0, v_lim * v_lim - pin_sq)
+                    free_sq = float(np.sum(v_next[~pinned] ** 2))
+                    if free_sq > 1e-12:
+                        scale_free = np.sqrt(rem_sq / free_sq)
+                        v_des_free = v_next[~pinned] * min(1.0, scale_free)
+                        a_out[~pinned] = np.clip(
+                            (v_des_free - gamma * v_cur[~pinned]) / dt,
+                            a_box_lo[~pinned],
+                            a_box_hi[~pinned],
+                        )
+                v_next = gamma * v_cur + a_out * dt
+                spd_next = float(np.linalg.norm(v_next))
+                if spd_next > v_lim:
+                    v_des = (v_next / spd_next) * v_lim
+                    a_cand = (v_des - gamma * v_cur) / dt
+                    # Never pull a boundary-pinned axis outside [a_box_lo, a_box_hi]
+                    a_out = np.clip(a_cand, a_box_lo, a_box_hi)
 
-        p_next = p_cur + v_cur * dt + 0.5 * a_out * (dt ** 2)
-        for axis, lo, hi in (
-            (0, self.params.X_min + 0.01, self.params.X_max - 0.01),
-            (1, self.params.Y_min + 0.01, self.params.Y_max - 0.01),
-            (2, self.params.Z_min + 0.01, self.params.Z_max - 0.01),
-        ):
-            # Braking ceiling toward wall hi and wall lo
-            dist_hi = max(0.0, hi - p_next[axis])
-            dist_lo = max(0.0, p_next[axis] - lo)
-            v_max_hi = np.sqrt(2.0 * a_brake * dist_hi)
-            v_min_lo = -np.sqrt(2.0 * a_brake * dist_lo)
-            v_req = float(np.clip(v_next[axis], v_min_lo, v_max_hi))
-            if p_next[axis] < lo:
-                a_req = 2.0 * (lo - p_cur[axis] - v_cur[axis] * dt) / (dt ** 2)
-                a_out[axis] = float(np.clip(a_req, -a_lim, a_lim))
-            elif p_next[axis] > hi:
-                a_req = 2.0 * (hi - p_cur[axis] - v_cur[axis] * dt) / (dt ** 2)
-                a_out[axis] = float(np.clip(a_req, -a_lim, a_lim))
-            elif abs(v_req - v_next[axis]) > 1e-6:
-                a_req = (v_req - gamma * v_cur[axis]) / dt
-                a_out[axis] = float(np.clip(a_req, -a_lim, a_lim))
+            # 4. Enforce ||a_out|| <= a_lim preserving z priority when near z boundaries
+            norm_a = float(np.linalg.norm(a_out))
+            if norm_a > a_lim:
+                if pinned[2] and abs(a_out[2]) < a_lim:
+                    rem_a_xy = np.sqrt(max(0.0, a_lim * a_lim - a_out[2] * a_out[2]))
+                    n_xy = float(np.linalg.norm(a_out[:2]))
+                    if n_xy > 1e-12:
+                        a_out[:2] = a_out[:2] * min(1.0, rem_a_xy / n_xy)
+                else:
+                    a_out = (a_out / norm_a) * a_lim
 
-        norm_a = float(np.linalg.norm(a_out))
-        if norm_a > a_lim:
-            a_out = (a_out / norm_a) * a_lim
+        # Final hard guarantee on speed & acceleration norms without breaking z bounds
+        v_next = gamma * v_cur + a_out * dt
+        if float(np.linalg.norm(v_next)) > v_lim:
+            v_des = (v_next / float(np.linalg.norm(v_next))) * v_lim
+            a_out = np.clip((v_des - gamma * v_cur) / dt, a_box_lo, a_box_hi)
+        n2 = float(np.linalg.norm(a_out))
+        if n2 > a_lim:
+            if abs(a_out[2]) < a_lim and (p_cur[2] <= self.params.Z_min + 2.5 or p_cur[2] >= self.params.Z_max - 2.5):
+                rem_xy = np.sqrt(max(0.0, a_lim * a_lim - a_out[2] * a_out[2]))
+                n_xy = float(np.linalg.norm(a_out[:2]))
+                if n_xy > 1e-12:
+                    a_out[:2] = a_out[:2] * min(1.0, rem_xy / n_xy)
+            else:
+                a_out = (a_out / n2) * a_lim
         return a_out
 
     def _project_trajectory_actions(

@@ -15,6 +15,7 @@ Key features:
 """
 import argparse
 import json
+import math
 import os
 import random
 import time
@@ -51,7 +52,7 @@ def resolve_device(device_arg: str) -> str:
 def combine_residual_action(
     u_prior: np.ndarray,
     delta_u: np.ndarray,
-    residual_scale: float = 0.70,
+    residual_scale: float = 0.55,
 ) -> np.ndarray:
     """Combines geometric nominal guidance with learned SAC residual in [-1, 1]^3."""
     return np.clip(u_prior + residual_scale * delta_u, -1.0, 1.0)
@@ -121,7 +122,7 @@ def evaluate_residual_rollout(
     seed: int,
     randomize: bool = False,
     rand_scale: float = 1.0,
-    residual_scale: float = 0.70,
+    residual_scale: float = 0.55,
 ) -> dict:
     """Runs one deterministic residual SAC + projected NMPC rollout."""
     obs, _ = eval_env.reset(
@@ -221,12 +222,14 @@ def train_residual_single(
     actor_warmup_episodes: int | None = None,
     lr: float = 3.0e-4,
     actor_lr: float = 1.5e-4,
+    actor_lr_min: float = 2.5e-5,
+    critic_lr_min: float = 5.0e-5,
     gamma: float = 0.99,
     tau: float = 0.005,
     utd: int = 2,
-    residual_scale: float = 0.70,
+    residual_scale: float = 0.55,
     w_du: float = 0.08,
-    w_res: float = 0.04,
+    w_res: float = 0.05,
     init_log_std: float = -1.5,
     target_entropy: float = -1.0,
     min_alpha: float = 0.015,
@@ -328,6 +331,8 @@ def train_residual_single(
         "max_grad_norm": max_grad_norm,
         "actor_lr": actor_lr,
         "critic_lr": lr,
+        "actor_lr_min": actor_lr_min,
+        "critic_lr_min": critic_lr_min,
         "actor_warmup_episodes": actor_warmup_episodes,
         "val_seeds": val_seed_list if curriculum else [42],
         "curriculum": curriculum,
@@ -345,6 +350,8 @@ def train_residual_single(
         "mean_delta_norm": [],
         "alpha": [],
         "critic_loss": [],
+        "actor_lr_trace": [],
+        "critic_lr_trace": [],
         "det_episodes": [],
         "det_succ_rate": [],
         "det_ee": [],
@@ -419,6 +426,17 @@ def train_residual_single(
         ep_alphas = []
         beta = beta_start + (beta_end - beta_start) * ((ep - 1) / max(1, num_episodes - 1))
         in_critic_warmup = ep <= actor_warmup_episodes
+
+        # Smooth cosine LR annealing across [actor_warmup_episodes, num_episodes]
+        if ep > actor_warmup_episodes and num_episodes > actor_warmup_episodes:
+            prog = min(1.0, (ep - actor_warmup_episodes) / float(num_episodes - actor_warmup_episodes))
+            cos_f = 0.5 * (1.0 + math.cos(math.pi * prog))
+            cur_actor_lr = actor_lr_min + (actor_lr - actor_lr_min) * cos_f
+            cur_critic_lr = critic_lr_min + (lr - critic_lr_min) * cos_f
+            agent.set_lr(actor_lr=cur_actor_lr, critic_lr=cur_critic_lr)
+        else:
+            cur_actor_lr = actor_lr
+            cur_critic_lr = lr
 
         while not done:
             total_steps += 1
@@ -502,6 +520,8 @@ def train_residual_single(
         history["mean_delta_norm"].append(float(np.mean(ep_delta_norms)) if ep_delta_norms else 0.0)
         history["alpha"].append(float(np.mean(ep_alphas)) if ep_alphas else float(agent.alpha.item()))
         history["critic_loss"].append(float(np.mean(ep_critic_losses)) if ep_critic_losses else 0.0)
+        history["actor_lr_trace"].append(float(cur_actor_lr))
+        history["critic_lr_trace"].append(float(cur_critic_lr))
 
         run_det = (ep % max(1, det_every_ep) == 0) or (ep == num_episodes)
         if run_det:
