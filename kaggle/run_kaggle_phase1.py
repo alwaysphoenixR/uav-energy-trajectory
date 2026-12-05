@@ -49,6 +49,9 @@ def build_jobs(preset: str, gpu_count: int) -> list[tuple[str, list[str], str]]:
     if preset == "quick":
         raw_specs.append(("nominal_4j_both_s42", ["--mode", "nominal", "--variant", "both", "--seed", "42", "--episodes", "150"]))
         raw_specs.append(("random_6j_both_s42", ["--mode", "6j_single", "--variant", "both", "--seed", "42", "--episodes", "250"]))
+    elif preset == "quick_6j":
+        raw_specs.append(("random_6j_qier_s42", ["--mode", "6j_single", "--variant", "qier", "--seed", "42", "--episodes", "200"]))
+        raw_specs.append(("random_6j_uniform_s42", ["--mode", "6j_single", "--variant", "uniform", "--seed", "42", "--episodes", "200"]))
     elif preset == "full":
         raw_specs.append(("nominal_4j_both_s42", ["--mode", "nominal", "--variant", "both", "--seed", "42", "--episodes", "150"]))
         for s in FULL_SEEDS_6J:
@@ -87,7 +90,7 @@ def package_outputs() -> Path:
 
 def main():
     parser = argparse.ArgumentParser(description="Kaggle T4 x2 Phase 1 Residual Parallel Runner")
-    parser.add_argument("--preset", type=str, default="quick", choices=["quick", "full"])
+    parser.add_argument("--preset", type=str, default="quick", choices=["quick", "quick_6j", "full"])
     parser.add_argument("--skip-eval", action="store_true")
     args = parser.parse_args()
 

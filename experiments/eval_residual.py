@@ -74,7 +74,7 @@ def rollout_residual_checkpoint(
     scen_seed: int,
     randomize: bool,
     max_steps: int = 600,
-    residual_scale: float = 0.65,
+    residual_scale: float = 0.40,
     device: str = "cpu",
 ) -> dict:
     cfg = make_residual_config(num_jammers=num_jammers, max_steps=max_steps)
@@ -278,6 +278,7 @@ def evaluate_all(
         "scenario_seeds": SCENARIO_SEEDS_30,
         "summary": summary_30,
         "paired_tests": paired_tests,
+        "raw_records": per_method_30,
     }
 
     if summary_30:
@@ -299,6 +300,19 @@ def evaluate_all(
                 f"{st['mission_time_s']['mean']:.1f} +- {st['mission_time_s']['ci95']:.1f} | "
                 f"{st['constraint_violations']['mean']:.2f} +- {st['constraint_violations']['ci95']:.2f} | {p_str} |"
             )
+        if "NMPC-only" in per_method_30:
+            nmpc_recs = per_method_30["NMPC-only"]
+            win_lines = []
+            for res_lbl in ("Residual QiER-SAC-NMPC", "Residual Uniform-SAC-NMPC"):
+                if res_lbl in per_method_30:
+                    r_recs = per_method_30[res_lbl]
+                    wins = sum(1 for a, b in zip(r_recs, nmpc_recs) if a["ee_mbit_per_kj"] > b["ee_mbit_per_kj"] + 1e-6)
+                    ties = sum(1 for a, b in zip(r_recs, nmpc_recs) if abs(a["ee_mbit_per_kj"] - b["ee_mbit_per_kj"]) <= 1e-6)
+                    losses = len(nmpc_recs) - wins - ties
+                    win_lines.append(f"- **{res_lbl} > NMPC-only (EE):** {wins}/30 maps (ties={ties}, losses={losses})")
+            if win_lines:
+                md_sections.append("")
+                md_sections.extend(win_lines)
         md_sections.append("")
 
     # Discover all multi-seed 6j checkpoints

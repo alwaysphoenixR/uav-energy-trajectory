@@ -24,6 +24,7 @@ class SquashedGaussianActor(nn.Module):
         action_dim: int = 3,
         hidden_dim: int = 128,
         residual_init: bool = False,
+        init_log_std: float = -1.5,
     ):
         super().__init__()
         self.net = nn.Sequential(
@@ -42,11 +43,13 @@ class SquashedGaussianActor(nn.Module):
         if residual_init:
             nn.init.uniform_(self.mean_head.weight, -1.0e-3, 1.0e-3)
             nn.init.uniform_(self.mean_head.bias, -1.0e-3, 1.0e-3)
+            nn.init.orthogonal_(self.log_std_head.weight, gain=0.01)
+            nn.init.constant_(self.log_std_head.bias, float(init_log_std))
         else:
             nn.init.orthogonal_(self.mean_head.weight, gain=0.01)
             nn.init.constant_(self.mean_head.bias, 0.0)
-        nn.init.orthogonal_(self.log_std_head.weight, gain=0.01)
-        nn.init.constant_(self.log_std_head.bias, -0.5)
+            nn.init.orthogonal_(self.log_std_head.weight, gain=0.01)
+            nn.init.constant_(self.log_std_head.bias, -0.5)
 
     def forward(self, state: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         feats = self.net(state)
@@ -100,11 +103,14 @@ class SACAgent(nn.Module):
         action_dim: int = 3,
         hidden_dim: int = 128,
         lr: float = 3.0e-4,
+        actor_lr: float | None = None,
         gamma: float = 0.99,
         tau: float = 0.005,
         target_entropy: float | None = None,
         device: str = "auto",
         residual_init: bool = False,
+        init_log_std: float = -1.5,
+        init_log_alpha: float | None = None,
     ):
         super().__init__()
         self.state_dim = int(state_dim)
@@ -119,7 +125,11 @@ class SACAgent(nn.Module):
         self.target_entropy = float(target_entropy if target_entropy is not None else -action_dim)
 
         self.actor = SquashedGaussianActor(
-            state_dim, action_dim, hidden_dim, residual_init=residual_init
+            state_dim,
+            action_dim,
+            hidden_dim,
+            residual_init=residual_init,
+            init_log_std=init_log_std,
         ).to(self.device)
         self.q1 = QNetwork(state_dim, action_dim, hidden_dim).to(self.device)
         self.q2 = QNetwork(state_dim, action_dim, hidden_dim).to(self.device)
@@ -130,9 +140,11 @@ class SACAgent(nn.Module):
         for p in self.q2_target.parameters():
             p.requires_grad = False
 
-        self.log_alpha = nn.Parameter(torch.zeros(1, device=self.device))
+        alpha0 = float(init_log_alpha if init_log_alpha is not None else (-2.3 if residual_init else 0.0))
+        self.log_alpha = nn.Parameter(torch.full((1,), alpha0, device=self.device))
 
-        self.actor_opt = torch.optim.Adam(self.actor.parameters(), lr=lr)
+        resolved_actor_lr = float(actor_lr if actor_lr is not None else lr)
+        self.actor_opt = torch.optim.Adam(self.actor.parameters(), lr=resolved_actor_lr)
         self.critic_opt = torch.optim.Adam(
             list(self.q1.parameters()) + list(self.q2.parameters()), lr=lr
         )
@@ -154,10 +166,12 @@ class SACAgent(nn.Module):
         self,
         batch: dict,
         is_weights: torch.Tensor | np.ndarray | None = None,
+        update_actor: bool = True,
     ) -> tuple[float, float, float, np.ndarray]:
         """
         Performs one SAC gradient step across Critics (optionally weighted by normalized
-        QiER importance-sampling weights), Actor, Alpha, and Target Critics.
+        QiER importance-sampling weights), Actor (unless skipped during critic warmup),
+        Alpha, and Target Critics.
         Returns: (actor_loss, critic_loss, alpha_value, per_sample_td_errors)
         """
         states = batch["states"].to(self.device)
@@ -194,31 +208,34 @@ class SACAgent(nn.Module):
         with torch.no_grad():
             per_sample_td = (0.5 * (td_err1.abs() + td_err2.abs())).squeeze(-1).cpu().numpy()
 
-        # Actor update (freeze critic grads cleanly)
-        for p in self.q1.parameters():
-            p.requires_grad = False
-        for p in self.q2.parameters():
-            p.requires_grad = False
+        actor_loss_val = 0.0
+        if update_actor:
+            # Actor update (freeze critic grads cleanly)
+            for p in self.q1.parameters():
+                p.requires_grad = False
+            for p in self.q2.parameters():
+                p.requires_grad = False
 
-        pi_actions, pi_log_probs, _ = self.actor.sample(states)
-        q_pi = torch.min(self.q1(states, pi_actions), self.q2(states, pi_actions))
-        actor_loss = (self.alpha.detach() * pi_log_probs - q_pi).mean()
+            pi_actions, pi_log_probs, _ = self.actor.sample(states)
+            q_pi = torch.min(self.q1(states, pi_actions), self.q2(states, pi_actions))
+            actor_loss = (self.alpha.detach() * pi_log_probs - q_pi).mean()
 
-        self.actor_opt.zero_grad()
-        actor_loss.backward()
-        nn.utils.clip_grad_norm_(self.actor.parameters(), 5.0)
-        self.actor_opt.step()
+            self.actor_opt.zero_grad()
+            actor_loss.backward()
+            nn.utils.clip_grad_norm_(self.actor.parameters(), 5.0)
+            self.actor_opt.step()
 
-        for p in self.q1.parameters():
-            p.requires_grad = True
-        for p in self.q2.parameters():
-            p.requires_grad = True
+            for p in self.q1.parameters():
+                p.requires_grad = True
+            for p in self.q2.parameters():
+                p.requires_grad = True
 
-        # Automatic temperature alpha update
-        alpha_loss = -(self.log_alpha * (pi_log_probs + self.target_entropy).detach()).mean()
-        self.alpha_opt.zero_grad()
-        alpha_loss.backward()
-        self.alpha_opt.step()
+            # Automatic temperature alpha update
+            alpha_loss = -(self.log_alpha * (pi_log_probs + self.target_entropy).detach()).mean()
+            self.alpha_opt.zero_grad()
+            alpha_loss.backward()
+            self.alpha_opt.step()
+            actor_loss_val = float(actor_loss.item())
 
         # Soft target Polyak averaging
         with torch.no_grad():
@@ -229,7 +246,7 @@ class SACAgent(nn.Module):
                 p_targ.data.mul_(1.0 - tau).add_(tau * p.data)
 
         return (
-            float(actor_loss.item()),
+            actor_loss_val,
             float(critic_loss.item()),
             float(self.alpha.item()),
             per_sample_td,

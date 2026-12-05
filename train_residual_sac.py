@@ -3,13 +3,15 @@ Module: train_residual_sac
 Phase 1: Residual QiER-SAC-NMPC Trainer closing the randomized 6-jammer generalization
 gap against NMPC-only while keeping all Stage 1-5 physics and checkpoints untouched.
 
-Policy learns bounded 3D residual deviations delta_u in [-1, 1]^3 around the exact
-shared geometric prior u_nom(env):
-    u_total = clip(u_nom + residual_scale * delta_u, -1.0, 1.0)
-with residual actor near-zero initialization, battery + prior observation dims
-(obs_dim = 38 for 4 jammers, 50 for 6 jammers), O(log C) binary sum-tree QiER
-with annealed IS weights, action smoothness (w_du=0.08), and residual effort
-regularization (w_res=0.02).
+Key stabilization features:
+  - Residual policy in [-1, 1]^3 scaled by residual_scale=0.40 around u_nom(env)
+  - Near-zero actor mean init ([-1e-3, 1e-3]) + tight initial std (init_log_std=-1.5)
+    and conservative target_entropy=-1.5
+  - Two-timescale actor-critic (actor_lr=1.5e-4, critic_lr=3.0e-4) + Critic-Only Warmup
+    so Twin Q-Critics calibrate on randomized maps before actor/alpha move
+  - Residual EE-aligned per-step + terminal bonus (strictly gated in residual training)
+    eliminating the 6-jammer reward-vs-EE inversion
+  - Episode-0 NMPC-only baseline anchor + 15 disjoint validation maps (seeds 700-714)
 """
 import argparse
 import json
@@ -29,6 +31,7 @@ from agents.qier_buffer import OffPolicyQiERBuffer
 
 
 SEEDS_6J_MULTI = [42, 2032, 2033]
+VAL_SEEDS_6J_15 = list(range(700, 715))
 
 
 def set_global_seed(seed: int) -> None:
@@ -48,10 +51,40 @@ def resolve_device(device_arg: str) -> str:
 def combine_residual_action(
     u_prior: np.ndarray,
     delta_u: np.ndarray,
-    residual_scale: float = 0.65,
+    residual_scale: float = 0.40,
 ) -> np.ndarray:
     """Combines geometric nominal guidance with learned SAC residual in [-1, 1]^3."""
     return np.clip(u_prior + residual_scale * delta_u, -1.0, 1.0)
+
+
+def compute_residual_ee_bonus(
+    prev_data_mbit: float,
+    step_data_mbit: float,
+    step_energy_j: float,
+    reached_dest: bool,
+    total_data_mbit: float,
+    total_energy_kj: float,
+    ee_norm: float = 120.0,
+    w_res_ee: float = 1.5,
+    w_term_ee: float = 8.0,
+    soft_data_cap_mbit: float = 65.0,
+) -> tuple[float, float]:
+    """
+    Residual-specific Energy-Efficiency alignment bonus (strictly outside envs/uav_env.py
+    so Stage 1-5 baselines remain untouched). Offsets per-step beam/nav drag during
+    high-EE IoT harvesting up to soft_data_cap_mbit and adds a mission-EE arrival bonus
+    only when reaching the destination cleanly.
+    """
+    taper_low = 45.0
+    taper = float(np.clip((soft_data_cap_mbit - prev_data_mbit) / (soft_data_cap_mbit - taper_low), 0.0, 1.0))
+    step_e_kj = max(step_energy_j / 1000.0, 1.0e-6)
+    step_bonus = w_res_ee * taper * ((step_data_mbit / step_e_kj) / max(1.0e-6, ee_norm))
+
+    term_bonus = 0.0
+    if reached_dest:
+        mission_ee = total_data_mbit / max(1.0e-6, total_energy_kj)
+        term_bonus = w_term_ee * max(0.0, mission_ee - 2.0)
+    return float(step_bonus), float(term_bonus)
 
 
 def evaluate_residual_rollout(
@@ -62,7 +95,7 @@ def evaluate_residual_rollout(
     seed: int,
     randomize: bool = False,
     rand_scale: float = 1.0,
-    residual_scale: float = 0.65,
+    residual_scale: float = 0.40,
 ) -> dict:
     """Runs one deterministic residual SAC + projected NMPC rollout."""
     obs, _ = eval_env.reset(
@@ -116,6 +149,38 @@ def make_residual_config(num_jammers: int, max_steps: int = 600) -> SimConfig:
     )
 
 
+def _run_validation_suite(
+    agent: SACAgent,
+    eval_env: UAVTrajectoryEnv,
+    cfg: SimConfig,
+    tracker: NMPCTracker,
+    curriculum: bool,
+    val_seeds: list[int],
+    residual_scale: float,
+) -> tuple[int, float, float, float, float, int]:
+    if curriculum:
+        val_runs = [
+            evaluate_residual_rollout(
+                agent, eval_env, cfg, tracker, seed=vs, randomize=True, rand_scale=1.0, residual_scale=residual_scale
+            )
+            for vs in val_seeds
+        ]
+    else:
+        val_runs = [
+            evaluate_residual_rollout(
+                agent, eval_env, cfg, tracker, seed=42, randomize=False, residual_scale=residual_scale
+            )
+        ]
+
+    succ_cnt = sum(int(r["reached_dest"]) for r in val_runs)
+    succ_rate = succ_cnt / float(len(val_runs))
+    mean_ee = float(np.mean([r["ee_mbit_per_kj"] for r in val_runs]))
+    mean_data = float(np.mean([r["total_data_mbit"] for r in val_runs]))
+    mean_dist = float(np.mean([r["dist_to_dest"] for r in val_runs]))
+    tot_viols = int(sum(r["violation_count"] for r in val_runs))
+    return succ_cnt, succ_rate, mean_ee, mean_data, mean_dist, tot_viols
+
+
 def train_residual_single(
     variant: str,
     num_jammers: int,
@@ -127,25 +192,36 @@ def train_residual_single(
     max_steps: int = 600,
     batch_size: int = 128,
     warmup_steps: int = 800,
+    actor_warmup_episodes: int | None = None,
     lr: float = 3.0e-4,
+    actor_lr: float = 1.5e-4,
     gamma: float = 0.99,
     tau: float = 0.005,
     utd: int = 2,
-    residual_scale: float = 0.65,
+    residual_scale: float = 0.40,
     w_du: float = 0.08,
-    w_res: float = 0.02,
+    w_res: float = 0.05,
+    init_log_std: float = -1.5,
+    target_entropy: float = -1.5,
     alpha_q: float = 0.6,
     beta_start: float = 0.4,
     beta_end: float = 1.0,
-    det_every_ep: int = 5,
+    det_every_ep: int | None = None,
+    val_seeds: list[int] | None = None,
     device: str = "auto",
 ) -> dict:
-    """Trains one residual SAC-NMPC agent (qier or uniform) and saves best checkpoint + JSON curve."""
+    """Trains one stabilized residual SAC-NMPC agent (qier or uniform)."""
     assert variant in ("qier", "uniform"), f"Unknown variant: {variant}"
     use_qier = variant == "qier"
     resolved_dev = resolve_device(device)
     if resolved_dev == "cpu":
         torch.set_num_threads(min(2, os.cpu_count() or 1))
+
+    if actor_warmup_episodes is None or actor_warmup_episodes < 0:
+        actor_warmup_episodes = 20 if num_jammers >= 6 else 10
+    if det_every_ep is None or det_every_ep <= 0:
+        det_every_ep = 10 if curriculum else 5
+    val_seed_list = val_seeds if val_seeds is not None else VAL_SEEDS_6J_15
 
     save_file = Path(save_path)
     save_file.parent.mkdir(parents=True, exist_ok=True)
@@ -183,16 +259,18 @@ def train_residual_single(
         action_dim=act_dim,
         hidden_dim=128,
         lr=lr,
+        actor_lr=actor_lr,
         gamma=gamma,
         tau=tau,
+        target_entropy=target_entropy,
         device=resolved_dev,
         residual_init=True,
+        init_log_std=init_log_std,
     )
-    # Sanity verify near-zero initial deterministic residual
     init_delta = agent.get_action(np.zeros(obs_dim, dtype=np.float32), deterministic=True)
     assert float(np.linalg.norm(init_delta)) < 0.05, f"Residual init too large: {init_delta}"
 
-    buffer_cap = 35_000 if curriculum else 50_000
+    buffer_cap = 40_000 if curriculum else 50_000
     buffer = OffPolicyQiERBuffer(
         capacity=buffer_cap,
         state_dim=obs_dim,
@@ -214,10 +292,17 @@ def train_residual_single(
         "residual_scale": residual_scale,
         "w_du": w_du,
         "w_res": w_res,
+        "init_log_std": init_log_std,
+        "target_entropy": target_entropy,
+        "actor_lr": actor_lr,
+        "critic_lr": lr,
+        "actor_warmup_episodes": actor_warmup_episodes,
+        "val_seeds": val_seed_list if curriculum else [42],
         "curriculum": curriculum,
         "episodes": [],
         "timesteps": [],
         "episode_rewards": [],
+        "raw_episode_rewards": [],
         "collected_data_mbit": [],
         "energy_kj": [],
         "energy_efficiency_mbit_per_kj": [],
@@ -226,25 +311,45 @@ def train_residual_single(
         "final_dist_m": [],
         "violations": [],
         "mean_delta_norm": [],
+        "alpha": [],
+        "critic_loss": [],
         "det_episodes": [],
         "det_succ_rate": [],
         "det_ee": [],
         "det_data_mbit": [],
+        "best_val_episode": 0,
         "best_rank": None,
         "wall_clock_s": 0.0,
         "checkpoint": str(save_file),
     }
 
-    print("=" * 94)
+    print("=" * 98)
     print(
-        f"RESIDUAL TRAIN: {variant.upper()} | J={num_jammers} | Eps={num_episodes} | "
-        f"ObsDim={obs_dim} | Dev={agent.device} | Curr={curriculum} | Seed={seed}"
+        f"RESIDUAL TRAIN: {variant.upper()} | J={num_jammers} | Eps={num_episodes} | Obs={obs_dim} | "
+        f"scale={residual_scale} | w_res={w_res} | log_std={init_log_std} | H_targ={target_entropy} | "
+        f"CriticWarm={actor_warmup_episodes}ep | Dev={agent.device} | Seed={seed}"
     )
-    print("=" * 94, flush=True)
+    print("=" * 98, flush=True)
+
+    # Episode 0 anchor (near-zero residual == NMPC-only baseline floor)
+    s0_cnt, s0_rate, ee0, data0, dist0, viol0 = _run_validation_suite(
+        agent, eval_env, cfg, tracker, curriculum, val_seed_list, residual_scale
+    )
+    best_rank = (s0_cnt, -viol0, round(ee0, 6), round(data0, 4))
+    best_val_ep = 0
+    torch.save(agent.state_dict(), save_file)
+    history["det_episodes"].append(0)
+    history["det_succ_rate"].append(s0_rate)
+    history["det_ee"].append(ee0)
+    history["det_data_mbit"].append(data0)
+    print(
+        f"[res-{variant}|J{num_jammers}|s{seed}] Ep 000 Anchor  | "
+        f"DetSucc: {s0_cnt}/{len(val_seed_list) if curriculum else 1} | "
+        f"DetEE: {ee0:5.3f} | DetData: {data0:5.2f} | DetDist: {dist0:5.1f}m | Viols: {viol0}",
+        flush=True,
+    )
 
     total_steps = 0
-    best_rank = (-1, -10**9, -1e9, -1e9)  # (succ_count, -violations, ee, data)
-    saved_best = False
     t_start = time.time()
 
     # Curriculum thresholds: 10% nominal, 15% ramp, 75% full randomization
@@ -268,18 +373,22 @@ def train_residual_single(
             options={"randomize_scenario": ep_rand, "rand_scale": ep_scale},
         )
         tracker.reset_stats()
-        ep_reward = 0.0
+        ep_shaped_reward = 0.0
+        ep_raw_reward = 0.0
         done = False
         last_info = {}
         prev_delta = None
         ep_delta_norms = []
+        ep_critic_losses = []
+        ep_alphas = []
         beta = beta_start + (beta_end - beta_start) * ((ep - 1) / max(1, num_episodes - 1))
+        in_critic_warmup = ep <= actor_warmup_episodes
 
         while not done:
             total_steps += 1
-            if total_steps <= warmup_steps:
-                # Sample gentle residual exploration around prior during early warmup
-                delta_u = np.random.uniform(-0.5, 0.5, size=act_dim).astype(np.float64)
+            if total_steps <= warmup_steps or in_critic_warmup:
+                # Near-prior Gaussian exploration during warmup / critic calibration
+                delta_u = np.clip(np.random.normal(0.0, 0.14, size=act_dim), -0.45, 0.45).astype(np.float64)
             else:
                 delta_u = agent.get_action(obs, deterministic=False)
 
@@ -287,27 +396,47 @@ def train_residual_single(
             u_total = combine_residual_action(u_prior, delta_u, residual_scale=residual_scale)
             ep_delta_norms.append(float(np.linalg.norm(delta_u)))
 
+            prev_data = env.total_data_mbit
             p_cur = env.uav.pos
             v_cur = env.uav.vel
             p_ref = build_horizon_p_ref(p_cur, u_total, cfg.n_mpc, cfg.l_step)
             a_cmd, _, _ = tracker.solve(p_cur, v_cur, p_ref)
 
-            next_obs, reward, terminated, truncated, last_info = env.step_with_acc(a_cmd)
+            next_obs, raw_reward, terminated, truncated, last_info = env.step_with_acc(a_cmd)
             done = terminated or truncated
+
+            step_ee_b, term_ee_b = compute_residual_ee_bonus(
+                prev_data_mbit=prev_data,
+                step_data_mbit=float(last_info.get("data_mbit", 0.0)),
+                step_energy_j=float(last_info.get("step_energy_j", 0.0)),
+                reached_dest=bool(last_info.get("reached_dest", False)),
+                total_data_mbit=float(last_info.get("total_data_mbit", 0.0)),
+                total_energy_kj=float(last_info.get("total_energy_kj", 0.0)),
+                ee_norm=cfg.ee_norm,
+            )
 
             du_sq = float(np.sum((delta_u - prev_delta) ** 2)) if prev_delta is not None else 0.0
             res_sq = float(np.sum(delta_u ** 2))
             prev_delta = delta_u.copy()
-            shaped_reward = reward - w_du * du_sq - w_res * res_sq
+
+            ee_aligned_reward = raw_reward + step_ee_b + term_ee_b
+            shaped_reward = ee_aligned_reward - w_du * du_sq - w_res * res_sq
 
             buffer.add(obs, delta_u, shaped_reward, next_obs, terminated)
             obs = next_obs
-            ep_reward += reward
+            ep_raw_reward += raw_reward
+            ep_shaped_reward += shaped_reward
 
             if total_steps > warmup_steps and buffer.size >= batch_size:
                 for _ in range(max(1, utd)):
                     batch = buffer.sample(batch_size=batch_size, use_qier=use_qier, beta=beta)
-                    _, _, _, td_errors = agent.update(batch, is_weights=batch["is_weights"])
+                    _, c_loss, alpha_v, td_errors = agent.update(
+                        batch,
+                        is_weights=batch["is_weights"],
+                        update_actor=(not in_critic_warmup),
+                    )
+                    ep_critic_losses.append(c_loss)
+                    ep_alphas.append(alpha_v)
                     if use_qier:
                         buffer.update_priorities(
                             batch["indices"],
@@ -326,7 +455,8 @@ def train_residual_single(
 
         history["episodes"].append(ep)
         history["timesteps"].append(int(total_steps))
-        history["episode_rewards"].append(float(ep_reward))
+        history["episode_rewards"].append(float(ep_shaped_reward))
+        history["raw_episode_rewards"].append(float(ep_raw_reward))
         history["collected_data_mbit"].append(ep_data)
         history["energy_kj"].append(ep_energy)
         history["energy_efficiency_mbit_per_kj"].append(ep_ee)
@@ -335,72 +465,53 @@ def train_residual_single(
         history["final_dist_m"].append(ep_dist)
         history["violations"].append(ep_viol)
         history["mean_delta_norm"].append(float(np.mean(ep_delta_norms)) if ep_delta_norms else 0.0)
+        history["alpha"].append(float(np.mean(ep_alphas)) if ep_alphas else float(agent.alpha.item()))
+        history["critic_loss"].append(float(np.mean(ep_critic_losses)) if ep_critic_losses else 0.0)
 
         run_det = (ep % max(1, det_every_ep) == 0) or (ep == num_episodes)
         if run_det:
-            if curriculum:
-                val_runs = [
-                    evaluate_residual_rollout(
-                        agent, eval_env, cfg, tracker, seed=42, randomize=False, residual_scale=residual_scale
-                    )
-                ] + [
-                    evaluate_residual_rollout(
-                        agent, eval_env, cfg, tracker, seed=vs, randomize=True, rand_scale=1.0, residual_scale=residual_scale
-                    )
-                    for vs in (996, 997, 998, 999)
-                ]
-            else:
-                val_runs = [
-                    evaluate_residual_rollout(
-                        agent, eval_env, cfg, tracker, seed=42, randomize=False, residual_scale=residual_scale
-                    )
-                ]
-
-            succ_cnt = sum(int(r["reached_dest"]) for r in val_runs)
-            succ_rate = succ_cnt / float(len(val_runs))
-            mean_ee = float(np.mean([r["ee_mbit_per_kj"] for r in val_runs]))
-            mean_data = float(np.mean([r["total_data_mbit"] for r in val_runs]))
-            mean_dist = float(np.mean([r["dist_to_dest"] for r in val_runs]))
-            tot_viols = int(sum(r["violation_count"] for r in val_runs))
-
+            succ_cnt, succ_rate, mean_ee, mean_data, mean_dist, tot_viols = _run_validation_suite(
+                agent, eval_env, cfg, tracker, curriculum, val_seed_list, residual_scale
+            )
             history["det_episodes"].append(ep)
             history["det_succ_rate"].append(succ_rate)
             history["det_ee"].append(mean_ee)
             history["det_data_mbit"].append(mean_data)
 
-            # Ranked strictly by validation Success first, then Safety (-viols), then EE (Mbit/kJ)
+            # Must strictly beat Episode-0 NMPC-only anchor after warmup/ramp eligibility
             rank_key = (succ_cnt, -tot_viols, round(mean_ee, 6), round(mean_data, 4))
-            eligible = (not curriculum) or (ep >= int(0.40 * num_episodes)) or (num_episodes <= 10)
+            eligible = (ep > actor_warmup_episodes) and ((not curriculum) or (ep >= int(0.40 * num_episodes)) or (num_episodes <= 10))
             if eligible and rank_key > best_rank:
                 best_rank = rank_key
+                best_val_ep = ep
                 torch.save(agent.state_dict(), save_file)
-                saved_best = True
 
-            if ep % 10 == 0 or ep == num_episodes:
-                succ10 = float(np.mean(history["success"][-10:]) * 100.0)
-                ee10 = float(np.mean(history["energy_efficiency_mbit_per_kj"][-10:]))
-                print(
-                    f"[res-{variant}|J{num_jammers}|s{seed}] Ep {ep:03d}/{num_episodes:03d} | "
-                    f"Succ10: {succ10:5.1f}% | EE10: {ee10:5.2f} | "
-                    f"DetSucc: {succ_cnt}/{len(val_runs)} | DetEE: {mean_ee:5.3f} | "
-                    f"DetData: {mean_data:5.2f} | DetDist: {mean_dist:5.1f}m | Viols: {tot_viols}",
-                    flush=True,
-                )
+            succ10 = float(np.mean(history["success"][-10:]) * 100.0)
+            ee10 = float(np.mean(history["energy_efficiency_mbit_per_kj"][-10:]))
+            n_val = len(val_seed_list) if curriculum else 1
+            print(
+                f"[res-{variant}|J{num_jammers}|s{seed}] Ep {ep:03d}/{num_episodes:03d} | "
+                f"Succ10: {succ10:5.1f}% | EE10: {ee10:5.2f} | dNorm: {history['mean_delta_norm'][-1]:.2f} | "
+                f"DetSucc: {succ_cnt}/{n_val} | DetEE: {mean_ee:5.3f} | DetData: {mean_data:5.2f} | "
+                f"Viols: {tot_viols} | BestEp: {best_val_ep:03d}",
+                flush=True,
+            )
 
-    if not saved_best:
-        torch.save(agent.state_dict(), save_file)
-
+    history["best_val_episode"] = int(best_val_ep)
     history["best_rank"] = list(best_rank)
     history["wall_clock_s"] = round(time.time() - t_start, 2)
     if log_path is not None:
         with open(log_path, "w", encoding="utf-8") as f:
             json.dump(history, f, indent=2)
-    print(f"Finished res-{variant} (J={num_jammers}, seed={seed}) in {history['wall_clock_s']:.2f}s -> {save_file}")
+    print(
+        f"Finished res-{variant} (J={num_jammers}, seed={seed}) in {history['wall_clock_s']:.2f}s | "
+        f"BestValEp={best_val_ep} -> {save_file}"
+    )
     return history
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Phase 1 Residual QiER-SAC-NMPC Trainer")
+    parser = argparse.ArgumentParser(description="Phase 1 Stabilized Residual QiER-SAC-NMPC Trainer")
     parser.add_argument(
         "--mode",
         type=str,
@@ -415,6 +526,7 @@ def main():
     )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--episodes", type=int, default=0, help="0 uses mode default (3/150/300)")
+    parser.add_argument("--actor-warmup-episodes", type=int, default=-1, help="-1 uses auto (1/10/20)")
     parser.add_argument("--device", type=str, default="auto", help="auto|cpu|cuda:0|cuda:1")
     parser.add_argument("--out-dir", type=str, default=".", help="Root directory for weights/ and experiments/")
     args = parser.parse_args()
@@ -426,8 +538,8 @@ def main():
 
     if args.mode == "smoke":
         eps = args.episodes if args.episodes > 0 else 3
+        aw = 1 if args.actor_warmup_episodes < 0 else args.actor_warmup_episodes
         for v in variants:
-            # Verify both 4-jammer (obs_dim=38) and 6-jammer (obs_dim=50) fast rollout & saving
             train_residual_single(
                 variant=v,
                 num_jammers=4,
@@ -437,7 +549,8 @@ def main():
                 log_path=exp_dir / f"residual_smoke_{v}_4j.json",
                 curriculum=False,
                 max_steps=60,
-                warmup_steps=40,
+                warmup_steps=30,
+                actor_warmup_episodes=aw,
                 batch_size=32,
                 utd=1,
                 det_every_ep=eps,
@@ -452,14 +565,17 @@ def main():
                 log_path=exp_dir / f"residual_smoke_{v}_6j.json",
                 curriculum=True,
                 max_steps=60,
-                warmup_steps=40,
+                warmup_steps=30,
+                actor_warmup_episodes=aw,
                 batch_size=32,
                 utd=1,
                 det_every_ep=eps,
+                val_seeds=[700, 701],
                 device=args.device,
             )
     elif args.mode == "nominal":
         eps = args.episodes if args.episodes > 0 else 150
+        aw = 10 if args.actor_warmup_episodes < 0 else args.actor_warmup_episodes
         for v in variants:
             train_residual_single(
                 variant=v,
@@ -470,11 +586,13 @@ def main():
                 log_path=exp_dir / f"residual_{v}_sac_4j_s{args.seed}.json",
                 curriculum=False,
                 max_steps=600,
+                actor_warmup_episodes=aw,
                 det_every_ep=5,
                 device=args.device,
             )
     elif args.mode == "6j_single":
         eps = args.episodes if args.episodes > 0 else 300
+        aw = 20 if args.actor_warmup_episodes < 0 else args.actor_warmup_episodes
         for v in variants:
             train_residual_single(
                 variant=v,
@@ -485,11 +603,14 @@ def main():
                 log_path=exp_dir / f"residual_{v}_sac_6j_s{args.seed}.json",
                 curriculum=True,
                 max_steps=600,
-                det_every_ep=5,
+                actor_warmup_episodes=aw,
+                det_every_ep=10,
+                val_seeds=VAL_SEEDS_6J_15,
                 device=args.device,
             )
     elif args.mode == "6j_multiseed":
         eps = args.episodes if args.episodes > 0 else 300
+        aw = 20 if args.actor_warmup_episodes < 0 else args.actor_warmup_episodes
         for s in SEEDS_6J_MULTI:
             for v in variants:
                 train_residual_single(
@@ -501,7 +622,9 @@ def main():
                     log_path=exp_dir / f"residual_{v}_sac_6j_s{s}.json",
                     curriculum=True,
                     max_steps=600,
-                    det_every_ep=5,
+                    actor_warmup_episodes=aw,
+                    det_every_ep=10,
+                    val_seeds=VAL_SEEDS_6J_15,
                     device=args.device,
                 )
 
