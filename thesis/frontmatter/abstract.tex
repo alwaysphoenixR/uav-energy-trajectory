@@ -1,0 +1,14 @@
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{ABSTRACT}
+\begin{center}
+{\chapheadsize\bfseries ABSTRACT\par}
+\end{center}
+
+\vspace{1.8\baselineskip}
+
+Operating a rotary-wing unmanned aerial vehicle (UAV) for Internet of Things (IoT) data acquisition in the presence of mobile predictive directional jammers requires balancing wireless throughput, onboard propulsion energy, and strict flight safety. Prior hierarchical DRL-NMPC methods, including Wang~\emph{et al.}'s survival-aware framework, do not explicitly incorporate propulsion power models and suffer reduced reliability when tested on denser, previously unseen jammer layouts.
+
+This thesis proposes a Confidence-Gated Convex Residual QiER-SAC-NMPC architecture combining Soft Actor-Critic (SAC) and quantum-inspired experience replay (QiER) with a feasible nonlinear model predictive control (NMPC) prior. Rather than replacing nominal guidance outright, the 4D actor outputs a three-dimensional maneuver correction alongside a scalar trust gate that convexly blends the learned command with the NMPC prior, followed by an altitude-priority Euclidean-constrained safety filter to enforce kinematic and envelope bounds.
+
+In the nominal four-jammer benchmark, the proposed controller reaches $3.252$~Mbit/kJ energy efficiency ($24.2\%$ above NMPC-only) at $1.70$~ms average CPU latency per $200$~ms step. Across $150$ evaluation rollouts spanning $30$ unseen six-jammer scenarios and five training seeds, it attains $100\%$ mission completion with zero observed constraint violations and $3.020 \pm 0.354$~Mbit/kJ energy efficiency---outperforming NMPC-only by $6.4\%$ (Holm-adjusted $p = 6.62 \times 10^{-5}$, winning on $27$ of $30$ maps) and Direct QiER-SAC-NMPC by $101.2\%$, while remaining statistically indistinguishable from Residual Uniform-SAC-NMPC ($3.043 \pm 0.343$~Mbit/kJ, Holm-adjusted $p = 0.5648$). An average gate activation of $0.121$ leaves roughly $88\%$ of blending authority with the nominal prior, and closed-loop software-in-the-loop tests under simultaneous sensing, delay, packet-loss, and actuator impairments achieve $100\%$ arrival across all ten evaluated unseen maps without retraining.

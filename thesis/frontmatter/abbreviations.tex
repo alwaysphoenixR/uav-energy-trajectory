@@ -1,0 +1,66 @@
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{LIST OF ABBREVIATIONS AND SYMBOLS}
+\begin{center}
+{\chapheadsize\bfseries LIST OF ABBREVIATIONS AND SYMBOLS\par}
+\end{center}
+
+\vspace{1.5\baselineskip}
+
+\subsection*{Abbreviations and Acronyms}
+\begin{singlespace}\small
+\begin{tabular}{@{}p{0.22\textwidth}p{0.71\textwidth}@{}}
+\textbf{3D} & Three-Dimensional \\
+\textbf{APF} & Artificial Potential Field \\
+\textbf{AWGN} & Additive White Gaussian Noise \\
+\textbf{CI} & Confidence Interval \\
+\textbf{DRL} & Deep Reinforcement Learning \\
+\textbf{EE} & Energy Efficiency (Mbit/kJ) \\
+\textbf{FISTA} & Fast Iterative Shrinkage-Thresholding Algorithm \\
+\textbf{IBUR} & Intrinsic Belief Update Rule \\
+\textbf{IoT} & Internet of Things \\
+\textbf{IS} & Importance Sampling \\
+\textbf{LoS} & Line-of-Sight \\
+\textbf{MDP} & Markov Decision Process \\
+\textbf{MLP} & Multi-Layer Perceptron \\
+\textbf{NMPC} & Nonlinear Model Predictive Control \\
+\textbf{OOD} & Out-of-Distribution \\
+\textbf{PPO} & Proximal Policy Optimization \\
+\textbf{PSO} & Particle Swarm Optimization \\
+\textbf{QiER} & Quantum-Inspired Experience Replay \\
+\textbf{RF} & Radio Frequency \\
+\textbf{RMS} & Root Mean Square \\
+\textbf{SAC} & Soft Actor-Critic \\
+\textbf{SD} & Standard Deviation \\
+\textbf{SIL} & Software-in-the-Loop \\
+\textbf{SINR} & Signal-to-Interference-plus-Noise Ratio \\
+\textbf{SPOC} & State-Unpredictable Optimal Control \\
+\textbf{UAV} & Unmanned Aerial Vehicle \\
+\textbf{ZOH} & Zero-Order Hold \\
+\end{tabular}
+\end{singlespace}
+
+\vspace{1.2\baselineskip}
+
+\subsection*{Mathematical Symbols}
+\begin{singlespace}\small
+\begin{tabular}{@{}p{0.22\textwidth}p{0.71\textwidth}@{}}
+$\mathbf{p}_v(n),\;\mathbf{v}_v(n),\;\mathbf{a}(n)$ & UAV 3D position (m), velocity (m/s), and acceleration command ($\text{m/s}^2$) at slot $n$ \\
+$\mathbf{p}_0,\;\mathbf{p}_f,\;\mathbf{p}_{\text{IoT}}$ & Mission start, destination, and ground IoT node coordinates (m) \\
+$\mathbf{p}_j^m(n),\;\mathbf{d}_j^m(n)$ & Ground position (m) and steered unit beam vector of $m$-th mobile jammer \\
+$V_{\max},\;A_{\max}$ & Maximum UAV flight speed ($15.0\text{ m/s}$) and acceleration magnitude ($5.0\text{ m/s}^2$) \\
+$[Z_{\min},\;Z_{\max}]$ & Legal flight altitude envelope ($[20,\;100]\text{ m}$) \\
+$\Delta t,\;k_d$ & Discrete sampling interval ($0.2\text{ s}$) and aerodynamic drag damping coefficient ($0.05\text{ s}^{-1}$) \\
+$P(v),\;P_{\text{hover}}$ & Rotary-wing propulsion power at speed $v$ (W) and hover power ($168.49\text{ W}$) \\
+$E_{\text{poly}}$ & Mission-averaged jammer polynomial trajectory-prediction error (m) \\
+$G_{\text{jam}}(\theta_{\text{off}}^m)$ & Logistic directional jammer antenna gain at off-boresight angle $\theta_{\text{off}}^m$ \\
+$\Gamma(n),\;R(n)$ & Instantaneous uplink SINR and per-slot transmitted IoT data volume (Mbit) \\
+$R_{\text{req}}$ & Required minimum harvested uplink data quota ($4.0\text{ Mbit}$) \\
+$\mathbf{u}_{\mathrm{nom}},\;\mathbf{u}_{\mathrm{SAC}}$ & Geometric nominal guidance direction and learned residual SAC direction in $[-1, 1]^3$ \\
+$\beta_n \in [0, 1]$ & State-dependent convex trust-gate mixing weight ($\beta_n = \frac{1}{2}(\tilde{a}_{n,4} + 1)$) \\
+$\mathcal{P}_k,\;p_k,\;\mathrm{rt}_k$ & QiER complex amplitude state, measurement priority, and replay counter ($e/N_{\mathrm{epi}}$ schedule) \\
+$\mathbf{p}_{\mathrm{ref}},\;N_{\mathrm{mpc}},\;L_{\mathrm{step}}$ & NMPC reference waypoint horizon, horizon length ($5$ steps), and step length ($5.0\text{ m}$) \\
+$\mathbf{Q},\;\mathbf{R}$ & NMPC state-tracking ($10\mathbf{I}_3$) and acceleration-effort ($1\mathbf{I}_3$) weighting matrices \\
+$E_{\mathrm{batt}}$ & Onboard battery energy capacity ($30.0\text{ kJ}$) \\
+\end{tabular}
+\end{singlespace}

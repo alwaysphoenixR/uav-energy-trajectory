@@ -1,0 +1,145 @@
+\chapter{CONFIDENCE-GATED RESIDUAL QIER-SAC-NMPC METHODOLOGY}
+\label{chap:methodology}
+
+\section{Architectural Overview, Permutation-Invariant State Sorting, and Dense Energy-Aware Reward}
+The proposed Confidence-Gated Residual QiER-SAC-NMPC framework adopts a two-layer hierarchical control architecture that separates adaptive tactical decision-making from physical constraint enforcement, as illustrated in Figure~\ref{fig:architecture}. The high-level controller employs soft actor-critic (SAC) with quantum-inspired experience replay (QiER) to generate tactical maneuver commands based on the observed UAV state, jammer configuration, remaining battery capacity, and mission progress. Rather than independently determining the complete control strategy, the learned policy modifies a nominal model-based command through confidence-gated convex blending. The low-level controller employs an altitude-priority nonlinear model predictive control (NMPC) tracker to convert the resulting tactical reference into a physically admissible acceleration command under the stated feasibility assumptions.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig_architecture.pdf}
+\caption{Hierarchical Confidence-Gated Convex Residual QiER-SAC-NMPC control and offline training architecture.}
+\label{fig:architecture}
+\end{figure}
+
+An important consideration in reinforcement learning-based trajectory planning is the representation of multiple mobile jammers. Assigning jammer observations according to arbitrary identification numbers introduces an unnecessary dependence on their indexing. Consequently, geometrically identical environments with different jammer identifiers may produce different observation vectors, complicating policy learning and generalization. To address this issue, the proposed framework sorts jammer features in ascending order of their Euclidean distance from the UAV. The relative position and beam direction of each jammer are rearranged together according to this ordering, maintaining the association between its spatial and directional information.
+
+This representation reduces dependence on arbitrary jammer indexing across randomized environmental layouts. As established in Equation~\eqref{eq:obs_vec}, the augmented residual observation contains $16 + 6M$ features, resulting in $40$-dimensional and $52$-dimensional observation spaces for four-jammer and six-jammer environments, respectively. Separate policies are trained for these configurations because their observation dimensions differ.
+
+The reinforcement learning objective incorporates dense energy-aware reward shaping based on Problem~(P1), formulated in Equation~\eqref{eq:p1_obj}. In addition to data acquisition, jammer avoidance, navigation progress, constraint violation penalties, and normalized propulsion power, the residual training procedure incorporates per-step energy-efficiency feedback, control smoothness penalties, and gate regularization. Dense intermediate feedback enables the policy to evaluate the consequences of individual decisions rather than relying exclusively on terminal mission outcomes.
+
+The control smoothness penalty, weighted by $0.08$, discourages excessive changes between successive tactical commands. Such regularization promotes smoother reference trajectories and reduces unnecessary maneuvering. The gate regularization penalty, weighted by $0.04$, discourages excessive reliance on learned corrections when the nominal controller provides an adequate tactical direction. Together, these mechanisms encourage the policy to make selective adjustments where they provide meaningful improvements to the energy-aware objective.
+
+The resulting architecture combines the adaptability of reinforcement learning with the structured behavior of a model-based prior and explicit physical constraint enforcement. The following sections describe the confidence-gated residual policy, quantum-inspired replay mechanism, and altitude-priority NMPC safety projection in greater detail.
+
+\section{Four-Dimensional Confidence-Gated Convex Residual Policy}
+The proposed framework employs an off-policy soft actor-critic (SAC) architecture for continuous tactical decision-making, following the maximum-entropy reinforcement learning principles introduced by Haarnoja~\emph{et al.}~\cite{haarnoja2018soft} and their subsequent application to UAV-assisted communication systems by S.~Wang~\emph{et al.}~\cite{wang2026tce}. Unlike conventional policies that independently generate three-dimensional tactical commands, the proposed actor produces a four-dimensional action comprising three maneuver components and an additional scalar trust-gate component. The maneuver vector is bounded within the normalized three-dimensional action space, while the raw gate output is transformed from the interval $[-1, 1]$ into a blending coefficient between zero and one.
+
+Within the proposed architecture, the term \emph{confidence} denotes learned control authority rather than calibrated statistical uncertainty. The trust gate determines the extent to which the learned policy modifies the nominal tactical command at each decision step. A gate value approaching zero assigns greater control authority to the nominal prior, whereas a value approaching one increases reliance on the SAC-generated maneuver.
+
+{\emergencystretch=1.5em The resulting tactical command is obtained through the convex residual blending mechanism defined in Equation~\eqref{eq:gated_blend}. Unlike conventional additive residual control, introduced in robotic applications by Johannink~\emph{et al.}~\cite{johannink2019residual}, the proposed formulation explicitly restricts the relative contributions of the nominal and learned commands through nonnegative blending coefficients that sum to unity. Consequently, the combined tactical command remains within the normalized action space, provided that both constituent commands satisfy the same bounds. Physical acceleration feasibility is subsequently addressed by the low-level NMPC safety tracker:\par}
+\begin{equation}
+\beta_n = \frac{1}{2}(\tilde{a}_{n,4} + 1) \in [0, 1], \qquad
+\mathbf{u}_n = (1 - \beta_n)\,\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n) + \beta_n\,\mathbf{u}_{\mathrm{SAC},n} \in [-1, 1]^3. \label{eq:gated_blend}
+\end{equation}
+
+The nominal geometric prior is determined using the current UAV position and cumulative data collection progress. Before satisfying the required data quota, the nominal command points toward a location directly above the IoT device at an altitude of $22$~m. After the quota is satisfied, the nominal direction points toward the final destination. This geometric guidance mechanism is shared with the NMPC-only baseline, although the baseline additionally caps its reference horizon according to the remaining distance to the target.
+
+To establish stable initial behavior, the actor's gate-head bias is initialized to $-2.2$, corresponding to a nominal deterministic gate activation of approximately $0.0121$. This initialization anchors the initial policy near the model-based prior, which achieves an energy efficiency of $3.043$~Mbit/kJ across the $15$-map validation set.
+
+During initial replay-buffer filling and critic-only warmup, the training procedure balances nominally anchored behavior with controlled exploration. Buffer filling continues for the initial $800$ interaction steps, while critic-only warmup spans ten episodes for four-jammer environments and twenty episodes for six-jammer environments. Actor and entropy-temperature updates remain frozen during critic-only warmup. Approximately $70\%$ of the warmup actions are sampled from the low-gate-initialized actor, while the remaining $30\%$ introduce clipped Gaussian exploratory maneuvers with gate values between $0.20$ and $0.625$.
+
+This initialization and exploration strategy encourages gradual learning of beneficial trajectory corrections without requiring the policy to discover the complete navigation strategy from the beginning. The confidence-gated architecture thereby provides a structured mechanism for selective, energy-aware intervention while retaining access to nominal model-based guidance.
+
+\section{Three-Phase Quantum-Inspired Experience Replay (QiER)}
+Experience replay enables off-policy reinforcement learning algorithms to reuse historical interactions during training, thereby improving the utilization of collected experience. Conventional uniform replay assigns equal sampling probability to every stored transition, irrespective of its learning significance. The proposed framework adopts quantum-inspired experience replay (QiER), following Li~\emph{et al.}~\cite{li2022path}, to dynamically adjust transition priorities according to temporal-difference (TD) errors, replay frequency, and training progress. Experience transitions are organized using a binary sum-tree structure, enabling priority updates and individual priority-based sampling with logarithmic computational complexity.
+
+The QiER mechanism operates through three phases: initialization, preparation, and measurement.
+
+\textbf{Initialization Phase:} Each newly collected transition is inserted into the replay buffer with an initial priority of unity and a replay count of zero. The buffer maintains historical interactions obtained through confidence-gated tactical planning and constrained NMPC execution. During the initial buffer-filling period, experiences are accumulated before gradient-based learning begins.
+
+\textbf{Preparation Phase:} Transition priorities are adjusted using quantum-inspired phase transformations. As defined in Equation~\eqref{eq:qier_phases}, the first phase angle depends on the magnitude of the TD error, representing the discrepancy between the estimated and target action values. The second phase angle incorporates the transition replay count and relative episode progress. Consequently, the priority adjustment accounts for both learning significance and the frequency with which an experience has already been utilized. Equation~\eqref{eq:qier_amp} defines the intermediate complex-valued transformation used in the Grover-like amplitude update. The resulting transition priority is calculated through the squared magnitude operation in Equation~\eqref{eq:qier_prio}, following which the replay count is incremented:
+\begin{align}
+\phi_1(k) &= \frac{\pi}{2}\tanh\!\left(\frac{|\delta_k|\pi}{\delta_{\max}}\right), \qquad
+\phi_2(k) = \frac{\mathrm{rt}_k}{\mathrm{rt}_{\max}}\frac{e}{N_{\mathrm{epi}}}\pi + \frac{\pi}{2}, \label{eq:qier_phases} \\
+\mathcal{P}_k &= \bigl(1 - e^{\mathrm{j}\phi_2(k)}\bigr)\!\left(1 - \frac{1 - e^{\mathrm{j}\phi_1(k)}}{2}\right), \label{eq:qier_amp} \\
+p_k &\leftarrow \frac{1}{2}\bigl|\mathcal{P}_k - e^{\mathrm{j}\phi_1(k)}\bigr|^2, \qquad \mathrm{rt}_k \leftarrow \mathrm{rt}_k + 1. \label{eq:qier_prio}
+\end{align}
+
+\textbf{Measurement Phase:} The updated priorities are converted into sampling probabilities using Equation~\eqref{eq:qier_prob}, with a prioritization exponent of $0.6$ and a numerical offset of $10^{-4}$. The offset prevents transitions with zero priority from becoming permanently inaccessible. Since nonuniform sampling modifies the distribution of training experiences, importance-sampling weights are applied during critic optimization. The importance-sampling exponent gradually increases from $0.4$ to $1.0$ throughout training. These weights are normalized by the maximum unnormalized weight within each mini-batch, as expressed in Equation~\eqref{eq:qier_is}, using a batch size of $128$ transitions:
+\begin{align}
+P(k) &= \frac{(p_k + \epsilon_q)^{\alpha_q}}{\sum_j (p_j + \epsilon_q)^{\alpha_q}}, \qquad
+\tilde{w}_k = \bigl(N_{\mathrm{buf}} P(k)\bigr)^{-\beta_{\mathrm{IS}}}, \label{eq:qier_prob} \\
+w_k &= \frac{\tilde{w}_k}{\max_{j \in \mathcal{B}_{\mathrm{batch}}} \tilde{w}_j}. \label{eq:qier_is}
+\end{align}
+
+Algorithm~\ref{alg:qier_sac_train} summarizes the complete offline training procedure, integrating con\-fi\-dence-gat\-ed action generation, altitude-priority NMPC execution, experience storage, SAC parameter updates, and quantum-inspired priority adjustment. The quantum-inspired transformations are implemented using classical numerical operations and do not require quantum computing hardware.
+
+\begin{algorithm}[htbp]
+\caption{Confidence-Gated Residual QiER-SAC Training}
+\label{alg:qier_sac_train}
+\singlespacing\small
+\begin{algorithmic}[1]
+\STATE Initialize 4D Actor $\pi_\phi$ (gate bias $-2.2$), Twin Critics $Q_{\theta_{1,2}}$, targets $\bar{\theta}_{1,2}$, $\alpha$, and QiER buffer $\mathcal{B}$.
+\FOR{episode $e = 1, \dots, N_{\mathrm{epi}}$}
+    \STATE Reset UAV $\mathbf{p}_0, \mathbf{v}_0$ and moving jammers; observe sorted $\mathbf{o}_0 \in \mathbb{R}^{16+6M}$.
+    \FOR{step $n = 0, \dots, N_{\max}-1$}
+        \STATE If total steps $\le 800$ or $e \le N_{\mathrm{act}}$, sample $70\%$ from $\pi_\phi(\cdot\mid\mathbf{o}_n)$ / $30\%$ exploratory; else sample $(\mathbf{u}_{\mathrm{SAC},n}, \tilde{a}_{n,4}) \sim \pi_\phi(\cdot\mid\mathbf{o}_n)$.
+        \STATE Map $\beta_n = 0.5(\tilde{a}_{n,4}+1)$, compute $\mathbf{u}_{\mathrm{nom}}$, and blend $\mathbf{u}_n = (1-\beta_n)\mathbf{u}_{\mathrm{nom}} + \beta_n \mathbf{u}_{\mathrm{SAC},n}$.
+        \STATE Build 5-step $\mathbf{p}_{\mathrm{ref}}$ and solve altitude-priority NMPC for $\mathbf{a}_n^*$.
+        \STATE Apply $\mathbf{a}_n^*$, observe $\mathbf{o}_{n+1}, r_n^{\mathrm{sh}}, d_n$; push to $\mathcal{B}$ ($p_k=1, \mathrm{rt}_k=0$).
+        \IF{total steps $> 800$ and $|\mathcal{B}| \ge B$}
+            \STATE Sample mini-batch ($B=128$) via QiER Measurement.
+            \STATE Update $\theta_{1,2}$ with $w_k$; update $\phi, \log\alpha$ only if $e > N_{\mathrm{act}}$; update $\bar{\theta}_{1,2}$.
+            \STATE Apply Grover update on $p_k$ and $\mathrm{rt}_k \leftarrow \mathrm{rt}_k + 1$ in $\mathcal{B}$.
+        \ENDIF
+    \ENDFOR
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+To distinguish the contribution of QiER from that of residual architectural anchoring, Chapter~\ref{chap:results} presents a controlled comparison between quantum-inspired and uniform experience replay under the same confidence-gated residual architecture. This ablation evaluates the empirical contribution of prioritized experience selection without attributing all observed performance improvements to the replay mechanism alone.
+
+\section{Altitude-Priority Euclidean-Constrained NMPC Safety Filter}
+The low-level controller of the proposed hierarchical framework employs an altitude-priority, Euclidean-constrained nonlinear model predictive control (NMPC) mechanism to translate normalized tactical commands into physically admissible acceleration inputs. Although the confidence-gated residual policy maintains bounded tactical actions, these bounds alone do not guarantee compliance with the physical flight constraints. Therefore, an explicit model-based safety layer is incorporated to account for the UAV dynamics and operational flight envelope.
+
+At each decision step, the blended tactical command is used to construct a sequence of reference waypoints over a finite prediction horizon. The prediction horizon consists of five steps, with a reference step length of $5.0$~m and a sampling interval of $0.2$~s. The projected-gradient NMPC controller minimizes the weighted position tracking error and control effort over this horizon, as formulated in Equation~\eqref{eq:nmpc_obj}. The position tracking and acceleration weighting matrices are selected as ten times the three-dimensional identity matrix and the identity matrix, respectively. This configuration prioritizes reference tracking while penalizing excessive acceleration:
+\begin{equation}
+\min_{\{\mathbf{a}_k\}_{k=0}^{N_{\mathrm{mpc}}-1}} \sum_{k=0}^{N_{\mathrm{mpc}}-1} \Bigl(\|\mathbf{p}_{k+1} - \mathbf{p}_{\mathrm{ref}}(n+k+1)\|_{\mathbf{Q}}^2 + \|\mathbf{a}_k\|_{\mathbf{R}}^2\Bigr), \label{eq:nmpc_obj}
+\end{equation}
+where $\mathbf{p}_{\mathrm{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\mathrm{step}}\mathbf{u}_n$ for $k = 1, \dots, N_{\mathrm{mpc}}$, subject to~\eqref{eq:kin_pos}--\eqref{eq:kin_vel}, $\|\mathbf{v}_{k+1}\|_2 \le V_{\max}$, $\|\mathbf{a}_k\|_2 \le A_{\max}$, and $Z_{\min} \le p_{k+1,z} \le Z_{\max}$, with $\mathbf{Q} = 10\mathbf{I}_3$ and $\mathbf{R} = 1\mathbf{I}_3$.
+
+The proposed safety mechanism employs an ordered projection procedure that explicitly considers the coupling between vertical and horizontal motion. First, the vertical acceleration component is restricted to its one-step altitude-admissible interval, calculated using the current altitude, vertical velocity, and prescribed altitude limits. This operation prioritizes satisfaction of the predicted successor altitude before allocating the remaining control authority to horizontal movement.
+
+Second, the selected vertical acceleration determines the remaining horizontal acceleration budget through the Euclidean acceleration constraint. The horizontal acceleration must simultaneously satisfy this budget and the successor-velocity constraint derived from the damped UAV dynamics. Geometrically, these requirements define two disks in the horizontal acceleration space. The controller uses radial projection and a ten-step bisection procedure to obtain a command within their intersection. Numerical safety margins of $10^{-4}\text{ m/s}^2$ and $2 \times 10^{-3}\text{ m/s}$ are incorporated into acceleration and velocity constraint handling, respectively, to reduce boundary violations caused by numerical inaccuracies.
+
+Third, when the horizontal constraint sets do not intersect for the initially selected vertical acceleration, an explicit vertical acceleration relaxation fallback is invoked. This mechanism adjusts the vertical component to recover joint feasibility where possible. Consequently, the analytical constraint satisfaction properties remain conditional on the existence of a jointly feasible acceleration command and successful projection into the corresponding constraint intersection.
+
+The controller operates according to a receding-horizon strategy, wherein only the first feasible acceleration command is executed before the optimization is repeated using updated environmental observations. Algorithm~\ref{alg:online_exec} summarizes this online execution procedure, including observation sorting, deterministic SAC inference, trust-gate transformation, convex blending, reference generation, and constrained acceleration execution. The complete controller achieves a measured average online computation time of $1.70$~ms per step in the nominal four-jammer scenario, corresponding to $0.85\%$ of the $200$~ms control interval.
+
+\begin{algorithm}[htbp]
+\caption{Online Gated Residual QiER-SAC-NMPC Execution}
+\label{alg:online_exec}
+\singlespacing\small
+\begin{algorithmic}[1]
+\STATE Load trained 4D actor $\phi^*$ and initialize altitude-priority NMPC tracker.
+\WHILE{not terminated and $n < N_{\max}$}
+    \STATE Observe sorted $\mathbf{o}_n$; evaluate $(\mathbf{u}_{\mathrm{SAC},n}, \tilde{a}_{n,4}) = \tanh(\boldsymbol{\mu}_{\phi^*}(\mathbf{o}_n))$.
+    \STATE Set $\beta_n = 0.5(\tilde{a}_{n,4}+1)$, compute $\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n)$, and blend $\mathbf{u}_n = (1-\beta_n)\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n) + \beta_n \mathbf{u}_{\mathrm{SAC},n}$.
+    \STATE Build 5-step $\mathbf{p}_{\mathrm{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\mathrm{step}}\mathbf{u}_n$ and solve altitude-priority NMPC for $\mathbf{a}_n^*$.
+\ENDWHILE
+\end{algorithmic}
+\end{algorithm}
+
+This hierarchical separation allows the learned policy to concentrate on energy-aware tactical decisions while the NMPC layer explicitly addresses physical flight feasibility under the adopted discrete-time dynamics.
+
+\section{Analytical Properties: Boundedness, Continuity, and One-Step Kinematic Invariance}
+This section establishes the analytical properties of the proposed confidence-gated residual policy and altitude-priority NMPC safety projection. The analysis distinguishes between boundedness at the tactical decision-making level and physical constraint satisfaction at the acceleration control level. Two propositions characterize these properties under the adopted discrete-time UAV dynamics.
+
+\begin{proposition}[Convex Residual Action Boundedness and Prior Continuity]\label{prop:bounded_prior}
+Let the nominal tactical command and the SAC-generated maneuver belong to the normalized action space $[-1, 1]^3$, and let the learned trust gate belong to the interval $[0, 1]$. The blended tactical command defined in Equation~\eqref{eq:gated_blend} remains within the same normalized action space.
+\end{proposition}
+
+\noindent\textbf{Proof:} The normalized action space is a convex set. Since the blending coefficients are nonnegative and sum to unity, every convex combination of the nominal and learned commands belongs to this set. Consequently, the Euclidean magnitude of the blended command cannot exceed $\sqrt{3}$.
+
+{\emergencystretch=1.5em Furthermore, subtracting the nominal command from the blended command expresses the residual deviation as the difference between the learned and nominal commands scaled by the trust gate. Since both commands belong to the bounded action space, their maximum Euclidean separation is $2\sqrt{3}$. The residual deviation is therefore bounded by a quantity that decreases linearly with the gate value and converges to zero as the gate approaches zero.\par}
+
+This property establishes continuous recovery of the nominal tactical direction when learned control authority decreases. However, tactical boundedness alone does not establish physical acceleration feasibility.\hfill$\blacksquare$
+
+{\emergencystretch=1.5em
+\begin{proposition}[One-Step Kinematic Invariance of Al\-ti\-tude-Pri\-or\-i\-ty Projection]\label{prop:one_step_invariance}
+Assume that the current UAV state satisfies the prescribed kinematic constraints, the al\-ti\-tude-ad\-mis\-si\-ble vertical acceleration interval is nonempty, and the horizontal acceleration and suc\-ces\-sor-ve\-loc\-i\-ty constraint disks possess a nonempty intersection for the selected vertical acceleration. Under these assumptions, successful projection produces an acceleration command satisfying the acceleration, suc\-ces\-sor-speed, and suc\-ces\-sor-al\-ti\-tude constraints.
+\end{proposition}\par}
+
+\noindent\textbf{Proof:} Restricting the vertical acceleration to its admissible interval ensures that the predicted successor altitude remains within the operational envelope. For the selected vertical component, projecting the horizontal acceleration into the joint disk intersection simultaneously satisfies the remaining acceleration budget and the successor-velocity constraint. Therefore, the applied acceleration and predicted successor state satisfy the prescribed one-step kinematic limits under the adopted dynamics.\hfill$\blacksquare$
+
+These propositions establish bounded tactical action generation, continuous recovery of nominal guidance, and conditional one-step physical feasibility. They do not establish unconditional recursive feasibility, since the required constraint intersection may become empty at subsequent time steps. Furthermore, the guarantees apply to the modeled dynamics and do not independently establish safety under unmodeled disturbances or real-world flight conditions.

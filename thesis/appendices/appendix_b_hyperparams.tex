@@ -1,0 +1,8 @@
+\chapter{HYPERPARAMETERS AND ARCHITECTURAL CONFIGURATION}
+\label{app:B}
+\begingroup\emergencystretch=3em
+
+This appendix documents the complete neural architecture, optimization hyperparameters, quantum-inspired experience replay (QiER) settings, altitude-priority NMPC safety projection parameters, and closed-loop software-in-the-loop (SIL) impairment settings used across all experiments. The six-jammer models train for $250$ curriculum episodes ($10\%$ nominal bootstrap, $15\%$ linear ramp, and $75\%$ full randomization) after initial buffer filling ($\le 800$ steps) and critic-only warmup ($10$ episodes for $M=4$ and $20$ episodes for $M=6$), while SIL robustness is evaluated without retraining over an extended $1,200$-step ($240$~s) horizon. Table~\ref{tab:app_hyperparams} summarizes these configuration values.
+\endgroup
+
+\input{tables/appendix_b_hyperparams}

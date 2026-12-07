@@ -1,0 +1,136 @@
+\chapter{SYSTEM MODELS AND PROBLEM FORMULATION}
+\label{chap:system_model}
+
+\section{Network Architecture and Operational Scenario}
+The considered system consists of a rotary-wing unmanned aerial vehicle (UAV), a ground-based Internet of Things (IoT) device, and a fleet of mobile predictive directional jammers operating within a three-dimensional environment. The UAV serves as a mobile data collection platform, receiving information from the IoT device through an air-to-ground wireless communication link while traveling toward a predefined destination. The primary operational objective is to collect sufficient data and complete the mission while minimizing unnecessary propulsion energy expenditure, reducing interference exposure, and satisfying physical flight constraints.
+
+The operational airspace has dimensions of $1000 \times 1000 \times 300\text{ m}^3$ along the three Cartesian axes. Although the maximum environmental height is $300$~m, the UAV is restricted to an operational altitude range of $20$--$100$~m. This distinction separates the overall simulation environment from the admissible flight envelope. The UAV begins its mission at position $(100, 100, 20)$~m and is required to reach the destination at $(800, 1000, 50)$~m. The ground IoT device is located at $(300, 400, 0)$~m. A minimum data collection quota of $4.0$~Mbit must be satisfied before mission completion, and destination arrival is determined using a Euclidean distance tolerance of $25.0$~m.
+
+The mission is modeled using a discrete-time representation with a sampling interval of $0.2$~s and a maximum horizon of $600$ control steps, corresponding to a maximum mission duration of $120$~s. At each control step, the UAV observes the available environmental information, determines its tactical movement, and executes a constrained acceleration command. The resulting movement affects communication quality, propulsion power consumption, and exposure to directional jamming.
+
+Two jammer deployment configurations are considered for performance evaluation. The nominal environment contains four mobile predictive directional jammers, while the generalization environment contains six jammers distributed across unseen randomized layouts. Separate policies are trained for the two jammer configurations. The six-jammer evaluation examines the ability of trained controllers to generalize to unfamiliar spatial arrangements rather than directly transferring a four-jammer policy to a higher jammer count.
+
+Approaching the IoT device can improve received signal strength and data acquisition but may also increase exposure to predictive interference. Evasive maneuvers can reduce interference exposure while increasing traveled distance and propulsion energy expenditure. These competing requirements motivate an adaptive trajectory planning framework that jointly considers communication performance, energy consumption, mission completion, and physical flight feasibility.
+
+\section{Three-Dimensional Quadrotor Kinematics and Hard Flight Constraints}
+The rotary-wing UAV is modeled as a three-dimensional dynamical system whose motion is governed by its position, velocity, and acceleration vectors. A discrete-time kinematic representation is adopted to facilitate reinforcement learning-based trajectory planning and nonlinear model predictive control (NMPC). At each time step $n$, the UAV position and velocity are represented by three-dimensional Cartesian vectors, while the acceleration vector serves as the physical control input. The discrete-time position and velocity updates are expressed as follows:
+\begin{align}
+\mathbf{p}_v(n+1) &= \mathbf{p}_v(n) + \mathbf{v}_v(n)\Delta t + \frac{1}{2}\mathbf{a}(n)\Delta t^2, \label{eq:kin_pos} \\
+\mathbf{v}_v(n+1) &= \mathbf{v}_v(n) + \bigl(\mathbf{a}(n) - k_d \mathbf{v}_v(n)\bigr)\Delta t. \label{eq:kin_vel}
+\end{align}
+
+Here, $\Delta t = 0.2$~s represents the sampling interval, and the aerodynamic damping coefficient is defined as $k_d = 0.05\text{ s}^{-1}$. The damping term accounts for velocity-dependent resistance that opposes UAV motion. This simplified representation captures translational motion without explicitly modeling rotor dynamics, attitude angles, and individual motor thrust, thereby reducing computational complexity during trajectory optimization.
+
+To maintain physically admissible flight, the UAV must satisfy hard constraints on its velocity magnitude, acceleration magnitude, and operational altitude. These constraints are defined as:
+\begin{equation}
+\|\mathbf{v}_v(n)\|_2 \le V_{\max}, \quad \|\mathbf{a}(n)\|_2 \le A_{\max}, \quad Z_{\min} \le p_{v,z}(n) \le Z_{\max}. \label{eq:kin_bounds}
+\end{equation}
+The maximum permissible velocity and acceleration are $15.0$~m/s and $5.0\text{ m/s}^2$, respectively, while the admissible altitude range extends from $20$~m to $100$~m.
+
+An important consideration in three-dimensional flight is the coupling between individual Cartesian components through Euclidean norm constraints. Independently restricting acceleration along each axis does not guarantee that the resultant acceleration remains within the prescribed limit. For example, simultaneous horizontal acceleration components of $4\text{ m/s}^2$ along both axes produce a resultant acceleration of approximately $5.66\text{ m/s}^2$, exceeding the permitted magnitude. A similar relationship applies to the velocity vector.
+
+Altitude constraints receive strict priority during safety projection because vertical motion directly determines compliance with the operational flight envelope. The vertical acceleration is first restricted according to the predicted successor altitude, after which the remaining horizontal acceleration and velocity budgets are determined. This ordered projection accounts for the coupling between horizontal and vertical motion while maintaining one-step kinematic feasibility under the stated feasibility assumptions.
+
+These physical constraints establish the foundation for the altitude-priority Euclidean-constrained NMPC safety mechanism developed in Chapter~\ref{chap:methodology}, where learned tactical commands are converted into physically admissible acceleration inputs.
+
+\section{Rotary-Wing Propulsion Power and Battery Depletion Model}
+Because onboard battery capacity limits both flight duration and maneuvering freedom, realistic trajectory evaluation requires an explicit model of rotary-wing propulsion power. Following Zeng~\emph{et al.}~\cite{zeng2019energy}, instantaneous propulsion power as a function of flight speed $v$ is expressed in Equation~\eqref{eq:prop_power} as the sum of blade profile power, induced power, and parasitic drag power:
+\begin{equation}
+P(v) = P_0\!\left(1 + \frac{3v^2}{U_{\text{tip}}^2}\right)
++ P_i \left(\sqrt{1 + \frac{v^4}{4v_0^4}} - \frac{v^2}{2v_0^2}\right)^{1/2}
++ \frac{1}{2} d_0 \rho s A v^3. \label{eq:prop_power}
+\end{equation}
+The first term represents blade profile power, which accounts for the aerodynamic drag encountered by the rotating blades and increases quadratically with speed relative to the rotor tip speed $U_{\mathrm{tip}} = 120$~m/s, with a hover baseline of $P_0 = 79.86$~W. The second term captures induced power, reflecting the power required to generate lift; it takes its maximum value of $P_i = 88.63$~W at hover (with mean rotor induced velocity $v_0 = 4.03$~m/s) and decreases as forward airflow assists lift generation. At zero speed, blade profile and induced terms combine to give a hovering power of $P_{\mathrm{hover}} = 168.49$~W. The third term models parasitic drag acting on the UAV airframe, parameterized by the fuselage drag ratio $d_0 = 0.6$, air density $\rho = 1.225\text{ kg/m}^3$, rotor solidity $s = 0.05$, and rotor disk area $A = 0.503\text{ m}^2$. Because parasitic drag scales with $v^3$, propulsion power exhibits a non-monotonic, U-shaped speed profile: hovering and very slow loitering are energy-intensive, moderate forward speeds reduce instantaneous power draw, and aggressive high-speed maneuvers rapidly increase power consumption.
+
+To track cumulative energy expenditure over the discrete-time mission, the per-step propulsion energy $E(n)$ is obtained by multiplying the propulsion power evaluated at the successor three-dimensional speed $\|\mathbf{v}_v(n+1)\|_2$ by the sampling interval $\Delta t = 0.2$~s. As formulated in Equation~\eqref{eq:batt_soc}, the normalized remaining battery state $b(n)$ starts at $b(0) = 1$ and decreases cumulatively against the total battery capacity $E_{\mathrm{batt}} = 30.0$~kJ, clamped at zero upon depletion:
+\begin{equation}
+E(n) = P\bigl(\|\mathbf{v}_v(n+1)\|_2\bigr)\Delta t,\;
+b(n) = \max\!\left(0,\; 1 - \sum_{k=0}^{n-1} \frac{E(k)}{E_{\mathrm{batt}}}\right), \label{eq:batt_soc}
+\end{equation}
+with $b(0) = 1$.
+
+As a modeling scope boundary, applying Zeng~\emph{et al.}'s steady-level forward-flight expression to the three-dimensional speed norm $\|\mathbf{v}_v(n+1)\|_2$ serves as an analytical propulsion surrogate. It does not separately model climb or descent aerodynamics, transient rotor acceleration dynamics, or onboard communication and avionics power draw. Within this scope, the model captures the primary speed-dependent energy trade-off between lingering near the IoT device for higher data volume and traversing the airspace at energy-efficient velocities.
+
+\section{Mobile Predictive Directional Jammer and Uplink Channel Model}
+The wireless communication environment incorporates a fleet of $M$ mobile ground-based directional jammers that actively track UAV movement and attempt to disrupt data transmission from the ground IoT device. Unlike conventional stationary interference sources, these jammers adjust their beam orientations according to predicted UAV positions. The predictive interference model adopted in this research follows the survival-aware framework introduced by Wang~\emph{et al.}~\cite{wang2026survival}.
+
+Each jammer obtains noisy measurements of the UAV position, where the observation noise follows a zero-mean Gaussian distribution with a standard deviation of $2.0$~m. A sliding observation window of ten consecutive time steps is maintained to estimate recent UAV motion. Using these observations, each jammer fits a second-order quadratic polynomial to the UAV trajectory and predicts its position one control step ahead. The accuracy of this prediction is quantified using the mission-averaged polynomial prediction error, as defined in Equation~\eqref{eq:e_poly}. This metric measures the average Euclidean distance between the predicted and actual UAV positions across all jammers and valid prediction steps. A larger prediction error indicates reduced tracking accuracy, although it does not necessarily imply lower interference exposure:
+\begin{equation}
+E_{\mathrm{poly}} = \frac{1}{|\mathcal{N}_{\mathrm{valid}}| M} \sum_{n \in \mathcal{N}_{\mathrm{valid}}} \sum_{m=1}^{M} \bigl\| \hat{\mathbf{p}}_v^m(n+1) - \mathbf{p}_v(n+1) \bigr\|_2. \label{eq:e_poly}
+\end{equation}
+
+The directional interference beam of each jammer is oriented toward the predicted UAV position. The angular difference between the beam direction and the actual UAV direction is represented by the off-axis angle. A smooth logistic beam gain function, defined in Equation~\eqref{eq:beam_gain}, models the variation in interference strength with angular displacement. The beam half-angle is set to $25^\circ$, with a steepness parameter of $20$. This formulation provides a gradual transition between stronger interference near the beam center and weaker interference outside the primary beam region:
+\begin{equation}
+G_{\mathrm{jam}}(\theta_{\mathrm{off}}^m) = \frac{1}{1 + \exp\bigl(-\kappa(\cos\theta_{\mathrm{off}}^m - \cos\theta_{\mathrm{th}})\bigr)}. \label{eq:beam_gain}
+\end{equation}
+
+The uplink communication channel between the IoT device and the UAV is represented using a line-of-sight (LoS) distance-dependent path-loss model. The received signal power decreases with increasing communication distance according to a path-loss exponent of $2.1$ and a reference channel gain of $5 \times 10^{-4}$. The IoT device transmits at $1.0$~W, while each jammer transmits at $3.0$~W. The additive noise power is set to $10^{-10}$~W. Equation~\eqref{eq:sinr} defines the signal-to-interference-plus-noise ratio (SINR) by accounting for the desired IoT signal, aggregate directional interference from all mobile jammers, and background noise:
+\begin{equation}
+\Gamma(n) = \frac{P_{\mathrm{IoT}}\rho_0 d_{v,i}(n)^{-\eta}}{\sigma^2 + P_{\mathrm{jam}}\rho_0 \sum_{m=1}^{M} d_{v,j}^m(n)^{-\eta} G_{\mathrm{jam}}(\theta_{\mathrm{off}}^m)}. \label{eq:sinr}
+\end{equation}
+
+The amount of data collected during each control interval is calculated using the Shannon capacity expression in Equation~\eqref{eq:rate}, with a communication bandwidth of $2$~MHz and a sampling interval of $0.2$~s. Consequently, data acquisition depends on both the UAV's distance from the IoT device and its exposure to predictive interference:
+\begin{equation}
+R(n) = B \log_2\bigl(1 + \Gamma(n)\bigr)\Delta t. \label{eq:rate}
+\end{equation}
+
+This coupled communication and interference model establishes a trade-off between approaching the IoT device, avoiding directional jamming, and limiting propulsion energy expenditure. The resulting data collection measurements provide the com\-mu\-ni\-ca\-tion-re\-lat\-ed component of the energy-aware optimization formulation developed in the subsequent section.
+
+\section{Energy-Aware Problem Formulation and Markovian State Representation}
+The trajectory planning problem is formulated to balance IoT data acquisition, propulsion energy consumption, interference avoidance, destination arrival, and physical flight feasibility. The primary evaluation metric is UAV propulsion energy efficiency (EE), expressed in Mbit/kJ, as defined in Equation~\eqref{eq:ee_metric}. The numerator represents the cumulative data collected throughout the mission, while the denominator represents the total propulsion energy consumed. Conversion factors of $10^{-6}$ and $10^{-3}$ convert bits into megabits and joules into kilojoules, respectively. Energy efficiency is averaged unconditionally across all evaluated episodes, including incomplete missions, to avoid excluding unsuccessful trajectories from performance comparisons:
+\begin{equation}
+\mathrm{EE} = \frac{10^{-6}\sum_{n=0}^{N-1} R(n)}{10^{-3}\sum_{n=0}^{N-1} P\bigl(\|\mathbf{v}_v(n+1)\|_2\bigr)\Delta t} \quad [\text{Mbit/kJ}]. \label{eq:ee_metric}
+\end{equation}
+
+Problem~(P1), presented in Equation~\eqref{eq:p1_obj}, is formulated as a multi-objective optimization surrogate rather than direct maximization of the fractional energy-efficiency metric. The objective incorporates normalized data utility, energy-efficiency shaping, jammer avoidance, navigation progress, constraint violation penalties, and propulsion power expenditure. The dependence of communication quality on UAV position, predictive jammer behavior, and nonlinear propulsion power results in a coupled, non-convex optimization problem:
+\begin{align}
+\text{(P1)} \quad \max_{\{\mathbf{a}(n)\}} \quad & \mathbb{E}\!\left[\sum_{n=0}^{N-1} \Bigl(\omega_d \bar{J}_{\mathrm{data}}(n) + r_{\mathrm{ee}}(n) + \omega_u \bar{J}_{\mathrm{unpred}}(n) \Bigr.\right. \nonumber \\
+&\qquad\qquad \Bigl.\left. -\, \omega_n \bar{J}_{\mathrm{nav}}(n) - \omega_c C_{\mathrm{viol}}(n) - \omega_e \frac{P(n)}{P_{\mathrm{hover}}}\Bigr)\right] \label{eq:p1_obj} \\
+\text{s.t.} \quad & \text{\eqref{eq:kin_pos}--\eqref{eq:kin_vel}}, \quad \|\mathbf{v}_v(n)\|_2 \le V_{\max}, \quad \|\mathbf{a}(n)\|_2 \le A_{\max}, \nonumber \\
+& Z_{\min} \le p_{v,z}(n) \le Z_{\max}, \quad \sum_{n} R(n) \ge R_{\mathrm{req}}, \quad \|\mathbf{p}_v(N) - \mathbf{p}_f\|_2 \le d_{\mathrm{tol}}. \nonumber
+\end{align}
+
+The normalized data utility rewards effective data acquisition while accounting for the mission quota. The dense energy-efficiency shaping term provides intermediate feedback encouraging productive data collection relative to energy expenditure. The unpredictability-related component represents jammer beam avoidance, whereas the navigation component accounts for distance and progress toward the destination. A binary constraint violation indicator penalizes pre-clipping violations of physical flight limits. Additionally, instantaneous propulsion power normalized by hovering power discourages energy-intensive maneuvering. The corresponding objective weights are provided in Table~\ref{tab:sys_params}.
+
+Mission success requires collecting at least $4.0$~Mbit and reaching within $25.0$~m of the destination before the maximum horizon of $600$ steps. Physical constraint violations are recorded separately from mission success. For battery-aware Residual and Direct SAC policies, depletion of the modeled $30$~kJ battery terminates the episode and incurs a penalty of $-25$. The NMPC-only and PPO-NMPC baselines treat battery depletion as non-terminating.
+
+To support adaptive decision-making, the residual controller employs the augmented observation vector defined in Equation~\eqref{eq:obs_vec}. The representation combines normalized UAV velocity, relative IoT and destination positions, sorted relative jammer positions and beam directions, remaining battery fraction, nominal tactical direction, data quota progress, normalized cumulative data, and IoT proximity. The nominal direction is calculated independently from the current UAV position, collected data, and mission targets before constructing the observation, thereby avoiding circular dependence on the learned policy:
+\begin{align}
+\mathbf{o}_n = \Bigl[ &\frac{\mathbf{v}_v}{V_{\max}},\, \frac{\mathbf{p}_v-\mathbf{p}_{\mathrm{IoT}}}{D_{\mathrm{mis}}},\, \frac{\mathbf{p}_v-\mathbf{p}_f}{D_{\mathrm{mis}}}, \nonumber \\
+& \Bigl\{\frac{\mathbf{p}_v-\mathbf{p}_j^m}{D_{\mathrm{mis}}},\, \mathbf{d}_j^m\Bigr\}_{m=1}^M,\, b(n), \nonumber \\
+& \mathbf{u}_{\mathrm{nom},n},\, q_{\mathrm{req}}(n),\, q_{\mathrm{tot}}(n),\, \rho_{\mathrm{IoT}}(n) \Bigr]^\top \in \mathbb{R}^{16+6M}, \label{eq:obs_vec}
+\end{align}
+where $D_{\mathrm{mis}} = \|\mathbf{p}_f - \mathbf{p}_0\|_2$, $q_{\mathrm{req}}(n) = \min(R_{\mathrm{tot}}/R_{\mathrm{req}}, 1)$, $q_{\mathrm{tot}}(n) = \min(R_{\mathrm{tot}}/50, 2)$, and $\rho_{\mathrm{IoT}}(n) = \exp(-\|\mathbf{p}_v - \mathbf{p}_{\mathrm{IoT}}\|_2/150)$.
+
+The resulting observation contains $16 + 6M$ features, corresponding to $40$ dimensions in four-jammer environments and $52$ dimensions in six-jammer environments. Direct SAC baselines omit the final six supplementary features, resulting in $34$-dimensional and $46$-dimensional observations, respectively. Although this augmentation improves the information available for sequential decision-making, strict Markovian sufficiency is not assumed because the complete jammer prediction history is not explicitly observed.
+
+Table~\ref{tab:sys_params} summarizes the system, communication, propulsion, jammer, and optimization parameters adopted throughout the proposed framework.
+
+\begin{table}[htbp]
+\centering
+\caption{Simulation, Channel, Jammer, Reward, and Propulsion Parameters}
+\label{tab:sys_params}
+\singlespacing\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Parameter} & \textbf{Symbol} & \textbf{Value} \\
+\midrule
+Airspace Volume & $X_{\max}\times Y_{\max}\times H_{\max}$ & $1000\times 1000\times 300\text{ m}^3$ \\
+Start / Destination & $\mathbf{p}_0,\; \mathbf{p}_f$ & $(100,100,20),\; (800,1000,50)\text{ m}$ \\
+IoT Node / Quota / Tol. & $\mathbf{p}_{\mathrm{IoT}},\; R_{\mathrm{req}},\; d_{\mathrm{tol}}$ & $(300,400,0)\text{ m},\; 4.0\text{ Mbit},\; 25.0\text{ m}$ \\
+Time Step / Horizon & $\Delta t,\; N_{\max}$ & $0.2\text{ s},\; 600$ \\
+Kinematic Limits & $V_{\max},\; A_{\max},\; k_d$ & $15.0\text{ m/s},\; 5.0\text{ m/s}^2,\; 0.05\text{ s}^{-1}$ \\
+Altitude Envelope & $[Z_{\min},\; Z_{\max}]$ & $[20,\; 100]\text{ m}$ \\
+Transmit Powers & $P_{\mathrm{IoT}},\; P_{\mathrm{jam}}$ & $1.0\text{ W},\; 3.0\text{ W}$ \\
+Channel Constants & $\rho_0,\; \eta,\; \sigma^2,\; B$ & $5\times 10^{-4},\; 2.1,\; 10^{-10}\text{ W},\; 2\text{ MHz}$ \\
+Jammer Fleet / Order & $M,\; k_{\mathrm{fit}},\; L_{\mathrm{obs}},\; \sigma_{\mathrm{obs}}$ & $4\text{ (nom.)}/6\text{ (gen.)},\; 2,\; 10,\; 2.0\text{ m}$ \\
+Jammer Beam & $\theta_{\mathrm{th}},\; \kappa$ & $25^\circ,\; 20$ \\
+NMPC Tracker & $N_{\mathrm{mpc}},\; L_{\mathrm{step}},\; Q,\; R$ & $5,\; 5.0\text{ m},\; 10\mathbf{I}_3,\; 1\mathbf{I}_3$ \\
+Reward Weights & $\omega_d,\; \omega_u,\; \omega_n,\; \omega_c,\; \omega_e$ & $1.0,\; 0.30,\; 0.20,\; 5.0,\; 0.12$ \\
+Hover / Profile / Ind. & $P_{\mathrm{hover}},\; P_0,\; P_i$ & $168.49\text{ W},\; 79.86\text{ W},\; 88.63\text{ W}$ \\
+Rotor \& Drag & $U_{\mathrm{tip}},\; v_0,\; d_0,\; \rho,\; s,\; A$ & $120\text{ m/s}$, $4.03\text{ m/s}$, $0.6$, $1.225\text{ kg/m}^3$, $0.05$, $0.503\text{ m}^2$ \\
+Battery Capacity & $E_{\mathrm{batt}}$ & $30.0\text{ kJ}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

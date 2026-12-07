@@ -1,0 +1,235 @@
+\chapter{SIMULATION RESULTS AND SOFTWARE-IN-THE-LOOP VALIDATION}
+\label{chap:results}
+
+\section{Experimental Setup, Hardware Platform, and Evaluation Protocol}
+\begingroup\emergencystretch=3em
+The experimental evaluation is designed to investigate the energy efficiency, mission reliability, physical constraint satisfaction, computational performance, and generalization capabilities of the proposed Confidence-Gated Residual QiER-SAC-NMPC framework. Online computational performance is measured using an Intel Core i5-12450H processor. The reported CPU execution time includes neural network inference, trust-gate transformation, reference horizon construction, and projected NMPC optimization. CPU-only online execution provides an indication of the computational requirements associated with resource-constrained UAV deployment, although actual onboard hardware performance requires separate validation.
+
+Two benchmark configurations are considered. The nominal environment consists of four mobile predictive directional jammers and uses Seed~42. The corresponding observation spaces contain $40$ features for residual SAC controllers and $34$ features for Direct SAC controllers. The second configuration investigates generalization across randomized six-jammer environments, employing observation spaces of $52$ and $46$ dimensions, respectively. Separate policies are trained for each jammer configuration.
+
+For the six-jammer experiments, a disjoint validation set comprising $15$ environmental layouts, generated using Seeds~$700$--$714$, is employed exclusively for post-warmup checkpoint selection. Generalization performance is subsequently evaluated using $30$ held-out test maps generated using Seeds~$500$--$529$. Both residual SAC variants are trained independently using five training seeds: $42$, $2032$, $2033$, $2034$, and $2035$. Evaluating each trained residual policy across all $30$ test maps produces $150$ evaluation rollouts per controller. The principal paired-map comparison uses Seed~42 for the non-residual learned baselines, with additional three-seed evaluations conducted to investigate their cross-seed variability.
+
+The proposed framework is compared against NMPC-only, the reproduced PPO-NMPC framework of Wang~\emph{et al.}~\cite{wang2026survival}, Direct QiER-SAC-NMPC, Direct Uniform-SAC-NMPC, and Residual Uniform-SAC-NMPC. Additional comparisons include particle swarm optimization (PSO) and task-level adaptations of the Intrinsic Belief Update Rule (IBUR) and State Unpredictable Optimal Control (SPOC) approaches introduced by Huang and Zhu~\cite{huang2021dynamic} and Qu~\emph{et al.}~\cite{qu2024optimal}, respectively. An unconstrained PPO-direct baseline is additionally included in the nominal benchmark.
+
+Mission-level propulsion energy efficiency, expressed in Mbit/kJ, serves as the primary performance metric. Energy efficiency is averaged unconditionally across evaluated episodes, including incomplete missions. Additional evaluation metrics include mission success rate, cumulative data acquisition, propulsion energy consumption, flight duration, constraint violations, and computational latency.
+
+Statistical significance is assessed using two-sided paired Student's $t$-tests across the $30$ held-out maps. Residual controller results are averaged across their five training seeds for each map before paired comparisons are performed. Holm--Bonferroni correction is applied across eight comparisons to account for multiple hypothesis testing. This evaluation protocol preserves map-level pairing while distinguishing environmental generalization from variability across independent training runs.
+
+\section{Nominal Four-Jammer Benchmark and Real-Time Computation Latency}
+The initial experimental evaluation examines the performance of the proposed framework in the nominal four-jammer environment using Seed~42. Table~\ref{tab:nominal_4jam} presents a comparative assessment of mission success, cumulative data acquisition, polynomial prediction error, traveled distance, flight duration, computational latency, acceleration, trajectory smoothness, constraint violations, propulsion energy consumption, and mission-level energy efficiency. Figures~\ref{fig:ch5_nom_3d}--\ref{fig:ch5_nom_radar} illustrate the corresponding three-dimensional trajectories, kinematic profiles, and data--energy tradeoffs.
+
+\begin{table}[htbp]
+\centering
+\caption{Unified Performance Comparison on Nominal Seed-42 Four-Jammer Scenario}
+\label{tab:nominal_4jam}
+\singlespacing\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{$E_{\mathrm{poly}}$} & \textbf{Dist.} & \textbf{Time} & \textbf{CPU} & \textbf{Avg Acc.} & \textbf{RMS Jerk} & \textbf{Viol.} & \textbf{Energy} & \textbf{EE} \\
+ & (\%) & (Mbit) & (m) & (m) & (s) & (ms) & (m/s$^2$) & (m/s$^3$) & & (kJ) & (Mbit/kJ) \\
+\midrule
+\textbf{Residual QiER-SAC-NMPC} & \textbf{100\%} & \textbf{33.78} & 3.83 & 1122.7 & 75.2 & 1.70 & 1.04 & 3.21 & \textbf{0} & 10.39 & \textbf{3.252} \\
+Residual Uniform-SAC-NMPC & 100\% & 33.53 & 3.83 & 1132.1 & 75.6 & 1.97 & 1.08 & 2.62 & 0 & 10.46 & 3.206 \\
+Direct QiER-SAC-NMPC & 100\% & 33.27 & 3.84 & 1155.7 & 77.8 & 1.71 & 1.26 & 2.26 & 0 & 10.74 & 3.099 \\
+Direct Uniform-SAC-NMPC & 100\% & 32.34 & 3.83 & 1154.9 & 77.6 & 1.46 & 1.58 & 3.34 & 0 & 10.70 & 3.022 \\
+Wang \emph{et al.} Repro (PPO-NMPC) & 100\% & 15.88 & 3.82 & 1132.7 & 75.8 & 2.37 & 0.92 & 1.32 & 0 & 10.47 & 1.516 \\
+NMPC-only & 100\% & 27.10 & 3.83 & 1120.3 & \textbf{74.8} & 0.98 & \textbf{0.89} & \textbf{1.16} & 0 & 10.35 & 2.619 \\
+PPO-direct$^{\dagger}$ & 0\% & 28.23 & 3.82 & 1144.7 & 120.0 & 0.42 & 0.55 & 0.16 & 2 & 15.33 & 1.842 \\
+PSO & 100\% & 21.57 & 3.83 & 1118.8 & \textbf{74.8} & 16.26 & 1.02 & 4.42 & 0 & \textbf{10.34} & 2.087 \\
+IBUR & 100\% & 22.92 & 3.87 & 1120.5 & 81.4 & 0.27 & 3.22 & 18.98 & 3 & 10.83 & 2.117 \\
+SPOC & 100\% & 23.07 & \textbf{3.85} & \textbf{1117.2} & 83.0 & \textbf{0.35} & 3.25 & 20.85 & 0 & 10.95 & 2.108 \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+\par\footnotesize{$^{\dagger}$ \texttt{PPO-direct} is carried over from an unconstrained baseline configuration without a kinematic safety filter.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{../paper/figures/fig_nominal_3d_trajectories.pdf}
+\caption{Nominal 4-jammer 3D flight trajectories under matched $a_z$-priority projected-NMPC parity (Seed~42).}
+\label{fig:ch5_nom_3d}
+\end{figure}
+
+The proposed Residual QiER-SAC-NMPC framework achieves the highest energy efficiency among the evaluated controllers, reaching $3.252$~Mbit/kJ while collecting $33.78$~Mbit of data and consuming $10.39$~kJ of propulsion energy. The UAV successfully completes the mission within $75.2$~s without any observed physical constraint violations. Compared with the NMPC-only baseline, which achieves $2.619$~Mbit/kJ, the proposed framework improves energy efficiency by $24.2\%$. Furthermore, it achieves an improvement of $114.5\%$ over the reproduced PPO-NMPC framework of Wang~\emph{et al.}~\cite{wang2026survival}, which records an energy efficiency of $1.516$~Mbit/kJ.
+
+The residual and direct SAC variants provide further insight into the individual contributions of architectural anchoring and experience replay. Residual Uniform-SAC-NMPC achieves $3.206$~Mbit/kJ, whereas Direct QiER-SAC-NMPC and Direct Uniform-SAC-NMPC achieve $3.099$ and $3.022$~Mbit/kJ, respectively. All four SAC-based controllers successfully complete the nominal mission without observed constraint violations. These results indicate that the combination of residual guidance and quantum-inspired experience replay provides the highest nominal energy efficiency under the evaluated configuration. However, the relatively small difference between the residual replay variants requires further investigation through multi-seed evaluation.
+
+Among the additional benchmark controllers, IBUR achieves an energy efficiency of $2.117$~Mbit/kJ but records three constraint violations. SPOC achieves $2.108$~Mbit/kJ without observed violations in the nominal scenario, while PSO achieves $2.087$~Mbit/kJ. Both IBUR and SPOC exhibit substantially higher root-mean-square jerk than the proposed controller, indicating more abrupt acceleration variations. The unconstrained PPO-direct baseline collects $28.23$~Mbit but fails to complete the mission within the prescribed $120$~s horizon, illustrating that successful data acquisition alone is insufficient for overall mission completion.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.93\textwidth]{../paper/figures/fig_nominal_kinematics.pdf}
+\caption{Nominal 4-jammer kinematic profiles (Seed~42): (a) flight speed $\|\mathbf{v}\|_2$, (b) acceleration magnitude $\|\mathbf{a}\|_2$, (c) altitude envelope $z \in [20, 100]$~m, and (d) instantaneous rotary-wing propulsion power $P(t)$.}
+\label{fig:ch5_nom_kin}
+\end{figure}
+
+The proposed controller requires an average CPU computation time of $1.70$~ms per decision step, including policy inference, trust-gate transformation, reference generation, and constrained NMPC optimization. This represents only $0.85\%$ of the available $200$~ms control interval. In comparison, PSO requires $16.26$~ms per step. Although both methods operate within the nominal control interval on average, the proposed architecture achieves substantially lower computational latency alongside higher energy efficiency.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.93\textwidth]{../paper/figures/fig_nominal_data_energy_radar.pdf}
+\caption{Nominal 4-jammer performance tradeoff (Seed~42): (a) cumulative IoT uplink data vs.\ $R_{\mathrm{req}}=4$~Mbit threshold, (b) cumulative propulsion energy, and (c) 5-axis normalized multi-metric radar chart.}
+\label{fig:ch5_nom_radar}
+\end{figure}
+
+Overall, the nominal benchmark demonstrates that the proposed framework improves data acquisition relative to propulsion energy expenditure while retaining reliable mission completion and computationally tractable constrained control. Nevertheless, these single-seed results establish nominal performance rather than statistically robust generalization, which is investigated in the subsequent experiments involving unseen six-jammer environments.
+
+\section{Unseen Six-Jammer Multi-Seed Generalization and Statistical Significance}
+To investigate the generalization capabilities of the proposed framework beyond the nominal environment, an extensive evaluation is conducted across $30$ previously unseen randomized six-jammer layouts generated using Seeds~$500$--$529$. Both residual SAC variants are evaluated using five independently trained policies, resulting in $150$ evaluation rollouts per residual controller. Table~\ref{tab:unseen_6jam} presents the comparative performance of the proposed framework and benchmark controllers in terms of mission success, data acquisition, propulsion energy consumption, energy efficiency, flight duration, physical constraint violations, and statistical significance. Figures~\ref{fig:ch5_res_learn}--\ref{fig:ch5_res_beta} illustrate the five-seed curriculum convergence, paired 30-map EE distributions, and selective trust-gate intervention.
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical Generalization Across 30 Unseen Paired Randomized 6-Jammer Scenarios (5-Seed Residual Mean $\pm$ 95\% CI)}
+\label{tab:unseen_6jam}
+\singlespacing\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{Energy} & \textbf{EE} & \textbf{Time} & \textbf{Viols} & \textbf{$p_{\mathrm{Holm}}$ (EE)} \\
+ & (\%) & (Mbit) & (kJ) & (Mbit/kJ) & (s) & (/ep) & vs.\ Res.\ QiER \\
+\midrule
+\textbf{Residual QiER-SAC-NMPC (5-Seed)} & $\mathbf{100.0 \pm 0.0}$ & $31.69 \pm 3.73$ & $10.48 \pm 0.04$ & $3.020 \pm 0.354$ & $75.8 \pm 0.3$ & $\mathbf{0.00 \pm 0.00}$ & -- \\
+Residual Uniform-SAC-NMPC (5-Seed) & $\mathbf{100.0 \pm 0.0}$ & $\mathbf{32.15 \pm 3.72}$ & $10.53 \pm 0.06$ & $\mathbf{3.043 \pm 0.343}$ & $76.4 \pm 0.5$ & $\mathbf{0.00 \pm 0.00}$ & 0.5648 \\
+NMPC-only & $\mathbf{100.0 \pm 0.0}$ & $29.45 \pm 3.30$ & $10.37 \pm 0.02$ & $2.839 \pm 0.316$ & $75.0 \pm 0.2$ & $\mathbf{0.00 \pm 0.00}$ & 6.62e-05 \\
+Direct QiER-SAC-NMPC & $86.7 \pm 12.9$ & $18.64 \pm 3.17$ & $12.37 \pm 0.75$ & $1.501 \pm 0.252$ & $89.7 \pm 5.1$ & $\mathbf{0.00 \pm 0.00}$ & $<10^{-4}$ \\
+Direct Uniform-SAC-NMPC & $93.3 \pm 9.5$ & $18.39 \pm 2.85$ & $12.08 \pm 0.69$ & $1.553 \pm 0.257$ & $87.8 \pm 5.0$ & $\mathbf{0.00 \pm 0.00}$ & $<10^{-4}$ \\
+Wang \emph{et al.} PPO-NMPC & $30.0 \pm 17.4$ & $17.71 \pm 1.71$ & $15.94 \pm 0.98$ & $1.145 \pm 0.139$ & $109.8 \pm 6.0$ & $\mathbf{0.00 \pm 0.00}$ & $<10^{-4}$ \\
+PSO & $\mathbf{100.0 \pm 0.0}$ & $27.94 \pm 2.82$ & $\mathbf{10.35 \pm 0.01}$ & $2.699 \pm 0.272$ & $\mathbf{74.9 \pm 0.1}$ & $\mathbf{0.00 \pm 0.00}$ & 4.85e-04 \\
+IBUR & $\mathbf{100.0 \pm 0.0}$ & $29.10 \pm 3.05$ & $10.87 \pm 0.01$ & $2.677 \pm 0.281$ & $81.7 \pm 0.1$ & $8.20 \pm 1.87$ & 4.85e-04 \\
+SPOC & $\mathbf{100.0 \pm 0.0}$ & $29.64 \pm 3.05$ & $10.97 \pm 0.02$ & $2.701 \pm 0.278$ & $83.1 \pm 0.2$ & $1.50 \pm 0.61$ & 6.14e-04 \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+\par\footnotesize{Note: \texttt{Direct QiER-SAC-NMPC}, \texttt{Direct Uniform-SAC-NMPC}, and \texttt{Wang et al. PPO-NMPC} reflect single-seed (Seed~42) evaluations across the $30$ paired maps, whereas Table~\ref{tab:ablation_seeds} reports $3$-seed cross-seed Mean $\pm$ SD (versus $5$ seeds for residual methods).}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{../paper/figures/fig_residual_learning_curves.pdf}
+\caption{Five-seed ($42, 2032, 2033, 2034, 2035$) 6-jammer curriculum convergence (Mean $\pm$ 95\% Student-$t$ CI): (a) 15-map validation EE against the matched \texttt{NMPC-only} validation prior ($3.043$~Mbit/kJ) and (b) selective trust-gate activation ($\bar{\beta}_t$ and $\max\,\beta_t$).}
+\label{fig:ch5_res_learn}
+\end{figure}
+
+The proposed Residual QiER-SAC-NMPC framework achieves a mission success rate of $100.0\%$ across all $150$ evaluation rollouts, with zero observed physical constraint violations. The controller achieves a mean propulsion energy efficiency of $3.020 \pm 0.354$~Mbit/kJ, reported with a $95\%$ confidence interval across the paired test maps. Furthermore, the cross-seed energy-efficiency standard deviation of $0.165$~Mbit/kJ indicates relatively consistent performance across the five independently trained policies.
+
+Compared with NMPC-only, which achieves $2.839$~Mbit/kJ, the proposed framework improves energy efficiency by $6.4\%$. Cumulative data acquisition increases from $29.45$~Mbit to $31.69$~Mbit, representing an improvement of approximately $7.6\%$, while propulsion energy consumption remains comparable at $10.37$~kJ and $10.48$~kJ, respectively. The proposed framework achieves higher energy efficiency on $27$ of the $30$ held-out maps, with a median improvement of $0.172$~Mbit/kJ. A two-sided paired Student's $t$-test with Holm--Bonferroni correction yields an adjusted $p$-value of $6.62 \times 10^{-5}$, establishing a statistically significant improvement over the nominal controller under the adopted evaluation protocol.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{../paper/figures/fig_residual_30map_comparison.pdf}
+\caption{Paired EE distribution across 30 unseen randomized 6-jammer test scenarios (Seeds~500--529), showing completion rates and violations; boxes denote IQR, whiskers $1.5\times\text{IQR}$, black diamonds means, and dots the 30 per-map values (5-seed averaged for residual methods).}
+\label{fig:ch5_res_30map}
+\end{figure}
+
+The observed trust-gate behavior provides additional insight into the contribution of residual architectural anchoring. Across the $150$ evaluation rollouts, the mean of the episode-level average gate activations is $0.121$, assigning approximately $88\%$ of the average blending weight to the nominal prior. Rather than continuously replacing the model-based navigation strategy, the learned controller introduces selective tactical adjustments. This behavior enables localized improvements in data acquisition while retaining the underlying nominal guidance mechanism.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{../paper/figures/fig_residual_beta_trajectory.pdf}
+\caption{Highest-gain unseen Seed~523 rollout comparing matched \texttt{NMPC-only} ($3.130$~Mbit/kJ) and Residual QiER-SAC-NMPC ($3.703$~Mbit/kJ; $\bar{\beta}_t = 0.112$, $\max\,\beta_t = 0.628$): (a) 2D path with jammer beam cones and high-gate IoT dip ($\beta_t \ge 0.25$), and (b) trust gate $\beta_t$ co-localized with instantaneous throughput peaks.}
+\label{fig:ch5_res_beta}
+\end{figure}
+
+In contrast, controllers that generate tactical references directly from learned policies exhibit substantial performance degradation in the unseen environments. The single-seed Direct QiER-SAC-NMPC baseline achieves a mission success rate of $86.7\%$ and an energy efficiency of $1.501$~Mbit/kJ. The reproduced PPO-NMPC baseline achieves only $30.0\%$ mission success and $1.145$~Mbit/kJ. Although both controllers record zero observed constraint violations in these evaluations, their reduced mission completion rates demonstrate that physical feasibility alone does not ensure effective navigation in unfamiliar environments.
+
+The task-level IBUR and SPOC adaptations achieve successful mission completion but record averages of $8.20$ and $1.50$ physical constraint violations per episode, respectively. These results highlight the importance of evaluating mission reliability and physical feasibility independently.
+
+Residual Uniform-SAC-NMPC achieves a slightly higher mean energy efficiency of $3.043$~Mbit/kJ, with no statistically significant difference relative to Residual QiER-SAC-NMPC. Consequently, the generalization results provide stronger evidence for the contribution of residual architectural anchoring than for the superiority of quantum-inspired replay alone. Overall, the proposed framework demonstrates reliable mission completion, statistically supported energy-efficiency improvements over NMPC-only, and consistent constrained execution across the evaluated unseen six-jammer environments.
+
+\section{Controlled Ablation Study: Residual Anchoring vs. Direct DRL and QiER vs. Uniform Replay}
+A controlled ablation study is conducted to distinguish the contributions of confidence-gated residual architectural anchoring and quantum-inspired experience replay to the performance of the proposed framework. The evaluation compares residual and direct SAC-based controllers employing either QiER or uniform experience replay. Table~\ref{tab:ablation_seeds} summarizes the cross-seed performance of these variants across the unseen six-jammer environments, and Figure~\ref{fig:ch5_per_map_delta} shows the per-scenario paired EE advantage across the $30$ unseen maps.
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-Seed 6-Jammer Robustness Across Unseen Randomized Scenarios (Mean $\pm$ SD Across Seeds)}
+\label{tab:ablation_seeds}
+\singlespacing\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.45cm}*{5}{>{\centering\arraybackslash}X}@{}}
+\toprule
+\textbf{Method} & \textbf{Seeds} & \textbf{Succ.} & \textbf{Data} & \textbf{EE} & \textbf{Viols} \\
+ & & (\%) & (Mbit) & (Mbit/kJ) & (/ep) \\
+\midrule
+\textbf{Residual QiER-SAC-NMPC} & 5 & $\mathbf{100.0 \pm 0.0}$ & $31.69 \pm 2.02$ & $3.020 \pm 0.165$ & $\mathbf{0.000}$ \\
+Residual Uniform-SAC-NMPC & 5 & $\mathbf{100.0 \pm 0.0}$ & $\mathbf{32.15 \pm 2.07}$ & $\mathbf{3.043 \pm 0.177}$ & $\mathbf{0.000}$ \\
+Direct QiER-SAC-NMPC & 3 & $86.7 \pm 3.3$ & $20.00 \pm 1.58$ & $1.644 \pm 0.127$ & $\mathbf{0.000}$ \\
+Direct Uniform-SAC-NMPC & 3 & $81.1 \pm 11.7$ & $18.81 \pm 0.82$ & $1.537 \pm 0.054$ & $0.011$ \\
+Wang \emph{et al.} PPO-NMPC & 3 & $66.7 \pm 32.1$ & $17.97 \pm 1.49$ & $1.437 \pm 0.269$ & $\mathbf{0.000}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Residual Anchoring versus Direct DRL:}
+The first comparison investigates the effect of incorporating nominal model-based guidance into the learned tactical planning process. In the primary unseen-map benchmark, Residual QiER-SAC-NMPC achieves $100.0\%$ mission success and a mean energy efficiency of $3.020$~Mbit/kJ. In contrast, the single-seed Direct QiER-SAC-NMPC baseline achieves $86.7\%$ mission success and $1.501$~Mbit/kJ, while the reproduced PPO-NMPC baseline achieves only $30.0\%$ mission success. Despite retaining constrained low-level NMPC execution, these direct policy architectures exhibit reduced navigation reliability in unfamiliar jammer configurations.
+
+The additional cross-seed evaluation supports this observation. Across three independently trained policies, Direct QiER-SAC-NMPC achieves a mean mission success rate of $86.7\%$, whereas the reproduced PPO-NMPC baseline achieves $66.7\%$, with substantial cross-seed variability. Both residual SAC variants maintain $100.0\%$ mission success across five training seeds. These findings suggest that nominal prior anchoring is a major contributor to reliable generalization, allowing the learned policy to concentrate on selective trajectory improvements rather than independently discovering the complete navigation strategy.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{../paper/figures/fig_6j_per_map_delta.pdf}
+\caption{Ordered per-scenario paired EE advantage ($\Delta\mathrm{EE}$) of 5-seed Residual QiER-SAC-NMPC over matched \texttt{NMPC-only} across Seeds~500--529 ($27/30$ wins, median $+0.172$~Mbit/kJ, max $+0.797$~Mbit/kJ on Seed~517).}
+\label{fig:ch5_per_map_delta}
+\end{figure}
+
+\textbf{Quantum-Inspired versus Uniform Experience Replay:}
+The second comparison investigates the contribution of QiER independently of residual anchoring. In the nominal four-jammer benchmark, Residual QiER achieves an energy efficiency of $3.252$~Mbit/kJ compared with $3.206$~Mbit/kJ for Residual Uniform. Similarly, Direct QiER achieves $3.099$~Mbit/kJ compared with $3.022$~Mbit/kJ for Direct Uniform. These results demonstrate a modest nominal advantage associated with quantum-inspired replay.
+
+However, this advantage does not consistently extend to the unseen six-jammer benchmark. Across five training seeds, Residual Uniform achieves a mean energy efficiency of $3.043 \pm 0.343$~Mbit/kJ, slightly exceeding the $3.020 \pm 0.354$~Mbit/kJ obtained by Residual QiER. The Holm-adjusted $p$-value of $0.5648$ indicates that the observed difference is not statistically significant. Both residual variants maintain complete mission success without observed physical constraint violations.
+
+Nevertheless, Residual QiER exhibits marginally lower mean propulsion energy consumption, shorter mission duration, and a lower observed cross-seed energy-efficiency standard deviation of $0.165$~Mbit/kJ compared with $0.177$~Mbit/kJ for Residual Uniform. These differences indicate potentially beneficial secondary characteristics but do not independently establish statistical superiority.
+
+Overall, the ablation results provide stronger empirical support for confidence-gated residual architectural anchoring than for the choice of experience replay mechanism. Although QiER offers modest advantages in the nominal benchmark, its superiority under unseen environmental configurations is not established. The principal contribution of the proposed framework therefore lies in integrating nominal guidance, selective learned intervention, energy-aware tactical planning, and constrained physical execution.
+
+\section{Closed-Loop Software-in-the-Loop (SIL) Impairment Validation and Scope Limitations}
+To investigate controller robustness beyond idealized simulation conditions, a closed-loop software-in-the-loop (SIL) evaluation is conducted under simultaneous sensing, communication, and actuation impairments. The previously trained six-jammer policies are evaluated without additional training or parameter adaptation. The maximum mission horizon is extended to $1,200$ control steps, corresponding to $240$~s, consistent with the duration of Scenario~A considered by Wang~\emph{et al.}~\cite{wang2026survival}.
+
+The impairment configuration incorporates position measurement noise of $2.5$~m, progressive position bias drift of $0.02$~m per step, approximately $10\%$ packet loss, a two-step control delay, and first-order actuator lag with a coefficient of $0.65$ and an actuation scaling factor of $0.92$. These simultaneous disturbances introduce discrepancies between observed states, commanded accelerations, and executed UAV motion, thereby providing a more challenging closed-loop evaluation environment.
+
+Table~\ref{tab:sil_validation} and Figure~\ref{fig:ch5_sil} summarize the SIL performance of the proposed framework and selected benchmark controllers. Across five independent training seeds, Residual QiER-SAC-NMPC maintains $100\%$ destination arrival in the nominal six-jammer scenario, achieving an average energy efficiency of $2.462$~Mbit/kJ compared with $2.213$~Mbit/kJ for NMPC-only. This corresponds to an improvement of approximately $11.3\%$. Across ten unseen six-jammer layouts generated using Seeds~$500$--$509$, the proposed framework maintains $100\%$ destination arrival and achieves an energy efficiency of $2.834 \pm 0.601$~Mbit/kJ, exceeding the NMPC-only baseline by approximately $3.0\%$.
+
+\begin{table}[htbp]
+\centering
+\caption{Closed-Loop SIL Impairment Validation (6 Jammers, $\le 1200$ Steps)}
+\label{tab:sil_validation}
+\singlespacing\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Arr.} & \textbf{Data} & \textbf{EE} & \textbf{Steps} & \textbf{Loss} & \textbf{Alt.} & \textbf{$\bar{\beta}_t$/$\max\beta_t$} \\
+ & (\%) & (Mbit) & (Mbit/kJ) & & (\%) & (m) & \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{(a) Nominal 6-Jammer (Seed 42)}} \\
+Res. QiER (Seed 42) & 100\% & 23.74 & 2.270 & 379 & 11.6\% & [20, 55] & 0.117 / 0.336 \\
+\textbf{Res. QiER (5-Seed)} & 100\% & 26.23 & 2.462 & 386 & 11.5\% & [20, 55] & 0.120 / 0.845 \\
+NMPC-only & 100\% & 23.04 & 2.213 & 377 & 11.7\% & [20, 50] & -- \\
+Direct QiER & 100\% & 7.85 & 0.688 & 421 & 11.6\% & [20, 45] & -- \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{(b) 10-Map Unseen Evaluation (Seeds 500--509, Mean $\pm$ 95\% CI)}} \\
+Res. QiER (Seed 42) & $100\pm0$ & $28.92\pm6.10$ & $2.757\pm0.582$ & 380 & 9.6\% & [20, 52] & 0.114 / 0.464 \\
+\textbf{Res. QiER (5-Seed)} & $100\pm0$ & $29.92\pm6.30$ & $2.834\pm0.601$ & 383 & 9.7\% & [20, 56] & 0.117 / 0.824 \\
+NMPC-only & $100\pm0$ & $28.73\pm5.78$ & $2.751\pm0.554$ & 378 & 9.7\% & [20, 50] & -- \\
+Direct QiER & $90\pm23$ & $22.33\pm6.44$ & $1.471\pm0.407$ & 570 & 9.5\% & [20, 89] & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{../paper/figures/fig_sil_validation.pdf}
+\caption{Closed-loop SIL validation on 6-jammer Seed~42 under simultaneous sensing noise, 10\% packet drop, 2-step control delay, and 1st-order actuator lag ($\alpha=0.65$, scale $0.92$): (a) 3D SIL trajectories, (b) cumulative data and rate, and (c) trust gate $\beta_t$ and SINR.}
+\label{fig:ch5_sil}
+\end{figure}
+
+In contrast, Direct QiER-SAC-NMPC achieves only $90\%$ destination arrival and $1.471$~Mbit/kJ in the unseen SIL evaluation. These findings provide additional evidence that nominal architectural anchoring contributes to reliable navigation under combined operational impairments.
+
+Despite successful destination arrival, the SIL experiments reveal important limitations regarding physical constraint satisfaction. The five-seed residual controller records mean pre-clipping constraint violation counts of $116.4$ and $117.0$ in the nominal and unseen evaluations, respectively. The simulator employs state clamping to maintain the prescribed flight envelope following disturbance-induced violations. Consequently, the resulting bounded trajectories cannot be interpreted as evidence that the controller independently guarantees constraint satisfaction under external disturbances. This observation is consistent with the analytical scope of Proposition~\ref{prop:one_step_invariance}, which establishes conditional one-step feasibility under the adopted model rather than unconditional disturbance-robust safety.
+
+Several additional limitations remain. The experimental validation is entirely simulation-based and employs a simplified line-of-sight communication model and fixed-structure polynomial jammer predictor. Furthermore, propulsion energy is estimated using a steady-level forward-flight power expression evaluated at three-dimensional speed, without separately modeling vertical-flight aerodynamics, transient rotor dynamics, or auxiliary electrical consumption. Separate policies are trained for four-jammer and six-jammer environments, limiting claims regarding generalization across different jammer counts.
+
+Overall, the SIL results demonstrate promising closed-loop navigation reliability and energy-efficiency improvements under the specified simulated impairments. Nevertheless, hardware-in-the-loop experiments, embedded controller deployment, physical flight testing, and measured battery consumption are necessary before establishing practical operational safety and real-world energy-efficiency performance.
+\endgroup

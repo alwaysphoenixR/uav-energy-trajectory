@@ -1,0 +1,8 @@
+\chapter{PER-SCENARIO UNSEEN 6-JAMMER GENERALIZATION OUTCOMES}
+\label{app:A}
+\begingroup\emergencystretch=3em
+
+This appendix presents the per-scenario generalization results across all $30$ held-out six-jammer test maps generated using Seeds~$500$--$529$. Each map evaluates the five independently trained Residual QiER\-SAC\-NMPC and Residual Uniform\-SAC\-NMPC policies ($150$ rollouts per controller) alongside the matched altitude-priority \texttt{NMPC-only} prior under identical initial conditions, jammer trajectories, and physical constraints. Table~\ref{tab:app_30maps} reports the Seed~42 and five-seed average outcomes, showing higher energy efficiency on $27$ of the $30$ maps (median $\Delta\mathrm{EE} = +0.172$~Mbit/kJ, maximum $+0.797$~Mbit/kJ on Seed~517) with zero observed physical constraint violations.
+\endgroup
+
+\input{tables/appendix_a_30maps}

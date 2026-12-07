@@ -1,0 +1,24 @@
+\begin{table}[htbp]
+\centering
+\caption{Hyperparameters and Architectural Configuration for Residual QiER-SAC-NMPC and Baselines}
+\label{tab:app_hyperparams}
+\singlespacing\footnotesize
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Component / Parameter} & \textbf{Value / Specification} \\
+\midrule
+Policy / Critic Architecture & 2-layer MLP ($128 \times 128$, ReLU), squashed Gaussian 4D actor $[\mathbf{u}_{\mathrm{SAC}}, \beta_{\mathrm{raw}}]$ \\
+Residual Observation Dimension & $40$-dim ($M=4$ jammers), $52$-dim ($M=6$ jammers), distance-sorted jammers \\
+Gate Bias Initialization & $\beta_{\mathrm{raw}}$ bias $= -2.2$ ($\beta_0 \approx 0.012$), init $\log\sigma = [-1.0,-1.0,-1.0,-0.8]$ \\
+Learning Rates (Cosine Decay) & Actor $\eta_\pi: 1.5\times 10^{-4}\to 5\times 10^{-5}$; Critic $\eta_Q: 3\times 10^{-4}\to 1\times 10^{-4}$ \\
+SAC Entropy / Regularization & Target entropy $\mathcal{H}_{\mathrm{targ}} = -2.0$, $\alpha_{\min} = 0.015$, grad clip $\|\nabla\|_2 \le 1.0$ \\
+Training Curriculum (6j, 250 ep) & 25 nominal bootstrap eps, 38 linear ramp eps, 187 full-random eps; 20 Critic-Warmup eps \\
+Gate \& Smoothness Penalties & $\omega_\beta = 0.04$ ($\beta_t^2$), $\omega_{\Delta u} = 0.08$ ($\|\mathbf{u}_t - \mathbf{u}_{t-1}\|_2^2$) \\
+QiER Priority \& IS Annealing & Capacity $50\text{k}$ ($M=4$) / $40\text{k}$ ($M=6$), $\alpha_q = 0.6$, $\epsilon_q = 10^{-4}$, $\beta_{\mathrm{IS}}: 0.4 \to 1.0$, batch $128$ \\
+NMPC $a_z$-Priority Filter & 5-step horizon ($L_{\text{step}}=5.0$~m), radial + 10-step bisection, margins $10^{-4}$~m/s$^2$ \& $2\!\times\!10^{-3}$~m/s, $a_z$ fallback \\
+SIL Impairments (1,200 steps) & $\sigma_p=2.5$~m, drift $0.02$~m/step, $\approx 10\%$ packet loss, 2-step delay, lag $\alpha=0.65$, scale $0.92$ \\
+\bottomrule
+\end{tabular}}
+\end{table}

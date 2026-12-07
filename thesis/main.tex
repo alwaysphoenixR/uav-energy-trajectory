@@ -1,0 +1,167 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ==============================================================================
+% NIT RAIPUR B.TECH. THESIS PREAMBLE (Strictly matching Thesis_Guidelines.docx)
+% ==============================================================================
+\usepackage[a4paper,left=3.75cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{setspace}
+\usepackage[document]{ragged2e}
+\usepackage[explicit]{titlesec}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage[chapter]{algorithm}
+\usepackage{algorithmic}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{appendix}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+% Toggle 15pt <-> 14pt chapter title size here in one place
+\newcommand{\chapheadsize}{\fontsize{15pt}{18pt}\selectfont}
+
+% 1.5 line spacing, zero first-line indent, double-space gap between paragraphs
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.0\baselineskip}
+
+% Roman chapter numerals (CHAPTER I, CHAPTER II, ...) with Arabic sub-numbers (1.1, Figure 5.1, Table 5.1, Eq. 3.1)
+\renewcommand{\chaptername}{CHAPTER}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{chapter}.\arabic{section}.\arabic{subsection}}
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+\renewcommand{\thealgorithm}{\arabic{chapter}.\arabic{algorithm}}
+
+% Chapter, Section, Subsection formatting per NIT Raipur guidelines
+\titleformat{\chapter}[display]
+  {\centering\chapheadsize\bfseries}
+  {\MakeUppercase{\chaptername\ \thechapter}}
+  {0.4\baselineskip}
+  {\MakeUppercase{#1}}
+\titleformat{name=\chapter,numberless}[display]
+  {\centering\chapheadsize\bfseries}
+  {}
+  {0pt}
+  {\MakeUppercase{#1}}
+\titlespacing*{\chapter}{0pt}{0pt}{2.2\baselineskip}
+
+\titleformat{\section}
+  {\raggedright\fontsize{12pt}{15pt}\selectfont\bfseries}
+  {\thesection}
+  {1em}
+  {\MakeUppercase{#1}}
+\titlespacing*{\section}{0pt}{2.2\baselineskip}{0.8\baselineskip}
+
+\titleformat{\subsection}
+  {\raggedright\fontsize{12pt}{15pt}\selectfont\bfseries}
+  {\thesubsection}
+  {1em}
+  {#1}
+\titlespacing*{\subsection}{0pt}{1.5\baselineskip}{0.5\baselineskip}
+
+% Captions: single-spaced, centered; Table captions above, Figure captions below
+\captionsetup{font={small},labelfont=bf,singlelinecheck=false,justification=centering}
+\captionsetup[table]{position=top,skip=4pt}
+\captionsetup[figure]{position=bottom,skip=6pt}
+
+% Frontmatter titles
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\renewcommand{\listtablename}{LIST OF TABLES}
+
+% Pagination centered at bottom, no running headers
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[C]{\thepage}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+  \fancyfoot[C]{\thepage}
+}
+
+% Analytical theorem environment
+\newtheorem{proposition}{Proposition}[chapter]
+\renewcommand{\theproposition}{\arabic{chapter}.\arabic{proposition}}
+
+\begin{document}
+
+% ==============================================================================
+% FRONT MATTER (Unnumbered Cover/Title/Declaration/Certificate; Roman i, ii, ...)
+% ==============================================================================
+% \include{frontmatter/cover}
+\include{frontmatter/titlepage}
+\include{frontmatter/declaration}
+\include{frontmatter/certificate}
+
+\clearpage
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\include{frontmatter/acknowledgements}
+\include{frontmatter/abstract}
+
+\clearpage
+\addcontentsline{toc}{chapter}{TABLE OF CONTENTS}
+{\emergencystretch=3em\tableofcontents}
+
+\clearpage
+\addcontentsline{toc}{chapter}{LIST OF FIGURES}
+\listoffigures
+
+\clearpage
+\addcontentsline{toc}{chapter}{LIST OF TABLES}
+\listoftables
+
+\include{frontmatter/list_of_appendices}
+\include{frontmatter/abbreviations}
+
+% ==============================================================================
+% MAIN BODY (Arabic numbering starting cleanly at Page 1 of Chapter I)
+% ==============================================================================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\include{chapters/ch1_introduction}
+\include{chapters/ch2_literature_review}
+\include{chapters/ch3_system_model}
+\include{chapters/ch4_methodology}
+\include{chapters/ch5_results}
+\include{chapters/ch6_conclusion}
+
+% ==============================================================================
+% REFERENCES, APPENDICES & RESEARCH PUBLICATIONS
+% ==============================================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{REFERENCES}
+\renewcommand{\bibname}{REFERENCES}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\clearpage
+\appendix
+\renewcommand{\chaptername}{APPENDIX}
+\renewcommand{\thechapter}{\Alph{chapter}}
+\renewcommand{\thetable}{\Alph{chapter}.\arabic{table}}
+\renewcommand{\thefigure}{\Alph{chapter}.\arabic{figure}}
+\renewcommand{\theequation}{\Alph{chapter}.\arabic{equation}}
+
+\include{appendices/appendix_a_30scenarios}
+\include{appendices/appendix_b_hyperparams}
+
+% \include{list_of_papers}
+
+\end{document}

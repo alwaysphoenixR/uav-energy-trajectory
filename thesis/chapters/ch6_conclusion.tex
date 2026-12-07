@@ -1,0 +1,47 @@
+\chapter{SUMMARY AND CONCLUSION}
+\label{chap:conclusion}
+\begingroup\emergencystretch=3em
+
+\section{Summary of Contributions}
+This research presented a Confidence-Gated Residual QiER-SAC-NMPC framework for energy-efficient and survival-aware three-dimensional UAV trajectory planning in IoT-assisted data collection environments subjected to mobile predictive directional jamming. The proposed methodology integrates rotary-wing propulsion energy modeling, adaptive tactical decision-making, nominal model-based guidance, and explicit physical constraint handling within a unified hierarchical control architecture.
+
+The primary contribution is a two-layer control framework that separates high-level energy-aware tactical planning from low-level constrained trajectory execution. The high-level soft actor-critic policy generates a four-dimensional action comprising three maneuver components and a scalar trust gate bounded between zero and one. Through convex residual blending, the learned policy selectively modifies the nominal geometric command rather than independently determining the complete navigation strategy. Initializing the gate-head bias to $-2.2$ encourages nominally anchored behavior during the early stages of training.
+
+To reduce dependence on arbitrary jammer indexing, the framework incorporates distance-sorted jammer observations into an augmented state representation containing $16 + 6M$ features. This results in $40$-dimensional and $52$-dimensional observation spaces for the four-jammer and six-jammer configurations, respectively. A three-phase quantum-inspired experience replay mechanism, implemented using a binary sum-tree, further supports experience reuse through dynamic priority adjustment based on temporal-difference errors, replay frequency, and training progress.
+
+The low-level controller employs an altitude-priority Euclidean-constrained projected-gradient NMPC mechanism. By prioritizing vertical acceleration feasibility and subsequently addressing coupled horizontal acceleration and successor-velocity constraints, the safety layer converts tactical references into physically admissible control inputs under the stated feasibility assumptions.
+
+The analytical foundations of the framework are established through Propositions~\ref{prop:bounded_prior} and~\ref{prop:one_step_invariance}. The first proposition demonstrates convex tactical action boundedness and continuous convergence to the nominal prior as learned control authority approaches zero. The second establishes conditional one-step kinematic invariance under the adopted UAV dynamics.
+
+Collectively, these contributions provide a structured approach to balancing communication performance, propulsion energy expenditure, mission reliability, and physical flight feasibility. The proposed architecture combines the adaptability of reinforcement learning with the guidance and constraint-handling capabilities of model-based control, while recognizing the theoretical and practical limitations of simulation-based safety guarantees.
+
+\section{Key Findings and Practical Implications}
+The experimental results demonstrate the effectiveness of the proposed Confidence-Gated Residual QiER-SAC-NMPC framework in improving propulsion energy efficiency while maintaining reliable mission completion under the evaluated simulation conditions.
+
+In the nominal four-jammer environment, the proposed framework achieves an energy efficiency of $3.252$~Mbit/kJ, representing improvements of $24.2\%$ and $114.5\%$ over NMPC-only and the reproduced PPO-NMPC baseline, respectively, with zero observed constraint violations. The average CPU computation time of $1.70$~ms occupies only $0.85\%$ of the $200$~ms control interval, demonstrating computational tractability for potential embedded deployment.
+
+Across five independent training seeds and $30$ unseen six-jammer maps, totaling $150$ evaluation rollouts, the proposed framework maintains $100.0\%$ mission success without observed physical constraint violations. The achieved energy efficiency of $3.020 \pm 0.354$~Mbit/kJ represents a $6.4\%$ improvement over NMPC-only, accompanied by a $7.6\%$ increase in data acquisition. The proposed controller outperforms NMPC-only on $27$ of the $30$ maps, with a Holm-adjusted $p$-value of $6.62 \times 10^{-5}$. The mean trust-gate activation of $0.121$ assigns approximately $88\%$ of the average blending weight to nominal guidance, indicating selective learned intervention.
+
+The ablation study identifies confidence-gated residual anchoring as the most strongly supported architectural contribution to generalization. The residual framework maintains complete mission success, compared with $86.7\%$ and $30.0\%$ for the single-seed Direct QiER and PPO-NMPC baselines, respectively. However, Residual Uniform achieves $3.043 \pm 0.343$~Mbit/kJ, with no statistically significant difference relative to Residual QiER (Holm-adjusted $p = 0.5648$).
+
+Under combined software-in-the-loop impairments and an extended $240$~s horizon, the proposed framework maintains $100\%$ destination arrival without retraining. Energy efficiency reaches $2.462$~Mbit/kJ in the nominal six-jammer scenario and $2.834 \pm 0.601$~Mbit/kJ across unseen layouts, representing improvements of $11.3\%$ and $3.0\%$ over NMPC-only, respectively. However, mean pre-clipping violation counts of $116.4$ and $117.0$ highlight the distinction between conditional model-level feasibility and disturbance-robust physical safety.
+
+Collectively, these findings demonstrate the potential of residual hierarchical control for energy-efficient UAV-assisted IoT data collection while motivating further hardware-based validation before practical deployment.
+
+\section{Future Research Directions}
+Although the proposed Confidence-Gated Residual QiER-SAC-NMPC framework demonstrates promising performance under nominal, unseen, and simulated impaired operating conditions, several research directions remain open to improve its scalability, robustness, modeling accuracy, and practical applicability.
+
+\textbf{Scalable State Representation and Cooperative UAV Networks:}
+The current framework employs distance-sorted jammer observations with fixed-dimensional input spaces, requiring separate policies for different jammer counts. Future research could investigate permutation-invariant neural architectures, such as DeepSets and attention-based encoders, to accommodate variable numbers of jammers without redesigning the observation space. Furthermore, extending the proposed architecture to cooperative multi-UAV and multi-IoT environments could enable distributed data collection, collaborative interference avoidance, and coordinated energy management.
+
+\textbf{Disturbance-Robust Safety and Recursive Feasibility:}
+The analytical guarantees established in this research are restricted to conditional one-step kinematic feasibility under the adopted dynamics. Future investigations could incorporate tube-based or robust nonlinear model predictive control and control barrier functions to address bounded external disturbances, wind-induced deviations, localization drift, and actuator uncertainties. Establishing recursive feasibility and forward invariance under explicitly defined disturbance assumptions would strengthen the theoretical safety foundations of the framework.
+
+\textbf{Higher-Fidelity Propulsion and Communication Modeling:}
+The existing propulsion model approximates three-dimensional movement using a steady-level forward-flight power expression. Future extensions should incorporate separate climbing and descending aerodynamics, transient rotor behavior, and auxiliary energy expenditure associated with communication equipment and onboard avionics. Similarly, incorporating non-line-of-sight propagation, Rician fading, and environmental obstacles would improve the representation of realistic wireless communication conditions.
+
+\textbf{Hardware Validation and Physical Flight Experiments:}
+The present evaluation remains simulation-based, including software-in-the-loop experiments under combined operational impairments. Future work should investigate embedded controller deployment using platforms such as Pixhawk and NVIDIA Jetson, with detailed profiling of computational latency, memory requirements, and worst-case execution times. Hardware-in-the-loop experiments could provide an intermediate validation stage before controlled outdoor quadrotor flight trials. Measurements of actual battery consumption, trajectory tracking accuracy, communication performance, and disturbance response would enable direct assessment of the proposed framework's practical effectiveness.
+
+These research directions would support the transition from simulation-based validation toward scalable, disturbance-aware, and experimentally verified UAV-assisted IoT data collection systems.
+\endgroup
