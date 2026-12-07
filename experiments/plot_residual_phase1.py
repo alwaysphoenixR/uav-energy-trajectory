@@ -95,8 +95,8 @@ def plot_fig_learning_curves(out_dirs: list[Path], val15_ref_ee: float = 3.0434)
             "peak_det_ee_mean": float(np.max(ee_m)),
         }
 
-    # Live v4 15-map validation-set NMPC-only horizontal reference + Critic Warmup shading
-    ax1.axhline(val15_ref_ee, color=COL_NMPC, linestyle="--", linewidth=1.4, label="NMPC-only Validation Prior (v4)")
+    # Matched 15-map validation-set NMPC-only horizontal reference + Critic Warmup shading
+    ax1.axhline(val15_ref_ee, color=COL_NMPC, linestyle="--", linewidth=1.4, label="NMPC-only Validation Prior")
     ax1.axvspan(0, 20, color="#bbbbbb", alpha=0.22)
     ax1.set_ylim(2.40, 3.92)
     ax1.text(
@@ -144,7 +144,7 @@ def plot_fig_learning_curves(out_dirs: list[Path], val15_ref_ee: float = 3.0434)
     labels = [
         r"Residual QiER-SAC-NMPC ($\bar{\beta}_t$ / EE)",
         r"Residual Uniform-SAC-NMPC ($\bar{\beta}_t$ / EE)",
-        f"NMPC-only Validation Prior (v4, {val15_ref_ee:.3f})",
+        f"NMPC-only Validation Prior ({val15_ref_ee:.3f})",
         r"QiER Peak Gate ($\max\,\beta_t$)",
         r"Uniform Peak Gate ($\max\,\beta_t$)",
     ]

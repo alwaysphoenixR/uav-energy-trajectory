@@ -1,0 +1,1054 @@
+{
+  "impairment_config": {
+    "pos_noise_std_m": 2.5,
+    "bias_drift_std_m_per_step": 0.02,
+    "packet_drop_prob": 0.1,
+    "control_delay_steps": 2,
+    "actuator_alpha": 0.65,
+    "actuator_scale": 0.92,
+    "max_steps": 1200,
+    "num_jammers": 6,
+    "sweep_seeds": [
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509
+    ]
+  },
+  "nominal_6j_s42": {
+    "Residual QiER (Seed 42)": {
+      "scenario_seed": 42,
+      "success_pct": 100.0,
+      "total_data_mbit": 23.74245503351568,
+      "total_energy_kj": 10.457710694969872,
+      "ee_mbit_per_kj": 2.270330068026813,
+      "steps": 379,
+      "mission_time_s": 75.8,
+      "measured_pkt_loss_pct": 11.609498680738787,
+      "constraint_violations": 116,
+      "min_z_m": 20.0,
+      "max_z_m": 55.25035720632377,
+      "peak_speed_mps": 15.000000000000004,
+      "peak_acc_mps2": 4.57546471555348,
+      "mean_beta": 0.11741309854789271,
+      "max_beta": 0.3358658254146576
+    },
+    "Residual QiER (5-Seed Mean)": {
+      "scenario_seed": 42,
+      "success_pct": 100.0,
+      "total_data_mbit": 26.231522262655517,
+      "total_energy_kj": 10.61390379956331,
+      "ee_mbit_per_kj": 2.4623846887809293,
+      "steps": 386,
+      "mission_time_s": 77.16,
+      "measured_pkt_loss_pct": 11.512205441611941,
+      "constraint_violations": 116.4,
+      "min_z_m": 20.0,
+      "max_z_m": 55.25035720632377,
+      "peak_speed_mps": 15.000000000000004,
+      "peak_acc_mps2": 4.599218806833596,
+      "mean_beta": 0.12040805226193059,
+      "max_beta": 0.8451138138771057
+    },
+    "NMPC-only (v4)": {
+      "scenario_seed": 42,
+      "success_pct": 100.0,
+      "total_data_mbit": 23.039169334550838,
+      "total_energy_kj": 10.409415670437047,
+      "ee_mbit_per_kj": 2.213300925236615,
+      "steps": 377,
+      "mission_time_s": 75.4,
+      "measured_pkt_loss_pct": 11.671087533156498,
+      "constraint_violations": 103,
+      "min_z_m": 20.0,
+      "max_z_m": 50.10826976312174,
+      "peak_speed_mps": 15.000000000000004,
+      "peak_acc_mps2": 4.54497718298203,
+      "mean_beta": 0.0,
+      "max_beta": 0.0
+    },
+    "Direct QiER (6j)": {
+      "scenario_seed": 42,
+      "success_pct": 100.0,
+      "total_data_mbit": 7.850225718539331,
+      "total_energy_kj": 11.41291919953967,
+      "ee_mbit_per_kj": 0.6878367910337929,
+      "steps": 421,
+      "mission_time_s": 84.2,
+      "measured_pkt_loss_pct": 11.63895486935867,
+      "constraint_violations": 137,
+      "min_z_m": 20.0,
+      "max_z_m": 45.44751397773195,
+      "peak_speed_mps": 15.000000000000004,
+      "peak_acc_mps2": 4.597720684463564,
+      "mean_beta": 0.0,
+      "max_beta": 0.0
+    }
+  },
+  "sweep_10map_summary": {
+    "Residual QiER (Seed 42)": {
+      "success_pct": {
+        "mean": 100.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "total_data_mbit": {
+        "mean": 28.915334903862554,
+        "sd": 8.527050557004953,
+        "ci95": 6.099884503514496
+      },
+      "total_energy_kj": {
+        "mean": 10.489468472241303,
+        "sd": 0.045219296000607534,
+        "ci95": 0.032347935677166255
+      },
+      "ee_mbit_per_kj": {
+        "mean": 2.756720893848476,
+        "sd": 0.8139560333564547,
+        "ci95": 0.5822690696180286
+      },
+      "steps": {
+        "mean": 380.2,
+        "sd": 1.8135294011647258,
+        "ci95": 1.2973207813040306
+      },
+      "measured_pkt_loss_pct": {
+        "mean": 9.6272469305326,
+        "sd": 2.2919890285875026,
+        "ci95": 1.639590180009065
+      },
+      "constraint_violations": {
+        "mean": 119.0,
+        "sd": 7.944250191875324,
+        "ci95": 5.682974237516791
+      },
+      "min_z_m": {
+        "mean": 20.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "max_z_m": {
+        "mean": 52.42827687731692,
+        "sd": 2.7305186149652134,
+        "ci95": 1.9532953480968196
+      },
+      "peak_speed_mps": {
+        "mean": 15.000000000000004,
+        "sd": 8.373826446313467e-16,
+        "ci95": 5.990274577770128e-16
+      },
+      "peak_acc_mps2": {
+        "mean": 4.59246944110003,
+        "sd": 0.015598750036941908,
+        "ci95": 0.011158673563436554
+      },
+      "mean_beta": {
+        "mean": 0.11365077027922335,
+        "sd": 0.01172962008233123,
+        "ci95": 0.008390864730307842
+      },
+      "max_beta": {
+        "mean": 0.46409063749015333,
+        "sd": 0.14165864951630366,
+        "ci95": 0.10133649322196578
+      }
+    },
+    "Residual QiER (5-Seed)": {
+      "success_pct": {
+        "mean": 100.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "total_data_mbit": {
+        "mean": 29.924085678593933,
+        "sd": 8.805484553738427,
+        "ci95": 6.2990641859348
+      },
+      "total_energy_kj": {
+        "mean": 10.553780960251025,
+        "sd": 0.08509668085641056,
+        "ci95": 0.06087449832581495
+      },
+      "ee_mbit_per_kj": {
+        "mean": 2.834202022345466,
+        "sd": 0.8401522444963931,
+        "ci95": 0.6010087101672491
+      },
+      "steps": {
+        "mean": 383.08000000000004,
+        "sd": 3.399607820518906,
+        "ci95": 2.431932932000079
+      },
+      "measured_pkt_loss_pct": {
+        "mean": 9.679729553798694,
+        "sd": 2.280740184460387,
+        "ci95": 1.6315432416785454
+      },
+      "constraint_violations": {
+        "mean": 117.0,
+        "sd": 3.858612300930078,
+        "ci95": 2.760284956933688
+      },
+      "min_z_m": {
+        "mean": 20.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "max_z_m": {
+        "mean": 56.31351092477257,
+        "sd": 2.0419289111307735,
+        "ci95": 1.4607079480785583
+      },
+      "peak_speed_mps": {
+        "mean": 15.000000000000004,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "peak_acc_mps2": {
+        "mean": 4.597623155294189,
+        "sd": 0.0034632536730445102,
+        "ci95": 0.0024774624321406606
+      },
+      "mean_beta": {
+        "mean": 0.11727918636328034,
+        "sd": 0.011116748497781635,
+        "ci95": 0.007952442809827103
+      },
+      "max_beta": {
+        "mean": 0.8235025177709758,
+        "sd": 0.18944240988569855,
+        "ci95": 0.13551893619545977
+      }
+    },
+    "NMPC-only (v4)": {
+      "success_pct": {
+        "mean": 100.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "total_data_mbit": {
+        "mean": 28.728609661429648,
+        "sd": 8.081306981397109,
+        "ci95": 5.781018758411368
+      },
+      "total_energy_kj": {
+        "mean": 10.44199393512088,
+        "sd": 0.03710736505612762,
+        "ci95": 0.02654500985527541
+      },
+      "ee_mbit_per_kj": {
+        "mean": 2.7511693416591854,
+        "sd": 0.7750549530733636,
+        "ci95": 0.5544409131878
+      },
+      "steps": {
+        "mean": 378.2,
+        "sd": 1.3984117975602022,
+        "ci95": 1.0003635367755417
+      },
+      "measured_pkt_loss_pct": {
+        "mean": 9.650057544752459,
+        "sd": 2.2439182351608067,
+        "ci95": 1.605202405955789
+      },
+      "constraint_violations": {
+        "mean": 106.3,
+        "sd": 2.8303906287138374,
+        "ci95": 2.024739482845095
+      },
+      "min_z_m": {
+        "mean": 20.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "max_z_m": {
+        "mean": 50.23989473813725,
+        "sd": 0.7126865229393995,
+        "ci95": 0.5098252259769199
+      },
+      "peak_speed_mps": {
+        "mean": 15.000000000000004,
+        "sd": 8.373826446313467e-16,
+        "ci95": 5.990274577770128e-16
+      },
+      "peak_acc_mps2": {
+        "mean": 4.593018427332266,
+        "sd": 0.015439731815855213,
+        "ci95": 0.011044918780807017
+      },
+      "mean_beta": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "max_beta": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      }
+    },
+    "Direct QiER (6j)": {
+      "success_pct": {
+        "mean": 90.0,
+        "sd": 31.622776601683793,
+        "ci95": 22.621571627982046
+      },
+      "total_data_mbit": {
+        "mean": 22.33023731304825,
+        "sd": 8.99671068173056,
+        "ci95": 6.435859117196002
+      },
+      "total_energy_kj": {
+        "mean": 15.679830842871016,
+        "sd": 6.11596203870864,
+        "ci95": 4.375095681044651
+      },
+      "ee_mbit_per_kj": {
+        "mean": 1.4711196859187985,
+        "sd": 0.5696233554914676,
+        "ci95": 0.40748400115300426
+      },
+      "steps": {
+        "mean": 570.3,
+        "sd": 206.38047388258417,
+        "ci95": 147.63569724940498
+      },
+      "measured_pkt_loss_pct": {
+        "mean": 9.538099351994363,
+        "sd": 1.661535341077081,
+        "ci95": 1.1885907807538136
+      },
+      "constraint_violations": {
+        "mean": 229.3,
+        "sd": 78.86422932272062,
+        "ci95": 56.41607108006239
+      },
+      "min_z_m": {
+        "mean": 20.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "max_z_m": {
+        "mean": 88.92798256613679,
+        "sd": 17.234271093648985,
+        "ci95": 12.328654846212402
+      },
+      "peak_speed_mps": {
+        "mean": 15.000000000000004,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "peak_acc_mps2": {
+        "mean": 4.598822391459643,
+        "sd": 0.0013371776627944263,
+        "ci95": 0.0009565592755897054
+      },
+      "mean_beta": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      },
+      "max_beta": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "ci95": 0.0
+      }
+    }
+  },
+  "sweep_10map_raw": {
+    "Residual QiER (Seed 42)": [
+      {
+        "scenario_seed": 500,
+        "success_pct": 100.0,
+        "total_data_mbit": 23.76145195645663,
+        "total_energy_kj": 10.482799607767552,
+        "ee_mbit_per_kj": 2.266708593651819,
+        "steps": 380,
+        "mission_time_s": 76.0,
+        "measured_pkt_loss_pct": 13.68421052631579,
+        "constraint_violations": 137,
+        "min_z_m": 20.0,
+        "max_z_m": 47.937709197345264,
+        "peak_speed_mps": 15.000000000000002,
+        "peak_acc_mps2": 4.5961252921272155,
+        "mean_beta": 0.13318908885060074,
+        "max_beta": 0.5854158625006676
+      },
+      {
+        "scenario_seed": 501,
+        "success_pct": 100.0,
+        "total_data_mbit": 21.001923789686913,
+        "total_energy_kj": 10.522696536649669,
+        "ee_mbit_per_kj": 1.995868997698354,
+        "steps": 382,
+        "mission_time_s": 76.4,
+        "measured_pkt_loss_pct": 8.37696335078534,
+        "constraint_violations": 108,
+        "min_z_m": 20.0,
+        "max_z_m": 47.93523351037016,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599150611803013,
+        "mean_beta": 0.1181845962416127,
+        "max_beta": 0.447794072329998
+      },
+      {
+        "scenario_seed": 502,
+        "success_pct": 100.0,
+        "total_data_mbit": 33.49268329395359,
+        "total_energy_kj": 10.487255995284984,
+        "ee_mbit_per_kj": 3.193655548125432,
+        "steps": 380,
+        "mission_time_s": 76.0,
+        "measured_pkt_loss_pct": 7.894736842105263,
+        "constraint_violations": 122,
+        "min_z_m": 20.0,
+        "max_z_m": 52.40982827098124,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.59928910938805,
+        "mean_beta": 0.09838194751033658,
+        "max_beta": 0.3768748268485069
+      },
+      {
+        "scenario_seed": 503,
+        "success_pct": 100.0,
+        "total_data_mbit": 18.742964963319263,
+        "total_energy_kj": 10.458347679669462,
+        "ee_mbit_per_kj": 1.7921535540221816,
+        "steps": 379,
+        "mission_time_s": 75.8,
+        "measured_pkt_loss_pct": 8.970976253298153,
+        "constraint_violations": 118,
+        "min_z_m": 20.0,
+        "max_z_m": 55.369309090971605,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.590808653704192,
+        "mean_beta": 0.11436054674726677,
+        "max_beta": 0.39862874895334244
+      },
+      {
+        "scenario_seed": 504,
+        "success_pct": 100.0,
+        "total_data_mbit": 39.45192804736309,
+        "total_energy_kj": 10.484156544030997,
+        "ee_mbit_per_kj": 3.763004480300752,
+        "steps": 380,
+        "mission_time_s": 76.0,
+        "measured_pkt_loss_pct": 9.210526315789474,
+        "constraint_violations": 123,
+        "min_z_m": 20.0,
+        "max_z_m": 52.245504916309635,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.595173676934061,
+        "mean_beta": 0.10829634368419647,
+        "max_beta": 0.36175771057605743
+      },
+      {
+        "scenario_seed": 505,
+        "success_pct": 100.0,
+        "total_data_mbit": 36.64201120575005,
+        "total_energy_kj": 10.48848219938379,
+        "ee_mbit_per_kj": 3.493547541883878,
+        "steps": 380,
+        "mission_time_s": 76.0,
+        "measured_pkt_loss_pct": 7.368421052631579,
+        "constraint_violations": 117,
+        "min_z_m": 20.0,
+        "max_z_m": 54.8160540642839,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.597243582612289,
+        "mean_beta": 0.10573608839982435,
+        "max_beta": 0.5210818164050579
+      },
+      {
+        "scenario_seed": 506,
+        "success_pct": 100.0,
+        "total_data_mbit": 17.849286051409113,
+        "total_energy_kj": 10.488127628030586,
+        "ee_mbit_per_kj": 1.7018562973723816,
+        "steps": 380,
+        "mission_time_s": 76.0,
+        "measured_pkt_loss_pct": 7.105263157894737,
+        "constraint_violations": 119,
+        "min_z_m": 20.0,
+        "max_z_m": 52.07498598055453,
+        "peak_speed_mps": 15.000000000000002,
+        "peak_acc_mps2": 4.599805405754808,
+        "mean_beta": 0.12507063518523387,
+        "max_beta": 0.5709785670042038
+      },
+      {
+        "scenario_seed": 507,
+        "success_pct": 100.0,
+        "total_data_mbit": 38.38254766839213,
+        "total_energy_kj": 10.410355478937657,
+        "ee_mbit_per_kj": 3.6869584084854847,
+        "steps": 377,
+        "mission_time_s": 75.4,
+        "measured_pkt_loss_pct": 12.73209549071618,
+        "constraint_violations": 114,
+        "min_z_m": 20.0,
+        "max_z_m": 53.94436356002802,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.548776784939899,
+        "mean_beta": 0.09732831026420037,
+        "max_beta": 0.32729601860046387
+      },
+      {
+        "scenario_seed": 508,
+        "success_pct": 100.0,
+        "total_data_mbit": 24.623772076169374,
+        "total_energy_kj": 10.48323309978901,
+        "ee_mbit_per_kj": 2.3488719407245617,
+        "steps": 380,
+        "mission_time_s": 76.0,
+        "measured_pkt_loss_pct": 9.210526315789474,
+        "constraint_violations": 111,
+        "min_z_m": 20.0,
+        "max_z_m": 55.55168305526618,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.598931215212865,
+        "mean_beta": 0.12417199799889013,
+        "max_beta": 0.29935626685619354
+      },
+      {
+        "scenario_seed": 509,
+        "success_pct": 100.0,
+        "total_data_mbit": 35.20477998612541,
+        "total_energy_kj": 10.589229952869337,
+        "ee_mbit_per_kj": 3.3245835762199176,
+        "steps": 384,
+        "mission_time_s": 76.80000000000001,
+        "measured_pkt_loss_pct": 11.71875,
+        "constraint_violations": 121,
+        "min_z_m": 20.0,
+        "max_z_m": 51.99809712705874,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599390078523906,
+        "mean_beta": 0.11178814791007123,
+        "max_beta": 0.7517224848270416
+      }
+    ],
+    "Residual QiER (5-Seed)": [
+      {
+        "scenario_seed": 500,
+        "success_pct": 100.0,
+        "total_data_mbit": 21.667624779570623,
+        "total_energy_kj": 10.523637982288742,
+        "ee_mbit_per_kj": 2.059825235048194,
+        "steps": 381.6,
+        "mission_time_s": 76.32000000000001,
+        "measured_pkt_loss_pct": 13.627154793481171,
+        "constraint_violations": 123.4,
+        "min_z_m": 20.0,
+        "max_z_m": 57.97005792199347,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.598856092759776,
+        "mean_beta": 0.12537088629660764,
+        "max_beta": 0.9930950105190277
+      },
+      {
+        "scenario_seed": 501,
+        "success_pct": 100.0,
+        "total_data_mbit": 20.35694219839031,
+        "total_energy_kj": 10.5966268140063,
+        "ee_mbit_per_kj": 1.9208724111175108,
+        "steps": 385.2,
+        "mission_time_s": 77.04,
+        "measured_pkt_loss_pct": 8.668657191573363,
+        "constraint_violations": 114.8,
+        "min_z_m": 20.0,
+        "max_z_m": 53.44056477432892,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599150611803013,
+        "mean_beta": 0.12167604665770967,
+        "max_beta": 0.7918114066123962
+      },
+      {
+        "scenario_seed": 502,
+        "success_pct": 100.0,
+        "total_data_mbit": 32.86198239958961,
+        "total_energy_kj": 10.531382772648158,
+        "ee_mbit_per_kj": 3.1182380410082677,
+        "steps": 382.0,
+        "mission_time_s": 76.4,
+        "measured_pkt_loss_pct": 7.905554932656375,
+        "constraint_violations": 114.6,
+        "min_z_m": 20.0,
+        "max_z_m": 59.23368846529965,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.59928910938805,
+        "mean_beta": 0.11307260989969048,
+        "max_beta": 0.997673362493515
+      },
+      {
+        "scenario_seed": 503,
+        "success_pct": 100.0,
+        "total_data_mbit": 19.728569373604508,
+        "total_energy_kj": 10.518406426701468,
+        "ee_mbit_per_kj": 1.875899669729018,
+        "steps": 382.4,
+        "mission_time_s": 76.48000000000002,
+        "measured_pkt_loss_pct": 9.148701254271838,
+        "constraint_violations": 114.2,
+        "min_z_m": 20.0,
+        "max_z_m": 55.369309090971605,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.591468000247588,
+        "mean_beta": 0.1237868414274392,
+        "max_beta": 0.903808057308197
+      },
+      {
+        "scenario_seed": 504,
+        "success_pct": 100.0,
+        "total_data_mbit": 40.41878736536773,
+        "total_energy_kj": 10.493614586631114,
+        "ee_mbit_per_kj": 3.8513928953180994,
+        "steps": 380.6,
+        "mission_time_s": 76.12,
+        "measured_pkt_loss_pct": 9.196097691492819,
+        "constraint_violations": 117.0,
+        "min_z_m": 20.0,
+        "max_z_m": 55.979446450317695,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599306240383882,
+        "mean_beta": 0.10181812753419198,
+        "max_beta": 0.4807275701314211
+      },
+      {
+        "scenario_seed": 505,
+        "success_pct": 100.0,
+        "total_data_mbit": 39.6332927793314,
+        "total_energy_kj": 10.50715710214897,
+        "ee_mbit_per_kj": 3.7722495163920677,
+        "steps": 380.8,
+        "mission_time_s": 76.16,
+        "measured_pkt_loss_pct": 7.405173920051932,
+        "constraint_violations": 122.0,
+        "min_z_m": 20.0,
+        "max_z_m": 54.8160540642839,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.5989290284805735,
+        "mean_beta": 0.11434690162794539,
+        "max_beta": 0.7571070194244385
+      },
+      {
+        "scenario_seed": 506,
+        "success_pct": 100.0,
+        "total_data_mbit": 19.538988322626516,
+        "total_energy_kj": 10.53547141432023,
+        "ee_mbit_per_kj": 1.8544283906551162,
+        "steps": 382.6,
+        "mission_time_s": 76.52000000000001,
+        "measured_pkt_loss_pct": 7.109054108932732,
+        "constraint_violations": 116.2,
+        "min_z_m": 20.0,
+        "max_z_m": 59.778250740901754,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599805405754808,
+        "mean_beta": 0.12019545422979716,
+        "max_beta": 0.8875265717506409
+      },
+      {
+        "scenario_seed": 507,
+        "success_pct": 100.0,
+        "total_data_mbit": 39.569952909448666,
+        "total_energy_kj": 10.439989832452474,
+        "ee_mbit_per_kj": 3.790042740989945,
+        "steps": 378.4,
+        "mission_time_s": 75.67999999999999,
+        "measured_pkt_loss_pct": 12.895854683781383,
+        "constraint_violations": 113.8,
+        "min_z_m": 20.0,
+        "max_z_m": 54.87802526205631,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.590691733575429,
+        "mean_beta": 0.0977999445535494,
+        "max_beta": 0.5138223702087998
+      },
+      {
+        "scenario_seed": 508,
+        "success_pct": 100.0,
+        "total_data_mbit": 34.22845239573559,
+        "total_energy_kj": 10.67045015036658,
+        "ee_mbit_per_kj": 3.1890285372302003,
+        "steps": 387.8,
+        "mission_time_s": 77.56,
+        "measured_pkt_loss_pct": 9.131148704711617,
+        "constraint_violations": 112.6,
+        "min_z_m": 20.0,
+        "max_z_m": 56.17478547717062,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599345252024865,
+        "mean_beta": 0.11934846156186625,
+        "max_beta": 0.9618633389472961
+      },
+      {
+        "scenario_seed": 509,
+        "success_pct": 100.0,
+        "total_data_mbit": 31.236264262274386,
+        "total_energy_kj": 10.721072520946226,
+        "ee_mbit_per_kj": 2.9100427859662354,
+        "steps": 389.4,
+        "mission_time_s": 77.88000000000002,
+        "measured_pkt_loss_pct": 11.709898257033696,
+        "constraint_violations": 121.4,
+        "min_z_m": 20.0,
+        "max_z_m": 55.49492700040177,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599390078523906,
+        "mean_beta": 0.1353765898440063,
+        "max_beta": 0.9475904703140259
+      }
+    ],
+    "NMPC-only (v4)": [
+      {
+        "scenario_seed": 500,
+        "success_pct": 100.0,
+        "total_data_mbit": 23.5714071403868,
+        "total_energy_kj": 10.438269706448391,
+        "ee_mbit_per_kj": 2.258171881286534,
+        "steps": 378,
+        "mission_time_s": 75.60000000000001,
+        "measured_pkt_loss_pct": 13.492063492063492,
+        "constraint_violations": 109,
+        "min_z_m": 20.0,
+        "max_z_m": 50.299456654397865,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.597102077203584,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 501,
+        "success_pct": 100.0,
+        "total_data_mbit": 20.879712664814402,
+        "total_energy_kj": 10.462076835707165,
+        "ee_mbit_per_kj": 1.9957521812066747,
+        "steps": 379,
+        "mission_time_s": 75.8,
+        "measured_pkt_loss_pct": 8.443271767810026,
+        "constraint_violations": 107,
+        "min_z_m": 20.0,
+        "max_z_m": 50.84167230553573,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.5991708473286135,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 502,
+        "success_pct": 100.0,
+        "total_data_mbit": 31.228754916368878,
+        "total_energy_kj": 10.464633594386243,
+        "ee_mbit_per_kj": 2.984218667065568,
+        "steps": 379,
+        "mission_time_s": 75.8,
+        "measured_pkt_loss_pct": 7.915567282321899,
+        "constraint_violations": 108,
+        "min_z_m": 20.0,
+        "max_z_m": 51.08383300985732,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.5990340543455135,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 503,
+        "success_pct": 100.0,
+        "total_data_mbit": 18.232999747389215,
+        "total_energy_kj": 10.381560352351107,
+        "ee_mbit_per_kj": 1.7562870251252738,
+        "steps": 376,
+        "mission_time_s": 75.2,
+        "measured_pkt_loss_pct": 9.042553191489361,
+        "constraint_violations": 108,
+        "min_z_m": 20.0,
+        "max_z_m": 50.33927338182068,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.591327001827053,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 504,
+        "success_pct": 100.0,
+        "total_data_mbit": 36.570751135175136,
+        "total_energy_kj": 10.436691266424166,
+        "ee_mbit_per_kj": 3.504056046270789,
+        "steps": 378,
+        "mission_time_s": 75.60000000000001,
+        "measured_pkt_loss_pct": 9.25925925925926,
+        "constraint_violations": 100,
+        "min_z_m": 20.0,
+        "max_z_m": 49.1856560597449,
+        "peak_speed_mps": 15.000000000000002,
+        "peak_acc_mps2": 4.599150671974423,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 505,
+        "success_pct": 100.0,
+        "total_data_mbit": 41.02211056977643,
+        "total_energy_kj": 10.409173169624658,
+        "ee_mbit_per_kj": 3.940957643925491,
+        "steps": 377,
+        "mission_time_s": 75.4,
+        "measured_pkt_loss_pct": 7.427055702917772,
+        "constraint_violations": 105,
+        "min_z_m": 20.0,
+        "max_z_m": 50.208339153654656,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.5973702595603445,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 506,
+        "success_pct": 100.0,
+        "total_data_mbit": 18.701407886043352,
+        "total_energy_kj": 10.438806174414369,
+        "ee_mbit_per_kj": 1.7915274576014941,
+        "steps": 378,
+        "mission_time_s": 75.60000000000001,
+        "measured_pkt_loss_pct": 7.142857142857143,
+        "constraint_violations": 109,
+        "min_z_m": 20.0,
+        "max_z_m": 51.35087475973483,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599526372394182,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 507,
+        "success_pct": 100.0,
+        "total_data_mbit": 36.49448676592672,
+        "total_energy_kj": 10.411376613861934,
+        "ee_mbit_per_kj": 3.5052508538916136,
+        "steps": 377,
+        "mission_time_s": 75.4,
+        "measured_pkt_loss_pct": 12.73209549071618,
+        "constraint_violations": 108,
+        "min_z_m": 20.0,
+        "max_z_m": 49.43031554096529,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.549633410385338,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 508,
+        "success_pct": 100.0,
+        "total_data_mbit": 28.74555553195954,
+        "total_energy_kj": 10.46222450227138,
+        "ee_mbit_per_kj": 2.747556748157985,
+        "steps": 379,
+        "mission_time_s": 75.8,
+        "measured_pkt_loss_pct": 9.234828496042216,
+        "constraint_violations": 104,
+        "min_z_m": 20.0,
+        "max_z_m": 49.560522433531894,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.598331413912662,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 509,
+        "success_pct": 100.0,
+        "total_data_mbit": 31.838910256456007,
+        "total_energy_kj": 10.515127135719382,
+        "ee_mbit_per_kj": 3.027914912060431,
+        "steps": 381,
+        "mission_time_s": 76.2,
+        "measured_pkt_loss_pct": 11.811023622047244,
+        "constraint_violations": 105,
+        "min_z_m": 20.0,
+        "max_z_m": 50.09900408212935,
+        "peak_speed_mps": 15.000000000000002,
+        "peak_acc_mps2": 4.599538164390952,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      }
+    ],
+    "Direct QiER (6j)": [
+      {
+        "scenario_seed": 500,
+        "success_pct": 100.0,
+        "total_data_mbit": 28.774413687688856,
+        "total_energy_kj": 15.46839889485509,
+        "ee_mbit_per_kj": 1.8602063396011497,
+        "steps": 571,
+        "mission_time_s": 114.2,
+        "measured_pkt_loss_pct": 11.558669001751314,
+        "constraint_violations": 239,
+        "min_z_m": 20.0,
+        "max_z_m": 100.0,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.59977097623849,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 501,
+        "success_pct": 100.0,
+        "total_data_mbit": 24.97845337063337,
+        "total_energy_kj": 23.252766160747793,
+        "ee_mbit_per_kj": 1.0742142761835645,
+        "steps": 858,
+        "mission_time_s": 171.60000000000002,
+        "measured_pkt_loss_pct": 8.741258741258742,
+        "constraint_violations": 304,
+        "min_z_m": 20.0,
+        "max_z_m": 100.0,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599871833550344,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 502,
+        "success_pct": 100.0,
+        "total_data_mbit": 31.14710753562828,
+        "total_energy_kj": 14.540481263099243,
+        "ee_mbit_per_kj": 2.1420960539093876,
+        "steps": 535,
+        "mission_time_s": 107.0,
+        "measured_pkt_loss_pct": 8.411214953271028,
+        "constraint_violations": 198,
+        "min_z_m": 20.0,
+        "max_z_m": 100.0,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599772513772333,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 503,
+        "success_pct": 100.0,
+        "total_data_mbit": 14.16581920369759,
+        "total_energy_kj": 13.178339920078175,
+        "ee_mbit_per_kj": 1.0749319936811552,
+        "steps": 483,
+        "mission_time_s": 96.60000000000001,
+        "measured_pkt_loss_pct": 9.316770186335404,
+        "constraint_violations": 209,
+        "min_z_m": 20.0,
+        "max_z_m": 100.0,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.59948729485325,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 504,
+        "success_pct": 100.0,
+        "total_data_mbit": 27.686083589839637,
+        "total_energy_kj": 12.296968541716206,
+        "ee_mbit_per_kj": 2.251455998762413,
+        "steps": 452,
+        "mission_time_s": 90.4,
+        "measured_pkt_loss_pct": 10.398230088495575,
+        "constraint_violations": 201,
+        "min_z_m": 20.0,
+        "max_z_m": 80.8972914252585,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.5999034495614906,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 505,
+        "success_pct": 100.0,
+        "total_data_mbit": 25.514140301027986,
+        "total_energy_kj": 11.698164102521055,
+        "ee_mbit_per_kj": 2.181037988305316,
+        "steps": 431,
+        "mission_time_s": 86.2,
+        "measured_pkt_loss_pct": 6.960556844547564,
+        "constraint_violations": 174,
+        "min_z_m": 20.0,
+        "max_z_m": 59.254458347834756,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.598233431164002,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 506,
+        "success_pct": 100.0,
+        "total_data_mbit": 11.940197448343765,
+        "total_energy_kj": 12.123154424438548,
+        "ee_mbit_per_kj": 0.984908467739554,
+        "steps": 442,
+        "mission_time_s": 88.4,
+        "measured_pkt_loss_pct": 7.6923076923076925,
+        "constraint_violations": 217,
+        "min_z_m": 20.0,
+        "max_z_m": 100.0,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.598155205884474,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 507,
+        "success_pct": 0.0,
+        "total_data_mbit": 34.94902409431443,
+        "total_energy_kj": 30.026267077654765,
+        "ee_mbit_per_kj": 1.1639483524185106,
+        "steps": 1031,
+        "mission_time_s": 206.20000000000002,
+        "measured_pkt_loss_pct": 10.863239573229874,
+        "constraint_violations": 418,
+        "min_z_m": 20.0,
+        "max_z_m": 91.59324272427551,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.599796761577368,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 508,
+        "success_pct": 100.0,
+        "total_data_mbit": 15.16583449227594,
+        "total_energy_kj": 12.551739444862452,
+        "ee_mbit_per_kj": 1.208265560235435,
+        "steps": 468,
+        "mission_time_s": 93.60000000000001,
+        "measured_pkt_loss_pct": 9.401709401709402,
+        "constraint_violations": 140,
+        "min_z_m": 20.0,
+        "max_z_m": 100.0,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.596390412250872,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      },
+      {
+        "scenario_seed": 509,
+        "success_pct": 100.0,
+        "total_data_mbit": 8.981299407032644,
+        "total_energy_kj": 11.662028598736839,
+        "ee_mbit_per_kj": 0.7701318283514966,
+        "steps": 432,
+        "mission_time_s": 86.4,
+        "measured_pkt_loss_pct": 12.037037037037036,
+        "constraint_violations": 193,
+        "min_z_m": 20.0,
+        "max_z_m": 57.53483316399907,
+        "peak_speed_mps": 15.000000000000004,
+        "peak_acc_mps2": 4.596842035743804,
+        "mean_beta": 0.0,
+        "max_beta": 0.0
+      }
+    ]
+  }
+}
