@@ -1,18 +1,18 @@
 \begin{table*}[t]
 \centering
-\caption{Unified Performance Comparison on Nominal Seed-42 Four-Jammer Scenario (Projected NMPC Parity)}
+\caption{Unified Performance Comparison on Nominal Seed-42 Four-Jammer Scenario}
 \label{tab:nominal_comparison}
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}lccccccccccc@{}}
 \toprule
 \textbf{Method} & \textbf{Succ.} & \textbf{Data} & \textbf{$E_{\mathrm{poly}}$} & \textbf{Dist.} & \textbf{Time} & \textbf{CPU} & \textbf{Avg Acc.} & \textbf{RMS Jerk} & \textbf{Viol.} & \textbf{Energy} & \textbf{EE} \\
  & (\%) & (Mbit) & (m) & (m) & (s) & (ms) & (m/s$^2$) & (m/s$^3$) & & (kJ) & (Mbit/kJ) \\
 \midrule
-\textbf{Residual QiER-SAC-NMPC} & \textbf{100\%} & 33.78 & 3.83 & 1122.7 & 75.2 & 1.70 & 1.04 & 3.21 & \textbf{0} & 10.39 & \textbf{3.252} \\
+\textbf{Residual QiER-SAC-NMPC} & \textbf{100\%} & \textbf{33.78} & 3.83 & 1122.7 & 75.2 & 1.70 & 1.04 & 3.21 & \textbf{0} & 10.39 & \textbf{3.252} \\
 Residual Uniform-SAC-NMPC & 100\% & 33.53 & 3.83 & 1132.1 & 75.6 & 1.97 & 1.08 & 2.62 & 0 & 10.46 & 3.206 \\
-Direct QiER-SAC-NMPC & 100\% & \textbf{33.92} & 3.83 & 1138.0 & 76.4 & 3.01 & 1.18 & 2.30 & 0 & 10.55 & 3.216 \\
-Direct Uniform-SAC-NMPC & 100\% & 32.03 & 3.82 & 1134.7 & 75.8 & 3.25 & 1.43 & 4.77 & 0 & 10.48 & 3.056 \\
+Direct QiER-SAC-NMPC & 100\% & 33.27 & 3.84 & 1155.7 & 77.8 & 1.71 & 1.26 & 2.26 & 0 & 10.74 & 3.099 \\
+Direct Uniform-SAC-NMPC & 100\% & 32.34 & 3.83 & 1154.9 & 77.6 & 1.46 & 1.58 & 3.34 & 0 & 10.70 & 3.022 \\
 Wang \emph{et al.} Repro (PPO-NMPC) & 100\% & 15.88 & 3.82 & 1132.7 & 75.8 & 2.37 & 0.92 & 1.32 & 0 & 10.47 & 1.516 \\
 NMPC-only & 100\% & 27.10 & 3.83 & 1120.3 & \textbf{74.8} & 0.98 & \textbf{0.89} & \textbf{1.16} & 0 & 10.35 & 2.619 \\
 PPO-direct$^{\dagger}$ & 0\% & 28.23 & 3.82 & 1144.7 & 120.0 & 0.42 & 0.55 & 0.16 & 2 & 15.33 & 1.842 \\
@@ -22,5 +22,5 @@ SPOC & 100\% & 23.07 & \textbf{3.85} & \textbf{1117.2} & 83.0 & \textbf{0.35} & 
 \bottomrule
 \end{tabular}
 \vspace{2pt}
-\par\footnotesize{$^{\dagger}$ \texttt{PPO-direct} is carried over from Stage~3 without a kinematic safety filter (omitted from the 9-row residual-projected summary).}
+\par\footnotesize{$^{\dagger}$ \texttt{PPO-direct} is carried over from an unconstrained baseline configuration without a kinematic safety filter.}
 \end{table*}

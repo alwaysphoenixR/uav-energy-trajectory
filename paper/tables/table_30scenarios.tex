@@ -2,7 +2,7 @@
 \centering
 \caption{Statistical Generalization Across 30 Unseen Paired Randomized 6-Jammer Scenarios (5-Seed Residual Mean $\pm$ 95\% CI)}
 \label{tab:randomized_30scenarios}
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
@@ -20,4 +20,6 @@ IBUR & $\mathbf{100.0 \pm 0.0}$ & $29.10 \pm 3.05$ & $10.87 \pm 0.01$ & $2.677 \
 SPOC & $\mathbf{100.0 \pm 0.0}$ & $29.64 \pm 3.05$ & $10.97 \pm 0.02$ & $2.701 \pm 0.278$ & $83.1 \pm 0.2$ & $1.50 \pm 0.61$ & 6.14e-04 \\
 \bottomrule
 \end{tabular}
+\vspace{2pt}
+\par\footnotesize{Note: \texttt{Direct QiER-SAC-NMPC}, \texttt{Direct Uniform-SAC-NMPC}, and \texttt{Wang et al. PPO-NMPC} reflect single-seed (Seed~42) evaluations across the 30 paired maps, whereas Table~\ref{tab:multiseed_robustness} reports 3-seed cross-seed Mean $\pm$ SD (versus 5 seeds for residual methods).}
 \end{table*}

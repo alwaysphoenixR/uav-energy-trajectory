@@ -1,0 +1,26 @@
+\begin{table}[t]
+\centering
+\caption{Closed-Loop SIL Impairment Validation (6 Jammers, $\le 1200$ Steps)}
+\label{tab:sil_validation}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Arr.} & \textbf{Data} & \textbf{EE} & \textbf{Steps} & \textbf{Loss} & \textbf{Alt.} & \textbf{$\bar{\beta}_t$/$\max\beta_t$} \\
+ & (\%) & (Mbit) & (Mbit/kJ) & & (\%) & (m) & \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{(a) Nominal 6-Jammer (Seed 42)}} \\
+Res. QiER (Seed 42) & 100\% & 23.74 & 2.270 & 379 & 11.6\% & [20, 55] & 0.117 / 0.336 \\
+\textbf{Res. QiER (5-Seed)} & 100\% & 26.23 & 2.462 & 386 & 11.5\% & [20, 55] & 0.120 / 0.845 \\
+NMPC-only & 100\% & 23.04 & 2.213 & 377 & 11.7\% & [20, 50] & -- \\
+Direct QiER & 100\% & 7.85 & 0.688 & 421 & 11.6\% & [20, 45] & -- \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{(b) 10-Map Unseen Evaluation (Seeds 500--509, Mean $\pm$ 95\% CI)}} \\
+Res. QiER (Seed 42) & $100\pm0$ & $28.92\pm6.10$ & $2.757\pm0.582$ & 380 & 9.6\% & [20, 52] & 0.114 / 0.464 \\
+\textbf{Res. QiER (5-Seed)} & $100\pm0$ & $29.92\pm6.30$ & $2.834\pm0.601$ & 383 & 9.7\% & [20, 56] & 0.117 / 0.824 \\
+NMPC-only & $100\pm0$ & $28.73\pm5.78$ & $2.751\pm0.554$ & 378 & 9.7\% & [20, 50] & -- \\
+Direct QiER & $90\pm23$ & $22.33\pm6.44$ & $1.471\pm0.407$ & 570 & 9.5\% & [20, 89] & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}

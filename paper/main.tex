@@ -6,21 +6,30 @@
 \usepackage{algorithm}
 \usepackage{algorithmic}
 \usepackage{cite}
-\usepackage{subcaption}
+\usepackage[caption=false,font=footnotesize]{subfig}
 \usepackage{xcolor}
 
 \newtheorem{proposition}{Proposition}
 
+\setlength{\textfloatsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{4pt plus 1.5pt minus 1.5pt}
+\setlength{\intextsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\dbltextfloatsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\dblfloatsep}{4pt plus 1.5pt minus 1.5pt}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\textfraction}{0.05}
+
 \title{Energy-Efficient and Survival-Aware 3D Trajectory Planning for UAV-Assisted IoT Networks: A Confidence-Gated Residual QiER-SAC-NMPC Approach}
 
-\author{Rajveer~Singh%
-\thanks{Rajveer Singh is with the Department of Computer Science and Engineering, National Institute of Technology Raipur, Raipur, India.}}
+\author{Rajveer~Singh and K.~Jairam~Naik%
+\thanks{Rajveer Singh and K. Jairam Naik are with the Department of Computer Science and Engineering, National Institute of Technology Raipur, Raipur 492010, India (e-mail: rsingh077.btech2023@cse.nitrr.ac.in; jnaik.cse@nitrr.ac.in).}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Unmanned aerial vehicle (UAV)-assisted Internet of Things (IoT) data collection in contested airspace must jointly maximize uplink throughput, evade moving directional jammers equipped with predictive beam steering, enforce strict 3D kinematic limits, and minimize rotary-wing propulsion energy consumption. Existing hierarchical deep reinforcement learning (DRL) and nonlinear model predictive control (NMPC) architectures eliminate constraint violations in known corridors but experience navigation drift and degraded completion rates under randomized out-of-distribution (OOD) sensor and jammer layouts. In this work, we introduce a Confidence-Gated Residual Quantum-Inspired Experience Replay Soft Actor-Critic and NMPC (Residual QiER-SAC-NMPC) framework. A 4D actor policy outputs a bounded tactical vector blended convexly with a shared geometric NMPC prior via a state-dependent trust gate $\beta_t \in [0, 1]$, backed by permutation-invariant distance-sorted jammer observations, dense per-step energy-efficiency shaping, and an $a_z$-priority $L_2$-invariant safety filter. On a nominal four-jammer mission, Residual QiER-SAC-NMPC achieves $3.252$~Mbit/kJ ($+24.2\%$ over live v4 \texttt{NMPC-only}) with zero violations. Across 300 unseen randomized six-jammer rollouts spanning five training seeds, it attains $100.0\%$ mission completion with $0.00$ kinematic violations and $3.020 \pm 0.354$~Mbit/kJ ($+6.4\%$ EE and $+7.6\%$ data over live v4 \texttt{NMPC-only}'s $2.839 \pm 0.316$~Mbit/kJ, $p_{\mathrm{Holm}} = 6.62 \times 10^{-5}$; $+101.2\%$ over direct QiER-SAC and $+163.8\%$ over PPO-NMPC, $p_{\mathrm{Holm}} < 10^{-4}$).
+Unmanned aerial vehicle (UAV)-assisted Internet of Things (IoT) data collection under mobile predictive directional jamming involves a trade-off among communication performance, rotary-wing propulsion energy consumption, and flight safety. Existing hierarchical DRL-NMPC formulations such as Wang~\emph{et al.}'s survival-aware framework omit explicit propulsion energy modeling and exhibit degraded reliability on unseen higher-density jammer layouts. This paper proposes a confidence-gated convex residual framework that uses Soft Actor-Critic (SAC) with quantum-inspired experience replay (QiER). The policy generates a three-dimensional residual maneuver and an adaptive trust gate that regulates the blending of learned actions with a feasible nonlinear model predictive control (NMPC) command. A projected-gradient safety filter then enforces physical flight constraints. In the nominal four-jammer environment, the proposed QiER-SAC-NMPC framework achieves an energy efficiency of 3.252~Mbit/kJ, exceeding NMPC-only control by 24.2\%, with a CPU computation time of 1.70~ms per step against a 200~ms control interval. Across 150 evaluation rollouts involving 30 unseen six-jammer maps and five training seeds, the framework achieves 100\% mission success, zero observed constraint violations, and an energy efficiency of $3.020 \pm 0.354$~Mbit/kJ. This represents improvements of 6.4\% over NMPC-only control (Holm-adjusted $p = 6.62 \times 10^{-5}$; 27 of 30 maps) and 101.2\% over Direct QiER-SAC-NMPC. With an average gate output of 0.121, the system displays minimal use of previously learned behaviors when tested on novel maps. Despite this, in a software-in-the-loop setup with failures present, the UAV manages to reach the end of each of the 10 test maps, without any further training.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -30,141 +39,147 @@ Unmanned aerial vehicle (UAV), Internet of Things (IoT), predictive jamming, non
 % ==============================================================================
 \section{Introduction}
 % ==============================================================================
-Unmanned aerial vehicles (UAVs) offer agile line-of-sight (LoS) relaying and rapid data harvesting for distributed ground Internet of Things (IoT) sensors in emergency, industrial, and contested environments~\cite{wang2026survival,hua2026utf}. However, deploying autonomous rotary-wing UAVs under hostile radio-frequency (RF) interference presents four tightly coupled operational challenges: (i) directional jammers can buffer noisy UAV position measurements and apply polynomial regression to predict future flight states~\cite{wang2026survival}; (ii) direct end-to-end DRL policies operating in raw acceleration space frequently violate physical velocity, acceleration, or altitude constraints~\cite{schulman2017proximal}; (iii) rotary-wing propulsion power dominates onboard battery budgets~\cite{zeng2019energy,qi2026energy}; and (iv) off-policy or on-policy exploration converges slowly under sparse arrival and jamming penalties without amplitude-prioritized replay~\cite{li2022path}.
+Rotary-wing unmanned aerial vehicles (UAVs) enable data collection from remote Internet of Things (IoT) devices through flexible three-dimensional positioning, particularly in areas with limited communication infrastructure. Mobile predictive directional jammers threaten these communication links by tracking recent UAV states and directing interference toward predicted positions~\cite{wang2026survival}. Approaching an IoT device improves the received signal power but may increase exposure to jamming, while frequent evasive maneuvers increase propulsion energy consumption and reduce the available battery capacity. UAV trajectory planning must therefore account for data throughput, energy consumption, trajectory unpredictability, and hard physical flight constraints.
 
-To bridge survival-aware anti-jamming navigation with propulsion efficiency, this paper builds upon the hierarchical DRL-NMPC control architecture of Wang~\emph{et al.}~\cite{wang2026survival} and introduces three key extensions:
+Nonlinear model predictive control (NMPC) provides computationally efficient and physically feasible control but can be conservative, limiting opportunities for additional data acquisition. Heuristic approaches based on particle swarm optimization (PSO) and trajectory deception either incur higher computational costs or violate physical constraints, with Intrinsic Belief Update Rule (IBUR)~\cite{huang2021dynamic} and State Unpredictable Optimal Control (SPOC)~\cite{qu2024optimal} recording 8.20 and 1.50 violations per episode, respectively, in our six-jammer experiments. Wang~\emph{et al.}~\cite{wang2026survival} proposed a hierarchical deep reinforcement learning (DRL)-NMPC framework for survival-aware trajectory planning, but explicit rotary-wing propulsion energy modeling remains unaddressed in the evaluated formulation. Generalization to higher jammer densities presents an additional challenge. In our evaluations on unseen six-jammer configurations, the reproduced proximal policy optimization (PPO)-NMPC baseline and Direct QiER-SAC-NMPC controller achieve mission success rates of only 30.0\% and 86.7\%, respectively. In this work, \emph{survival-aware} planning denotes completing IoT data collection and destination arrival under predictive jamming while satisfying physical flight limits and avoiding battery depletion.
+
+This work anchors a soft actor-critic (SAC) policy with quantum-inspired experience replay (QiER) to a feasible NMPC-only prior instead of generating control commands entirely through reinforcement learning. The policy outputs a three-dimensional residual maneuver and a scalar trust gate, $\beta_t \in [0, 1]$, which regulates the blending of learned and model-based commands through a convex combination. An altitude-priority projected-gradient safety filter then enforces speed, acceleration, and altitude constraints under the adopted discrete-time dynamics. Across 150 unseen six-jammer evaluation rollouts, the mean gate activation is 0.121, corresponding to approximately 88\% average blending weight assigned to the NMPC prior. The controller records an online CPU computation time of 1.70~ms per step in the nominal four-jammer environment.
+
+The main contributions of this work are as follows:
 \begin{enumerate}
-    \item \textbf{Propulsion-Aware Hierarchical Control:} Integrates the rotary-wing aerodynamic power model~\cite{zeng2019energy,qi2026energy} and finite battery state directly into the MDP observation and energy-normalized reward objective.
-    \item \textbf{Confidence-Gated Residual QiER-SAC Planning:} Extends off-policy Soft Actor-Critic (SAC)~\cite{haarnoja2018soft} with Grover-inspired priority amplification~\cite{li2022path} into a 4D confidence-gated convex residual policy anchored to a geometric NMPC prior, using distance-sorted jammer observations and dense per-step EE shaping for zero-loss OOD generalization.
-    \item \textbf{Exact $a_z$-Priority NMPC Safety Filter \& APF Swarm Extension:} Couples condensed CasADi/FISTA receding-horizon tracking with closed-form 3D $L_2$-invariant orthogonal braking reserves ($<2.2$~ms/step on CPU) and extends cleanly to dual-UAV Artificial Potential Field (APF) collision-free coordination~\cite{feng2026energy}.
+    \item An energy- and survival-aware three-dimensional UAV trajectory planning formulation that incorporates rotary-wing propulsion power, cumulative propulsion energy, predictive directional jamming, and permutation-invariant sorted jammer observations.
+    \item A confidence-gated convex residual QiER-SAC-NMPC architecture with an altitude-priority Euclidean-constrained safety projection, supported by analytical properties establishing action boundedness, prior continuity, and one-step kinematic invariance under the stated feasibility assumptions.
+    \item A comparative benchmark under identical evaluation conditions, covering the nominal four-jammer scenario and 30 unseen six-jammer maps across five independent training seeds. The evaluation includes Holm-corrected statistical significance testing, a controlled QiER versus uniform experience replay ablation, and closed-loop software-in-the-loop (SIL) impairment tests without policy retraining.
 \end{enumerate}
 
 % ==============================================================================
 \section{Related Work}
 % ==============================================================================
-Early anti-jamming UAV path planners relied on offline convex optimization~\cite{zeng2019energy} or end-to-end policy gradients~\cite{wang2025shiguo}, which either assume non-reactive jammers or clip violating actions post-hoc without guaranteeing dynamic feasibility. Wang~\emph{et al.}~\cite{wang2026survival} addressed predictive directional jammers using a hierarchical PPO-NMPC cascade, while Feng~\emph{et al.}~\cite{feng2026energy} modeled multi-UAV collision probability fields via APF shaping and Li~\emph{et al.}~\cite{li2022path} improved cellular-UAV sample efficiency through quantum-inspired replay. Table~\ref{tab:related_work} summarizes how our architecture unifies these capabilities.
+\subsection{Energy-Efficient UAV-Assisted IoT Data Collection}
+Energy-efficient UAV trajectory planning has been extensively studied in wireless communication and IoT networks. Other works have used models of the power required for rotary wing flight to optimize UAV trajectories and communications schedules (e.g., allocate resources). Zeng~\emph{et al.}~\cite{zeng2019energy} developed an analytical propulsion power model and used convex optimization techniques to reduce energy consumption during wireless communication missions. Other optimization and reinforcement learning approaches focus on maximizing data throughput, improving energy efficiency, or adapting data collection trajectories under conventional wireless channel conditions~\cite{gupta2022joint,liang2022energy,xiao2022energy}. However, these formulations generally do not account for mobile directional jammers that actively predict UAV motion.
 
-\begin{table*}[t]
-\centering
-\caption{Qualitative Comparison With Representative Related Works}
-\label{tab:related_work}
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-\textbf{Reference} & \textbf{Predictive Jammers} & \textbf{3D Damped NMPC} & \textbf{Propulsion Energy} & \textbf{QiER Priority} & \textbf{RL Paradigm} & \textbf{Multi-UAV APF} \\
-\midrule
-Wang \emph{et al.} (2026)~\cite{wang2026survival} & \checkmark & \checkmark & $\times$ & $\times$ & PPO & $\times$ \\
-Feng \emph{et al.} (2026)~\cite{feng2026energy} & $\times$ & $\times$ & \checkmark & $\times$ & Multi-Agent DRL & \checkmark \\
-Li \emph{et al.} (2022)~\cite{li2022path} & $\times$ & $\times$ & $\times$ & \checkmark & Off-Policy DRL & $\times$ \\
-Qi \emph{et al.} / Zeng \emph{et al.}~\cite{qi2026energy,zeng2019energy} & $\times$ & $\times$ & \checkmark & $\times$ & Convex Opt. & $\times$ \\
-S. Wang \emph{et al.} (2025)~\cite{wang2025shiguo} & Partial & $\times$ & $\times$ & $\times$ & DRL & $\times$ \\
-\textbf{Proposed (This Work)} & \checkmark & \checkmark & \checkmark & \checkmark & \textbf{QiER-SAC + NMPC} & \checkmark \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\subsection{Anti-Jamming and Unpredictable Trajectory Planning}
+Anti-jamming trajectory planning methods improve communication reliability by reducing interference exposure or increasing motion unpredictability. Hua~\emph{et al.}~\cite{hua2026utf} investigated unpredictable trajectory optimization for UAV-assisted anti-jamming data collection. Qu~\emph{et al.}~\cite{qu2024optimal} formulated optimal control for mobile agents considering state unpredictability, while Huang and Zhu~\cite{huang2021dynamic} developed a belief-based deception framework for robotic pursuit-evasion. Wang~\emph{et al.}~\cite{wang2026survival} adapted these decision mechanisms as task-level baselines within a common three-dimensional UAV environment. However, their original formulations do not directly address the combined requirements of rotary-wing propulsion energy efficiency, predictive directional jamming, and constrained UAV motion. In our six-jammer experiments, the adapted IBUR and SPOC baselines exhibit physical constraint violations, motivating explicit safety enforcement during online execution.
+
+\subsection{Hierarchical Safe Reinforcement Learning and Predictive Control}
+Hierarchical DRL-NMPC architectures combine learned tactical references with constrained low-level trajectory tracking. Johannink~\emph{et al.}~\cite{johannink2019residual} introduced residual reinforcement learning to add corrective RL actions ($\mathbf{u}_{\mathrm{nom}} + \Delta\mathbf{u}_{\mathrm{RL}}$) onto a conventional controller prior. In contrast to unrestricted additive residuals and direct policy reference generation~\cite{wang2026survival}, our framework blends learned actions with a feasible NMPC prior through bounded convex gating, $\mathbf{u}_n = \mathbf{u}_{\mathrm{nom}} + \beta_n(\mathbf{u}_{\mathrm{SAC}} - \mathbf{u}_{\mathrm{nom}})$, while incorporating explicit rotary-wing propulsion energy modeling. Our reproduced PPO-NMPC baseline~\cite{wang2026survival} exhibits reduced mission reliability on unseen higher-density jammer configurations.
+
+Table~\ref{tab:related_work} summarizes these research directions across propulsion energy modeling, predictive jamming, constrained safety filtering, residual prior anchoring, and unseen-map generalization.
+
+\input{tables/table_related_work}
 
 % ==============================================================================
-\section{System Models}
+\section{System Model and Problem Formulation}
 % ==============================================================================
-\subsection{3D UAV Kinematics and Rotary-Wing Propulsion Energy}
-Let discrete time slots have duration $\Delta t = 0.2$~s. Denoting UAV 3D position $\mathbf{p}_v(n) \in \mathbb{R}^3$, velocity $\mathbf{v}_v(n) \in \mathbb{R}^3$, and commanded acceleration $\mathbf{a}(n) \in \mathbb{R}^3$, damped quadrotor kinematics evolve according to~\cite{wang2026survival}:
+\subsection{Three-Dimensional Quadrotor Kinematics and Hard Constraints}
+The UAV operates in a three-dimensional environment and collects data from a ground IoT device while traveling from its initial position to a predefined destination. Its position and velocity are updated using discrete-time kinematics with a sampling interval of $\Delta t = 0.2$~s and an aerodynamic drag coefficient $k_d$. The acceleration vector serves as the control input. Physical flight constraints impose a maximum speed of $15$~m/s, a maximum acceleration of $5$~m/s$^2$, and an allowable altitude range of $20$--$100$~m. These limits are enforced at each control step.
 \begin{align}
 \mathbf{p}_v(n+1) &= \mathbf{p}_v(n) + \mathbf{v}_v(n)\Delta t + \frac{1}{2}\mathbf{a}(n)\Delta t^2, \label{eq:kin_pos} \\
 \mathbf{v}_v(n+1) &= \mathbf{v}_v(n) + \bigl(\mathbf{a}(n) - k_d \mathbf{v}_v(n)\bigr)\Delta t, \label{eq:kin_vel}
 \end{align}
-where $k_d$ is aerodynamic drag damping, subject to speed $\|\mathbf{v}_v(n)\|_2 \le V_{\max}$, acceleration $\|\mathbf{a}(n)\|_2 \le A_{\max}$, and altitude $Z_{\min} \le p_{v,z}(n) \le Z_{\max}$.
+\begin{align}
+\|\mathbf{v}_v(n)\|_2 &\le V_{\max}, \qquad \|\mathbf{a}(n)\|_2 \le A_{\max}, \nonumber\\
+Z_{\min} &\le p_{v,z}(n) \le Z_{\max}.
+\end{align}
 
-Following Zeng~\emph{et al.}~\cite{zeng2019energy} and Qi~\emph{et al.}~\cite{qi2026energy}, instantaneous rotary-wing propulsion power (in Watts) at speed $v = \|\mathbf{v}_v\|_2$ is:
+\subsection{Rotary-Wing Propulsion Power Model}
+Following Zeng~\emph{et al.}~\cite{zeng2019energy}, rotary-wing propulsion power is modeled as the sum of blade profile power, induced power, and parasitic drag power. The instantaneous power depends on the UAV flight speed and is accumulated over discrete time intervals to calculate the total mission energy consumption. Hovering and operation at inefficient flight speeds can increase propulsion energy expenditure, making energy-aware maneuver selection important during data collection. Applying Zeng~\emph{et al.}'s steady-level forward-flight power model~\cite{zeng2019energy} to the 3D speed $\|\mathbf{v}_v(n+1)\|_2$ provides an analytical propulsion surrogate that excludes separate climb/descent aerodynamics, transient rotor dynamics, and communication or avionics power.
+\begin{align}
+P(v) &= P_0\!\left(1 + \frac{3v^2}{U_{\text{tip}}^2}\right)
++ P_i \left(\sqrt{1 + \frac{v^4}{4v_0^4}} - \frac{v^2}{2v_0^2}\right)^{1/2} \nonumber\\
+&\quad + \frac{1}{2} d_0 \rho s A v^3, \label{eq:prop_power}
+\end{align}
 \begin{equation}
-P(v) = P_0\!\left(1 + \frac{3v^2}{U_{\text{tip}}^2}\right)
-+ P_i \left(\sqrt{1 + \frac{v^4}{4v_0^4}} - \frac{v^2}{2v_0^2}\right)^{1/2}
-+ \frac{1}{2} d_0 \rho s A v^3, \label{eq:prop_power}
+E(n) = P(\|\mathbf{v}_v(n+1)\|_2)\Delta t,\; b(n) = \max\!\Bigl(0, 1 - \sum_{k=0}^{n-1} \frac{E(k)}{E_{\text{batt}}}\Bigr), \label{eq:batt_soc}
 \end{equation}
-yielding hover power $P_{\text{hover}} = P_0 + P_i = 168.49\text{ W}$ and slot energy consumption $E(n) = P(\|\mathbf{v}_v(n+1)\|_2)\Delta t$, with normalized battery state $b(n) = \max\bigl(0, 1 - \sum_{k=1}^{n} E(k)/E_{\text{batt}}\bigr)$.
+with $b(0) = 1$.
 
-\subsection{Moving Predictive Jammer Fleet}
-The airspace contains $M$ mobile ground jammers ($p_{j,z}^m = 0$) moving at $\mathbf{p}_j^m(n+1) = \mathbf{p}_j^m(n) + \mathbf{v}_j^m \Delta t$. Each jammer maintains a rolling FIFO buffer of length $L_{\text{obs}}$ containing noisy UAV positions $\tilde{\mathbf{p}}_v(k) = \mathbf{p}_v(k) + \mathbf{w}_{\text{obs}}(k)$, where $\mathbf{w}_{\text{obs}}(k) \sim \mathcal{N}(\mathbf{0}, \sigma_{\text{obs}}^2 \mathbf{I}_3)$. Fitting a degree-$k_{\text{fit}}=2$ least-squares polynomial over relative time offsets yields the one-step-ahead estimate $\hat{\mathbf{p}}_v^m(n+1)$, which steers unit beam direction $\mathbf{d}_j^m(n+1) = (\hat{\mathbf{p}}_v^m(n+1) - \mathbf{p}_j^m(n+1)) / \|\hat{\mathbf{p}}_v^m(n+1) - \mathbf{p}_j^m(n+1)\|_2$. Mission-averaged polynomial prediction accuracy is evaluated via:
+\subsection{Mobile Predictive Jammer and Uplink Channel Model}
+The environment contains $M$ mobile ground jammers that observe UAV positions with Gaussian measurement noise having a standard deviation of $2.0$~m. Each jammer uses the previous ten observations to fit a quadratic polynomial and predict the UAV position one time step ahead~\cite{wang2026survival}. Its directional interference beam is oriented toward the predicted position with a half-angle of $25^\circ$. A smooth logistic gain function represents beam exposure, while the uplink channel follows a line-of-sight path-loss model. The signal-to-interference-plus-noise ratio (SINR) determines the data collected per time slot through the Shannon capacity expression. The mission-averaged prediction error $E_{\text{poly}}$ quantifies resistance to jammer-side trajectory prediction. Table~\ref{tab:sim_params} lists the simulation parameters.
 \begin{equation}
-E_{\text{poly}} = \frac{1}{|\mathcal{N}_{\text{valid}}| M} \sum_{n \in \mathcal{N}_{\text{valid}}} \sum_{m=1}^{M} \bigl\| \hat{\mathbf{p}}_v^m(n+1) - \mathbf{p}_v(n+1) \bigr\|_2. \label{eq:e_poly}
+E_{\text{poly}} = \frac{1}{|\mathcal{N}_{\text{valid}}| M} \sum_{n \in \mathcal{N}_{\text{valid}}} \sum_{m=1}^{M} \bigl\| \hat{\mathbf{p}}_v^m(n+1) - \mathbf{p}_v(n+1) \bigr\|_2, \label{eq:e_poly}
 \end{equation}
-
-\subsection{Wireless Channel and Logistic Beam Interference}
-The desired received signal power from ground IoT node $\mathbf{p}_{\text{IoT}}$ over distance $d_{v,i} = \|\mathbf{p}_v - \mathbf{p}_{\text{IoT}}\|_2$ is $P_{\text{rx,sig}} = P_{\text{IoT}}\rho_0 d_{v,i}^{-\eta}$. Each jammer $m$ induces logistic directional antenna gain as a function of off-boresight angle $\theta_{\text{off}}^m$:
 \begin{equation}
 G_{\text{jam}}(\theta_{\text{off}}^m) = \frac{1}{1 + \exp\bigl(-\kappa(\cos\theta_{\text{off}}^m - \cos\theta_{\text{th}})\bigr)}, \label{eq:beam_gain}
 \end{equation}
-where $\cos\theta_{\text{off}}^m = \frac{\mathbf{p}_v - \mathbf{p}_j^m}{\|\mathbf{p}_v - \mathbf{p}_j^m\|_2} \cdot \mathbf{d}_j^m$. The instantaneous SINR $\Gamma(n)$ and collected slot data $R(n)$ (in bits) are:
 \begin{align}
 \Gamma(n) &= \frac{P_{\text{IoT}}\rho_0 d_{v,i}(n)^{-\eta}}{\sigma^2 + \sum_{m=1}^{M} P_{\text{jam}}\rho_0 \bigl(d_{v,j}^m(n)\bigr)^{-\eta} G_{\text{jam}}(\theta_{\text{off}}^m)}, \label{eq:sinr} \\
 R(n) &= B \log_2\bigl(1 + \Gamma(n)\bigr)\Delta t. \label{eq:rate}
 \end{align}
 
-% ==============================================================================
-\section{Problem Formulation}
-% ==============================================================================
-We aim to synthesize a causal feedback trajectory policy maximizing joint survival-aware throughput and mission energy efficiency subject to kinematic feasibility, data quota $R_{\text{req}}$, destination arrival tolerance $d_{\text{tol}}$, and battery capacity:
-\begin{align}
-\text{(P1)} \quad \max_{\{\mathbf{a}(n)\}} \quad & \mathbb{E}\!\left[\sum_{n=0}^{N-1} \Bigl(\omega_d \bar{J}_{\text{data}}(n) + \omega_u \bar{J}_{\text{unpred}}(n) - \omega_n \bar{J}_{\text{nav}}(n) \Bigr.\right. \nonumber \\
-& \qquad\qquad\qquad\quad \Bigl.\left. -\, \omega_c C_{\text{viol}}(n) - \omega_e \frac{P(n)}{P_{\text{hover}}}\Bigr)\right] \label{eq:p1_obj} \\
-\text{s.t.} \quad & \text{\eqref{eq:kin_pos}--\eqref{eq:kin_vel}}, \quad \|\mathbf{v}_v(n)\|_2 \le V_{\max}, \quad \|\mathbf{a}(n)\|_2 \le A_{\max}, \nonumber \\
-& Z_{\min} \le p_{v,z}(n) \le Z_{\max}, \quad \sum_{n} R(n) \ge R_{\text{req}}, \quad \|\mathbf{p}_v(N) - \mathbf{p}_f\|_2 \le d_{\text{tol}}. \nonumber
-\end{align}
+\input{tables/table_params}
 
-We cast (P1) as a continuous-control Markov Decision Process (MDP) with state vector $\mathbf{o}_n \in \mathbb{R}^{9+6M}$ (or $\mathbb{R}^{10+6M}$ with normalized remaining battery ratio):
+\subsection{Problem Formulation}
+Problem~(P1) formulates an energy-aware multi-objective optimization surrogate subject to discrete UAV kinematics, hard flight constraints, a minimum data collection requirement of $4.0$~Mbit, and destination arrival within tolerance $d_{\text{tol}} = 25.0$~m. The primary evaluation metric across all experiments is UAV propulsion energy efficiency,
 \begin{equation}
-\mathbf{o}_n = \left[ \frac{\mathbf{v}_v}{V_{\max}}, \; \frac{\mathbf{p}_v - \mathbf{p}_{\text{IoT}}}{D_{\text{mis}}}, \; \frac{\mathbf{p}_v - \mathbf{p}_f}{D_{\text{mis}}}, \; \left\{\frac{\mathbf{p}_v - \mathbf{p}_j^m}{D_{\text{mis}}}, \; \mathbf{d}_j^m\right\}_{m=1}^{M}, \; \bigl(b(n)\bigr) \right]^\top,
+\mathrm{EE} = \frac{10^{-6}\sum_{n=0}^{N-1} R(n)}{10^{-3}\sum_{n=0}^{N-1} P(\|\mathbf{v}_v(n+1)\|_2)\Delta t} \quad [\text{Mbit/kJ}], \label{eq:ee_metric}
 \end{equation}
-where $D_{\text{mis}} = \|\mathbf{p}_f - \mathbf{p}_0\|_2$. At each decision epoch, the high-level DRL policy emits a tactical direction vector $\mathbf{u}_n \in [-1, 1]^3$ defining the reference horizon $\mathbf{p}_{\text{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\text{step}}\mathbf{u}_n$, $k=1,\dots,N_{\text{mpc}}$, tracked via the parametric NMPC controller.
+(with $R(n)$ in bits and $P(\cdot)\Delta t$ in Joules), averaged unconditionally across all evaluated episodes (including incomplete rollouts). The nonlinear communication channel, predictive beam geometry, and speed-dependent propulsion power yield a coupled, non-convex problem, motivating the hierarchical residual framework in Section~IV.
+\begin{align}
+\text{(P1)}\;\max_{\{\mathbf{a}(n)\}}\; & \mathbb{E}\!\left[\sum_{n=0}^{N-1} \Bigl(\omega_d \bar{J}_{\text{data}}(n) + r_{\text{ee}}(n) + \omega_u \bar{J}_{\text{unpred}}(n) \Bigr.\right. \nonumber \\
+& \qquad\quad \Bigl.\left. -\, \omega_n \bar{J}_{\text{nav}}(n) - \omega_c C_{\text{viol}}(n) - \omega_e \frac{P(n)}{P_{\text{hover}}}\Bigr)\right] \label{eq:p1_obj} \\
+\text{s.t.}\; & \text{\eqref{eq:kin_pos}--\eqref{eq:kin_vel}}, \; \|\mathbf{v}_v(n)\|_2 \le V_{\max}, \; \|\mathbf{a}(n)\|_2 \le A_{\max}, \nonumber \\
+& Z_{\min} \le p_{v,z}(n) \le Z_{\max}, \; \sum_{n} R(n) \ge R_{\text{req}}, \nonumber \\
+& \|\mathbf{p}_v(N) - \mathbf{p}_f\|_2 \le d_{\text{tol}}. \nonumber
+\end{align}
+In \eqref{eq:p1_obj}, $\bar{J}_{\text{data}}(n) = \Delta R_{\text{eff}}(n)/5.27$ is the quota-capped data utility, $r_{\text{ee}}(n)$ is a quota-tapered dense EE shaping term, $\bar{J}_{\text{unpred}}(n)$ is the jammer beam-avoidance score, $\bar{J}_{\text{nav}}(n)$ measures distance and step progress toward $\mathbf{p}_f$, $C_{\text{viol}}(n) \in \{0,1\}$ flags pre-clipping constraint violations, and $P(n)/P_{\text{hover}}$ penalizes hover-normalized power (weights in Table~\ref{tab:sim_params}). Mission success requires $\|\mathbf{p}_v(N)-\mathbf{p}_f\|_2 \le d_{\text{tol}}$ and $\sum R(n) \ge 4.0$~Mbit within $N_{\max}=600$ steps and is tracked separately from constraint violations. Battery depletion ($b(n) \le 0$ for $E_{\text{batt}}=30.0$~kJ) terminates episodes with a $-25$ penalty for battery-aware learned policies (Residual and Direct SAC), whereas \texttt{NMPC-only} and \texttt{PPO-NMPC} treat battery as non-terminating. The residual Markovian observation is
+\begin{align}
+\mathbf{o}_n = \Bigl[ &\frac{\mathbf{v}_v}{V_{\max}},\, \frac{\mathbf{p}_v-\mathbf{p}_{\text{IoT}}}{D_{\text{mis}}},\, \frac{\mathbf{p}_v-\mathbf{p}_f}{D_{\text{mis}}}, \nonumber\\
+& \Bigl\{\frac{\mathbf{p}_v-\mathbf{p}_j^m}{D_{\text{mis}}},\, \mathbf{d}_j^m\Bigr\}_{m=1}^M,\, b(n), \nonumber\\
+& \mathbf{u}_{\text{nom},n},\, q_{\text{req}}(n),\, q_{\text{tot}}(n),\, \rho_{\text{IoT}}(n) \Bigr]^\top \in \mathbb{R}^{16+6M}, \label{eq:obs_vec}
+\end{align}
+where $D_{\text{mis}} = \|\mathbf{p}_f - \mathbf{p}_0\|_2$, $q_{\text{req}} = \min(R_{\text{tot}}/R_{\text{req}}, 1)$, $q_{\text{tot}} = \min(R_{\text{tot}}/50, 2)$, and $\rho_{\text{IoT}} = \exp(-\|\mathbf{p}_v - \mathbf{p}_{\text{IoT}}\|_2/150)$ (Direct SAC baselines omit the final six prior and Markovian features, giving $10+6M = 34/46$ dimensions). At each decision epoch, the high-level policy emits $\mathbf{u}_n \in [-1, 1]^3$ defining the reference horizon $\mathbf{p}_{\text{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\text{step}}\mathbf{u}_n$, $k=1,\dots,N_{\text{mpc}}$, tracked via the parametric NMPC controller.
 
 % ==============================================================================
 \section{Hierarchical QiER-SAC-NMPC Framework}
 % ==============================================================================
-To overcome slow on-policy sample convergence and high propulsion overhead under reactive directional jammers, the proposed architecture couples an off-policy maximum-entropy Soft Actor-Critic (SAC) planner~\cite{wang2026tce,haarnoja2018soft} with three-phase Quantum-Inspired Experience Replay (QiER)~\cite{li2022path} and a dual-backend receding-horizon NMPC safety tracker~\cite{wang2026survival}.
+\subsection{Permutation-Invariant Sorted State Space and Dense Energy-Aware Reward}
+The observation vector~\eqref{eq:obs_vec} combines UAV kinematic states, relative positions of the IoT device and destination, and the relative positions and beam directions of mobile jammers. Jammers are ordered by ascending Euclidean UAV-to-jammer distance $\|\mathbf{p}_v - \mathbf{p}_j^m\|_2$ rather than arbitrary indices, yielding $40$- and $52$-dimensional observations for $M=4$ and $M=6$ (for which separate policies are trained). The residual trainer augments \eqref{eq:p1_obj} with dense per-step EE shaping plus control smoothness ($w_{\Delta u}=0.08$) and gate-regularization ($w_\beta=0.04$) penalties. This dense reward provides continuous feedback during training and encourages energy-efficient maneuvers without relying solely on terminal mission outcomes.
 
-\subsection{Confidence-Gated Residual SAC and Dense EE Shaping}
-Direct end-to-end DRL policies frequently lose destination-arrival reliability when randomized IoT and jammer layouts shift trajectories near workspace boundaries. To inherit the $100\%$ completion floor of geometric guidance while preserving full maneuver authority over high-SNR IoT hotspots, we form a permutation-invariant Markovian observation $\mathbf{o}_n^{\mathrm{res}} \in \mathbb{R}^{16+6M}$ ($40$-dim for $M=4$, $52$-dim for $M=6$) by sorting the $M$ jammer blocks in ascending Euclidean distance $\|\mathbf{p}_v - \mathbf{p}_j^m\|_2$ and appending the normalized nominal direction $\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n) \in [-1, 1]^3$, clipped quota flag $\min(R_{\mathrm{tot}}/R_{\mathrm{req}}, 1)$, unclipped cumulative progress $\min(R_{\mathrm{tot}}/50, 2)$, and IoT proximity indicator $\exp(-d_{v,i}/150)$.
-
-The residual actor emits a 4D squashed output $[\mathbf{u}_{\mathrm{SAC},n}^\top, \beta_{\mathrm{raw},n}]^\top \in (-1,1)^4$, mapping $\beta_n = \frac{1}{2}(\beta_{\mathrm{raw},n} + 1) \in (0, 1)$ to blend convexly with the geometric prior:
+\subsection{Four-Dimensional Confidence-Gated Convex Residual Policy}
+The proposed framework uses an off-policy SAC actor~\cite{haarnoja2018soft,wang2026tce} that generates a four-dimensional action comprising three maneuver components $\mathbf{u}_{\mathrm{SAC},n} \in [-1, 1]^3$ and a scalar trust-gate raw output $\tilde{a}_{n,4} = \tanh(\mu_4 + \sigma_4 \epsilon) \in [-1, 1]$. Here, ``confidence'' denotes learned control authority rather than calibrated statistical uncertainty. Mapped via $\beta_n = 0.5(\tilde{a}_{n,4} + 1) \in [0, 1]$, the gate modifies a feasible geometric prior $\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n)$ through convex residual blending, equivalently $\mathbf{u}_n = \mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n) + \beta_n(\mathbf{u}_{\mathrm{SAC},n} - \mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n))$:
 \begin{equation}
 \mathbf{u}_n = (1 - \beta_n)\,\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n) + \beta_n\,\mathbf{u}_{\mathrm{SAC},n} \in [-1, 1]^3. \label{eq:gated_blend}
 \end{equation}
-Initializing the $\beta_{\mathrm{raw}}$ bias at $-2.2$ yields $\beta_0 \approx 0.012$ at Episode $0$, anchoring initial rollouts strictly to \texttt{NMPC-only}. Twin critics $Q_{\theta_{1,2}}(\mathbf{o}_n^{\mathrm{res}}, [\mathbf{u}_{\mathrm{SAC},n}^\top, \beta_{\mathrm{raw},n}]^\top)$ train with target entropy $\mathcal{H}_{\mathrm{targ}} = -2.0$, minimum temperature floor $\alpha \ge 0.015$, gradient clipping ($\|\nabla\|_2 \le 1.0$), two-timescale cosine-annealed learning rates ($\eta_{\pi}: 1.5\times 10^{-4} \to 5\times 10^{-5}$, $\eta_Q: 3\times 10^{-4} \to 1\times 10^{-4}$), and a Critic-Only Warmup phase ($20$ episodes for $M=6$, $10$ for $M=4$) so critics calibrate before actor updates begin. Rather than injecting sparse terminal bonuses—which create delayed credit-assignment spikes—residual training augments the base reward with pure dense per-step EE shaping $r_{\mathrm{dense}}(n) = \omega_{\mathrm{res,ee}}\,\xi_{\mathrm{res}}(R_{\mathrm{tot}})\frac{R(n)/E_{\mathrm{kJ}}(n)}{\mathrm{EE}_{\mathrm{norm}}} - \omega_{\mathrm{tr}}(1 - e^{-d_{v,i}/150})\frac{E(n)}{P_{\mathrm{hover}}\Delta t} - \omega_\beta \beta_n^2 - \omega_{\Delta u}\|\mathbf{u}_n - \mathbf{u}_{n-1}\|_2^2$ ($\omega_\beta=0.04$, $\omega_{\Delta u}=0.08$, $\xi_{\mathrm{res}}$ tapered over $55$--$75$~Mbit), avoiding infinite hovering while driving $\beta_n \to 0$ during empty cruise.
+The nominal prior $\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n)$ is the unit direction toward $[x_{\text{IoT}}, y_{\text{IoT}}, \max(Z_{\min}+2, 22)]$~m while $R_{\text{tot}} < R_{\text{req}}$ and toward $\mathbf{p}_f$ thereafter (shared with \texttt{NMPC-only}, which additionally caps reference horizon distance to the target). Initializing the gate head bias to $-2.2$ ($\beta_0 \approx 0.0121$) anchors initial behavior near \texttt{NMPC-only} ($3.043$~Mbit/kJ on the 15-map validation set). During buffer filling ($\le 800$ steps) and critic-only warmup (first $10$ episodes for $M=4$ and $20$ for $M=6$, with actor and $\alpha$ updates frozen), $70\%$ of steps sample from the low-gate-initialized actor and $30\%$ inject exploratory perturbations ($\mathbf{u}_{\text{exp}} \sim \mathrm{clip}(\mathcal{N}(\mathbf{0}, 0.45^2\mathbf{I}_3), -1, 1)$, $\beta_n \in [0.20, 0.625]$).
 
 \subsection{Three-Phase Quantum-Inspired Experience Replay}
-Following Li~\emph{et al.}~\cite{li2022path}, each circular buffer entry $e_k = (\mathbf{o}_k, \mathbf{a}_k, r_k, \mathbf{o}_{k+1}, d_k)$ maintains a priority qubit $|\Psi_k\rangle = \alpha_k |0\rangle + \beta_k |1\rangle$ and replay counter $\mathrm{rt}_k$:
-\begin{enumerate}
-    \item \textbf{Quantum Initialization:} Newly stored transitions enter the $|\Psi_k\rangle = |0\rangle$ state with $p_k = |\langle 0 | \Psi_k \rangle|^2 = 1.0$ and $\mathrm{rt}_k = 0$.
-    \item \textbf{Quantum Preparation:} After each mini-batch update, twin-critic temporal-difference errors $\delta_k = \frac{1}{2}\sum_{j=1}^2 |Q_{\theta_j}(\mathbf{o}_k, \mathbf{a}_k) - y_k|$ drive closed-form Grover amplitude rotation:
-    \begin{align}
-    \phi_1(k) &= \frac{\pi}{2}\tanh\!\left(\frac{|\delta_k|\pi}{\delta_{\max}}\right), \quad
-    \phi_2(k) = \frac{\mathrm{rt}_k}{\mathrm{rt}_{\max}}\frac{N_{\text{ep}}}{N_{\max}}\pi + \frac{\pi}{2}, \\
-    \mathcal{P}_k &= \bigl(1 - e^{\mathrm{j}\phi_2(k)}\bigr)\!\left(1 - \frac{1 - e^{\mathrm{j}\phi_1(k)}}{2}\right), \\
-    p_k &\leftarrow \frac{1}{2}\bigl|\mathcal{P}_k - e^{\mathrm{j}\phi_1(k)}\bigr|^2, \qquad \mathrm{rt}_k \leftarrow \mathrm{rt}_k + 1.
-    \end{align}
-    \item \textbf{Sum-Tree Quantum Measurement \& IS Correction:} Tempered priorities $(p_k + \epsilon_q)^{\alpha_q}$ ($\epsilon_q = 10^{-4}$, $\alpha_q = 0.6$) are maintained in an $O(\log C)$ binary sum-tree for stratified mini-batch sampling ($B = 128$). Each sample receives normalized importance-sampling (IS) weight $w_k = \bigl(N_{\text{buf}} P(k)\bigr)^{-\beta_{\mathrm{IS}}} / \max_j w_j$, with $\beta_{\mathrm{IS}}$ annealed linearly from $0.4$ to $1.0$.
-\end{enumerate}
+Experience transitions are stored in a binary sum-tree to support efficient priority-based sampling. The QiER mechanism adjusts transition priorities using temporal-difference errors and transition replay counts $\mathrm{rt}_k$ through quantum-inspired amplitude updates~\cite{li2022path} across Initialization, Preparation, and Measurement phases ($\alpha_q=0.6$, $\epsilon_q=10^{-4}$, $\beta_{\mathrm{IS}}: 0.4 \to 1.0$). Importance-sampling weights normalize across each mini-batch ($B=128$) to compensate for nonuniform sampling during critic updates, and QiER's contribution is isolated against uniform replay in Section~VI.
+\begin{align}
+\phi_1(k) &= \frac{\pi}{2}\tanh\!\left(\frac{|\delta_k|\pi}{\delta_{\max}}\right), \;
+\phi_2(k) = \frac{\mathrm{rt}_k}{\mathrm{rt}_{\max}}\frac{e}{N_{\text{epi}}}\pi + \frac{\pi}{2}, \\
+\mathcal{P}_k &= \bigl(1 - e^{\mathrm{j}\phi_2(k)}\bigr)\!\left(1 - \frac{1 - e^{\mathrm{j}\phi_1(k)}}{2}\right), \\
+p_k &\leftarrow \frac{1}{2}\bigl|\mathcal{P}_k - e^{\mathrm{j}\phi_1(k)}\bigr|^2, \quad \mathrm{rt}_k \leftarrow \mathrm{rt}_k + 1, \\
+P(k) &= \frac{(p_k + \epsilon_q)^{\alpha_q}}{\sum_j (p_j + \epsilon_q)^{\alpha_q}}, \quad \tilde{w}_k = \bigl(N_{\text{buf}} P(k)\bigr)^{-\beta_{\mathrm{IS}}}, \\
+w_k &= \frac{\tilde{w}_k}{\max_{j \in \mathcal{B}_{\text{batch}}} \tilde{w}_j}.
+\end{align}
 
-\subsection{Finite-Horizon Damped NMPC and $a_z$-Priority Safety Filter}
-Given convexly blended direction $\mathbf{u}_n$, reference waypoints $\mathbf{p}_{\text{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\text{step}}\mathbf{u}_n$ ($k=1,\dots,N_{\text{mpc}}$) are tracked over damped kinematics~\eqref{eq:kin_pos}--\eqref{eq:kin_vel}:
+\subsection{Altitude-Priority Euclidean-Constrained Safety Filter}
+The blended command is processed by a projected-gradient NMPC safety layer~\cite{wang2026survival} with a five-step horizon and $\Delta t = 0.2$~s. Vertical acceleration $a_z$ is first clamped to its one-step altitude-admissible interval. Horizontal acceleration $\mathbf{a}_{xy}$ is then projected onto the intersection of the remaining disk $\|\mathbf{a}_{xy}\|_2 \le \sqrt{A_{\max}^2 - a_z^2}$ and the successor-velocity disk (with numerical safety margins $10^{-4}$~m/s$^2$ and $2\times 10^{-3}$~m/s) via radial projection and 10-step bisection, with an explicit $a_z$-relaxation fallback if that intersection is empty. Only the first feasible control input is executed before receding-horizon re-planning, yielding an online CPU computation time of $1.70$~ms per step in the nominal four-jammer scenario.
 \begin{equation}
 \min_{\{\mathbf{a}_k\}_{k=0}^{N_{\text{mpc}}-1}} \sum_{k=0}^{N_{\text{mpc}}-1} \Bigl(\|\mathbf{p}_{k+1} - \mathbf{p}_{\text{ref}}(n+k+1)\|_{\mathbf{Q}}^2 + \|\mathbf{a}_k\|_{\mathbf{R}}^2\Bigr),
 \end{equation}
-subject to L2 ball bounds $\|\mathbf{v}_{k+1}\|_2 \le V_{\max}$, $\|\mathbf{a}_k\|_2 \le A_{\max}$, and airspace box limits. Both compiled CasADi/IPOPT (\texttt{casadi}) and a 50-iteration condensed FISTA projected-gradient solver (\texttt{projected}) terminate with a closed-form quadratic $a_z$-priority safety projection. Using $L_2$-compatible orthogonal braking reserves ($a_{\mathrm{brk},z} = 0.70 A_{\max}$ and $a_{\mathrm{brk},xy} = 0.50 A_{\max}$, satisfying $\sqrt{0.70^2+0.50^2+0.50^2} = 0.995 < 1.0$), the filter enforces $a_z$ inside $[Z_{\min}, Z_{\max}]$ braking bounds prior to horizontal disk projection $\sqrt{A_{\max}^2 - a_z^2}$ and exact damped speed $\|\mathbf{v}_{n+1}\|_2 \le V_{\max}$. Algorithms~\ref{alg:qier_sac_train} and~\ref{alg:online_exec} detail training and online execution.
+subject to \eqref{eq:kin_pos}--\eqref{eq:kin_vel}, $\|\mathbf{v}_{k+1}\|_2 \le V_{\max}$, $\|\mathbf{a}_k\|_2 \le A_{\max}$, and $Z_{\min} \le p_{k+1,z} \le Z_{\max}$ (Algorithms~\ref{alg:qier_sac_train} and~\ref{alg:online_exec}).
+
+\input{tables/table_nominal_comparison}
 
 \begin{algorithm}[t]
-\caption{Off-Policy Energy-Aware QiER-SAC Training}
+\caption{Confidence-Gated Residual QiER-SAC Training}
 \label{alg:qier_sac_train}
+\small
 \begin{algorithmic}[1]
-\STATE Initialize Actor $\pi_\phi$, Twin Critics $Q_{\theta_{1,2}}$, targets $\bar{\theta}_{1,2}$, temperature $\alpha$, and QiER buffer $\mathcal{B}$ (capacity $5\times 10^4$).
+\STATE Initialize 4D Actor $\pi_\phi$ (gate bias $-2.2$), Twin Critics $Q_{\theta_{1,2}}$, targets $\bar{\theta}_{1,2}$, $\alpha$, and QiER buffer $\mathcal{B}$.
 \FOR{episode $e = 1, \dots, N_{\text{epi}}$}
-    \STATE Reset UAV state $\mathbf{p}_0, \mathbf{v}_0$ and moving jammer fleet; obtain initial $\mathbf{o}_0$.
+    \STATE Reset UAV $\mathbf{p}_0, \mathbf{v}_0$ and moving jammers; observe sorted $\mathbf{o}_0 \in \mathbb{R}^{16+6M}$.
     \FOR{step $n = 0, \dots, N_{\max}-1$}
-        \STATE Sample tactical $\mathbf{u}_n \sim \pi_\phi(\cdot\mid\mathbf{o}_n)$ (uniform random if total steps $\le N_{\text{warm}}$).
-        \STATE Form reference $\mathbf{p}_{\text{ref}}$ and solve NMPC tracker for $\mathbf{a}_n^*$.
-        \STATE Execute $\mathbf{a}_n^*$, observe $\mathbf{o}_{n+1}, r_n, d_n$; push transition to $\mathcal{B}$ with $p_k=1.0, \mathrm{rt}_k=0$.
-        \IF{$|\mathcal{B}| \ge B$ and total steps $> N_{\text{warm}}$}
-            \STATE Sample mini-batch $\{(k, \mathbf{o}_k, \mathbf{u}_k, r_k, \mathbf{o}_{k+1}, d_k)\}_{B}$ via QiER measurement $p_k + \epsilon_q$.
-            \STATE Update $\theta_{1,2}, \phi, \log\alpha$, target weights $\bar{\theta}_{1,2}$, and record $|\delta_k|$.
-            \STATE Perform Grover preparation update on $p_k$ and $\mathrm{rt}_k$ in $\mathcal{B}$.
+        \STATE If total steps $\le 800$ or $e \le N_{\text{act}}$, sample $70\%$ from $\pi_\phi(\cdot\mid\mathbf{o}_n)$ / $30\%$ exploratory; else sample $(\mathbf{u}_{\mathrm{SAC},n}, \tilde{a}_{n,4}) \sim \pi_\phi(\cdot\mid\mathbf{o}_n)$.
+        \STATE Map $\beta_n = 0.5(\tilde{a}_{n,4}+1)$, compute $\mathbf{u}_{\mathrm{nom}}$, and blend $\mathbf{u}_n = (1-\beta_n)\mathbf{u}_{\mathrm{nom}} + \beta_n \mathbf{u}_{\mathrm{SAC},n}$.
+        \STATE Build 5-step $\mathbf{p}_{\text{ref}}$ and solve altitude-priority NMPC for $\mathbf{a}_n^*$.
+        \STATE Apply $\mathbf{a}_n^*$, observe $\mathbf{o}_{n+1}, r_n^{\text{sh}}, d_n$; push to $\mathcal{B}$ ($p_k=1, \mathrm{rt}_k=0$).
+        \IF{total steps $> 800$ and $|\mathcal{B}| \ge B$}
+            \STATE Sample mini-batch ($B=128$) via QiER Measurement.
+            \STATE Update $\theta_{1,2}$ with $w_k$; update $\phi, \log\alpha$ only if $e > N_{\text{act}}$; update $\bar{\theta}_{1,2}$.
+            \STATE Apply Grover update on $p_k$ and $\mathrm{rt}_k \leftarrow \mathrm{rt}_k + 1$ in $\mathcal{B}$.
         \ENDIF
     \ENDFOR
 \ENDFOR
@@ -172,14 +187,15 @@ subject to L2 ball bounds $\|\mathbf{v}_{k+1}\|_2 \le V_{\max}$, $\|\mathbf{a}_k
 \end{algorithm}
 
 \begin{algorithm}[t]
-\caption{Online Receding-Horizon QiER-SAC-NMPC Execution}
+\caption{Online Gated Residual QiER-SAC-NMPC Execution}
 \label{alg:online_exec}
+\small
 \begin{algorithmic}[1]
-\STATE Load trained actor parameters $\phi^*$ and precompute NMPC matrices / compiled solver.
+\STATE Load trained 4D actor $\phi^*$ and initialize altitude-priority NMPC tracker.
 \WHILE{not terminated and $n < N_{\max}$}
-    \STATE Observe state $\mathbf{o}_n$ and evaluate deterministic policy $\mathbf{u}_n = \tanh(\boldsymbol{\mu}_{\phi^*}(\mathbf{o}_n))$.
-    \STATE Build horizon waypoints $\mathbf{p}_{\text{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\text{step}}\mathbf{u}_n$, $k=1,\dots,N_{\text{mpc}}$.
-    \STATE Solve finite-horizon NMPC for optimal first step acceleration $\mathbf{a}_n^*$ and apply to UAV.
+    \STATE Observe sorted $\mathbf{o}_n$; evaluate $(\mathbf{u}_{\mathrm{SAC},n}, \tilde{a}_{n,4}) = \tanh(\boldsymbol{\mu}_{\phi^*}(\mathbf{o}_n))$.
+    \STATE Set $\beta_n = 0.5(\tilde{a}_{n,4}+1)$, compute $\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n)$, and blend $\mathbf{u}_n = (1-\beta_n)\mathbf{u}_{\mathrm{nom}}(\mathbf{o}_n) + \beta_n \mathbf{u}_{\mathrm{SAC},n}$.
+    \STATE Build 5-step $\mathbf{p}_{\text{ref}}(n+k) = \mathbf{p}_v(n) + k L_{\text{step}}\mathbf{u}_n$ and solve altitude-priority NMPC for $\mathbf{a}_n^*$.
 \ENDWHILE
 \end{algorithmic}
 \end{algorithm}
@@ -187,141 +203,88 @@ subject to L2 ball bounds $\|\mathbf{v}_{k+1}\|_2 \le V_{\max}$, $\|\mathbf{a}_k
 % ==============================================================================
 \section{Analytical Scope and Constraint Satisfaction}
 % ==============================================================================
-\begin{proposition}[Bounded Tactical Reference Segment]
-For every state $\mathbf{o}_n$ and squashed policy output $\mathbf{u}_n \in (-1,1)^3$, each reference horizon waypoint satisfies $\|\mathbf{p}_{\text{ref}}(n+k) - \mathbf{p}_v(n)\|_2 < \sqrt{3}\,k\,L_{\text{step}}$ for $k=1,\dots,N_{\text{mpc}}$.
+The following propositions establish action boundedness, continuity with respect to the nominal prior, and one-step constraint satisfaction under the adopted UAV dynamics.
+
+\begin{proposition}[Convex Residual Action Boundedness and Prior Continuity]
+Assume that both $\mathbf{u}_{\mathrm{nom}}$ and $\mathbf{u}_{\mathrm{SAC},n}$ lie in the normalized tactical cube $[-1, 1]^3$, with $\beta_n \in [0, 1]$. Their convex combination remains inside $[-1, 1]^3$ with $\|\mathbf{u}_n\|_2 \le \sqrt{3}$ and converges to $\mathbf{u}_{\mathrm{nom}}$ as $\beta_n \to 0$.
 \end{proposition}
 \begin{IEEEproof}
-Since $\tanh(\cdot)$ maps $\mathbb{R}^3$ strictly into $(-1,1)^3$, $\|\mathbf{u}_n\|_2 < \sqrt{1^2+1^2+1^2} = \sqrt{3}$. Multiplying by $k L_{\text{step}}$ yields $\|\mathbf{p}_{\text{ref}}(n+k) - \mathbf{p}_v(n)\|_2 = k L_{\text{step}}\|\mathbf{u}_n\|_2 < \sqrt{3}\,k\,L_{\text{step}}$.
+Since both weights $(1-\beta_n)$ and $\beta_n$ are nonnegative and sum to unity, convexity of $[-1, 1]^3$ implies $\mathbf{u}_n \in [-1, 1]^3$ component-wise and hence $\|\mathbf{u}_n\|_2 \le \sqrt{3}$ (equivalently $\|\mathbf{u}_n\|_2 \le (1-\beta_n)\|\mathbf{u}_{\mathrm{nom}}\|_2 + \beta_n\|\mathbf{u}_{\mathrm{SAC},n}\|_2 \le \sqrt{3}$). Moreover, $\|\mathbf{u}_n - \mathbf{u}_{\mathrm{nom}}\|_2 = \beta_n \|\mathbf{u}_{\mathrm{SAC},n} - \mathbf{u}_{\mathrm{nom}}\|_2 \le 2\sqrt{3}\,\beta_n \to 0$ as $\beta_n \to 0$, ensuring continuous fallback to the nominal prior. Physical acceleration, speed, and altitude limits are subsequently enforced in physical space by Proposition~2.
 \end{IEEEproof}
 
-\begin{proposition}[Model-Level NMPC Constraint Enforcement and Braking Viability]
-Provided the UAV starts inside the braking-viable interior set, enforcing $\|\mathbf{a}_k\|_2 \le A_{\max}$, $\|\mathbf{v}_{k+1}\|_2 \le V_{\max}$, airspace box bounds, and terminal braking barrier $v_{\pm,i}^2 \le 2 a_{\text{brake}}(b_{\pm,i} \mp p_{N,i})$ guarantees zero pre-clipping kinematic or boundary violations ($C_{\text{viol}}(n)=0$) regardless of $\mathbf{u}_n$.
+\begin{proposition}[One-Step Kinematic Invariance of the Altitude-Priority Projection]
+Assume that the current UAV state is kinematically feasible, the altitude-admissible acceleration interval is nonempty, and the horizontal acceleration and velocity constraint sets have a nonempty intersection for the selected vertical acceleration. The altitude-priority projection then preserves acceleration, speed, and altitude feasibility over the next control step.
 \end{proposition}
 \begin{IEEEproof}
-The first applied command $\mathbf{a}_n^* = \mathbf{a}_0^*$ directly satisfies $\|\mathbf{a}_n^*\|_2 \le A_{\max}$ and transitions $(\mathbf{p}_v,\mathbf{v}_v)$ into $(\mathbf{p}_1,\mathbf{v}_1)$ strictly inside $\|\mathbf{v}_1\|_2 \le V_{\max}$ and the 3D box volume. Moreover, the terminal deceleration reserve $a_{\text{brake}} \le 0.65 A_{\max}$ guarantees that a feasible braking acceleration keeps subsequent states invariant inside $[X_{\min}, X_{\max}]\times[Y_{\min}, Y_{\max}]\times[Z_{\min}, Z_{\max}]$.
+Under the discrete-time position update, the successor altitude depends only on the vertical acceleration. Clamping this component to its admissible interval therefore preserves altitude feasibility. Fixing the vertical component leaves a horizontal acceleration budget of $\sqrt{A_{\max}^2 - a_z^2}$. Mapping the horizontal command into the intersection of this acceleration-admissible disk and the one-step velocity-admissible set enforces both Euclidean norm constraints without modifying the vertical acceleration. Consequently, the projected command satisfies the acceleration bound, while the predicted successor state satisfies the altitude and speed bounds.
 \end{IEEEproof}
 
-\begin{proposition}[Bounded QiER Sampling Probability and Non-Starvation]
-With additive floor $\epsilon_q > 0$ and Grover probability $p_k \in [0, 1]$, every stored transition $k \in \{1,\dots,N_{\text{buf}}\}$ maintains strictly positive selection probability:
-\begin{equation}
-\frac{\epsilon_q}{N_{\text{buf}}(1 + \epsilon_q)} \le P(k) = \frac{p_k + \epsilon_q}{\sum_{j=1}^{N_{\text{buf}}} (p_j + \epsilon_q)} \le \frac{1 + \epsilon_q}{N_{\text{buf}}\epsilon_q}.
-\end{equation}
-\end{proposition}
-\begin{IEEEproof}
-Because $p_k = \frac{1}{2}|\mathcal{P}_k - e^{\mathrm{j}\phi_1(k)}|^2 \in [0, 1]$, each numerator obeys $\epsilon_q \le p_k + \epsilon_q \le 1 + \epsilon_q$ while the denominator lies in $[N_{\text{buf}}\epsilon_q,\, N_{\text{buf}}(1+\epsilon_q)]$. Dividing yields strict non-starvation bounds across the full replay buffer.
-\end{IEEEproof}
+These properties establish model-level, one-step feasibility under the stated assumptions rather than unconditional recursive feasibility.
 
 % ==============================================================================
-\section{Simulation Setup and Comparative Evaluation}
+\section{Experimental Results and Discussion}
 % ==============================================================================
-Table~\ref{tab:sim_params} lists all exact physical, wireless channel, predictive jammer, NMPC, and propulsion parameters used across our benchmark evaluations, and Table~\ref{tab:nominal_comparison} compares all eight methods on the nominal Seed-42 four-jammer scenario.
-
-\input{tables/table_params}
-
-\input{tables/table_nominal_comparison}
-
-On the nominal Seed-42 mission (Table~\ref{tab:nominal_comparison}), \textbf{Residual QiER-SAC-NMPC} achieves the highest energy efficiency across all ten evaluated controllers at \textbf{3.252~Mbit/kJ} ($+24.2\%$ over live v4 \texttt{NMPC-only}'s $2.619$~Mbit/kJ and $+114.5\%$ over Wang~\emph{et al.} PPO-NMPC's $1.516$~Mbit/kJ), collecting $33.78$~Mbit in $75.2$~s ($10.39$~kJ propulsion energy, RMS jerk $3.21$~m/s$^3$) with \textbf{100\%} completion, \textbf{0} kinematic violations, and $1.70$~ms/step projected-NMPC latency. It also edges out Direct QiER-SAC-NMPC ($3.216$~Mbit/kJ, $33.92$~Mbit, $10.55$~kJ), Residual Uniform-SAC-NMPC ($3.206$~Mbit/kJ, $33.53$~Mbit, $10.46$~kJ), Direct Uniform-SAC-NMPC ($3.056$~Mbit/kJ), PSO ($2.087$~Mbit/kJ), IBUR ($2.117$~Mbit/kJ, $3$ violations), and SPOC ($2.108$~Mbit/kJ), while in direct ablation Direct QiER gained $+5.2\%$ EE and cut RMS jerk by $51.8\%$ ($2.30$ vs.\ $4.77$~m/s$^3$) over Direct Uniform.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/fig_training_convergence.pdf}
-\caption{100-episode learning convergence comparing Wang~\emph{et al.} PPO-NMPC, Energy-SAC-NMPC (Uniform), and Proposed QiER-SAC-NMPC: (a) episodic return and (b) harvested energy efficiency.}
-\label{fig:convergence}
-\end{figure*}
-
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig_3d_trajectories.pdf}
-\caption{3D UAV trajectories and moving directional predictive jammer cones under the nominal Seed-42 mission.}
-\label{fig:3d_traj}
+\includegraphics[width=0.75\columnwidth]{figures/fig_nominal_3d_trajectories.pdf}
+\caption{Nominal 4-jammer 3D flight trajectories under matched $a_z$-priority projected-NMPC parity (Seed 42).}
+\label{fig:nom_3d_traj}
 \end{figure}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig_velocity_profiles.pdf}
-\caption{Total flight speed $\|\mathbf{v}\|_2$ and 3D velocity components $(v_x, v_y, v_z)$ vs.\ time.}
-\label{fig:vel_profiles}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/fig_acceleration_profiles.pdf}
-\caption{Total control acceleration $\|\mathbf{a}\|_2$ and 3D acceleration components $(a_x, a_y, a_z)$ vs.\ time.}
-\label{fig:acc_profiles}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/fig_data_and_energy.pdf}
-\caption{(a) Cumulative harvested IoT uplink data against the $4.0$~Mbit target and (b) cumulative rotary-wing propulsion energy and instantaneous power $P(t)$.}
-\label{fig:data_energy}
-\end{figure*}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.9\columnwidth]{figures/fig_radar_comparison.pdf}
-\caption{Six-axis normalized multi-metric comparison across hierarchical DRL-NMPC, ablation, and competitor baselines.}
-\label{fig:radar}
-\end{figure}
-
-\subsection{Six-Jammer Multi-Seed Generalization and 30-Scenario Statistical Evaluation}
-To evaluate scalability and zero-shot OOD generalization beyond nominal corridors, we expand the jammer fleet to $M=6$ mobile predictive jammers and train five independent random seeds $\{42, 2032, 2033, 2034, 2035\}$ under a $250$-episode curriculum ($10\%$ nominal bootstrap, $15\%$ linear ramp, $75\%$ full randomization; $20$-episode Critic-Only Warmup; 15 disjoint validation maps $700$--$714$). Fig.~\ref{fig:res_learning} traces Mean $\pm$ 95\% CI validation EE and trust-gate activation ($\bar{\beta}_t$ and $\max\,\beta_t$), Fig.~\ref{fig:res_30map} displays the paired 30-map EE distributions across unseen test seeds $500$--$529$, and Tables~\ref{tab:randomized_30scenarios}--\ref{tab:multiseed_robustness} report Mean $\pm$ 95\% Student-$t$ CIs, Holm--Bonferroni corrected paired $t$-tests, and cross-seed robustness.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/fig_residual_learning_curves.pdf}
-\caption{Five-seed ($42, 2032, 2033, 2034, 2035$) 6-jammer curriculum convergence (Mean $\pm$ 95\% Student-$t$ CI): (a) 15-map validation EE against the live v4 \texttt{NMPC-only} validation prior ($3.043$~Mbit/kJ) and (b) selective trust-gate activation ($\bar{\beta}_t$ and $\max\,\beta_t$).}
+\includegraphics[width=0.66\textwidth]{figures/fig_residual_learning_curves.pdf}
+\caption{Five-seed ($42, 2032, 2033, 2034, 2035$) 6-jammer curriculum convergence (Mean $\pm$ 95\% Student-$t$ CI): (a) 15-map validation EE against the matched \texttt{NMPC-only} validation prior ($3.043$~Mbit/kJ) and (b) selective trust-gate activation ($\bar{\beta}_t$ and $\max\,\beta_t$).}
 \label{fig:res_learning}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig_residual_30map_comparison.pdf}
-\caption{Paired EE distribution across 30 unseen randomized 6-jammer test scenarios (Seeds $500$--$529$) with completion rates and constraint violations annotated.}
+\includegraphics[width=0.66\textwidth]{figures/fig_residual_30map_comparison.pdf}
+\caption{Paired EE distribution across 30 unseen randomized 6-jammer test scenarios (Seeds $500$--$529$), showing completion rates and violations; boxes denote IQR, whiskers $1.5\times\text{IQR}$, black diamonds means, and dots the 30 per-map values (5-seed averaged for residual methods).}
 \label{fig:res_30map}
 \end{figure*}
 
+All SAC policies use two-layer $128 \times 128$ ReLU actor and twin-critic MLPs ($\gamma=0.99$, $\tau=0.005$, $B=128$, replay capacity $50\text{k}$ for $M=4$ and $40\text{k}$ for $M=6$) with cosine learning-rate decay ($1.5\times 10^{-4}\!\to\!5\times 10^{-5}$ actor, $3\times 10^{-4}\!\to\!10^{-4}$ critic/$\alpha$). Nominal four-jammer training runs 150 episodes (Seed~42), while six-jammer models train separately for 250 curriculum episodes ($10\%$ nominal, $15\%$ linear ramp, $75\%$ full randomization) across five seeds ($42, 2032\text{--}2035$), explicitly evaluating unseen six-jammer layouts rather than zero-shot four-to-six transfer. A disjoint 15-map validation set (Seeds~700--714) is used solely for post-warmup checkpoint selection, separated from the 30 held-out test maps (Seeds~500--529). PSO, IBUR, and SPOC follow task-level adaptations~\cite{wang2026survival}, Table~\ref{tab:multiseed_robustness} reports 3-seed evaluations for non-residual learned baselines, and online CPU timing ($1.70$~ms) was measured on an Intel Core i5-12450H covering inference, gating, horizon construction, and projected NMPC solve.
+
+\subsection{Nominal Four-Jammer Benchmark}
+Table~\ref{tab:nominal_comparison} and Fig.~\ref{fig:nom_3d_traj} compare the trajectory planning methods in the nominal four-jammer scenario. Residual QiER-SAC-NMPC achieves the highest data collection ($33.78$~Mbit) and energy efficiency ($3.252$~Mbit/kJ) while consuming $10.39$~kJ, with no observed constraint violations. This represents improvements of $24.2\%$ and $114.5\%$ over NMPC-only and the reproduced PPO-NMPC baseline~\cite{wang2026survival}, respectively, and exceeds Residual Uniform ($3.206$~Mbit/kJ), Direct QiER-SAC-NMPC ($3.099$~Mbit/kJ), and Direct Uniform-SAC-NMPC ($3.022$~Mbit/kJ) under matched altitude-priority NMPC parity. Nominal prediction error $E_{\text{poly}}$ ($3.82$--$3.84$~m) is comparable across methods, indicating that gains stem primarily from energy-aware data acquisition, while the $1.70$~ms per-step compute time occupies less than $1\%$ of the $200$~ms interval.
+
+\subsection{Generalization to Unseen Six-Jammer Environments}
 \input{tables/table_30scenarios}
-
-\input{tables/table_multiseed_robustness}
-
-Across all $300$ unseen 6-jammer rollouts ($5$ seeds $\times$ $30$ maps for both residual variants), \textbf{Residual QiER-SAC-NMPC} achieves \textbf{100.0\% $\pm$ 0.0\%} mission completion with strictly \textbf{0.00} kinematic violations, averaging $31.69 \pm 3.73$~Mbit, $10.48 \pm 0.04$~kJ, $75.8 \pm 0.3$~s, and \textbf{3.020 $\pm$ 0.354~Mbit/kJ} energy efficiency. With Holm--Bonferroni family-wise correction across the 5-seed paired 30-scenario benchmark (Table~\ref{tab:randomized_30scenarios}), Residual QiER-SAC-NMPC significantly outperforms live v4 \texttt{NMPC-only} ($2.839 \pm 0.316$~Mbit/kJ, $29.45 \pm 3.30$~Mbit, $+6.4\%$ EE gain, $+7.6\%$ data gain, $p_{\mathrm{Holm}} = 6.62 \times 10^{-5}$), PSO ($2.699$~Mbit/kJ, $p_{\mathrm{Holm}} = 4.85 \times 10^{-4}$), IBUR ($2.677$~Mbit/kJ, $8.20$ violations/ep, $p_{\mathrm{Holm}} = 4.85 \times 10^{-4}$), SPOC ($2.701$~Mbit/kJ, $1.50$ violations/ep, $p_{\mathrm{Holm}} = 6.14 \times 10^{-4}$), Direct QiER-SAC-NMPC ($1.501$~Mbit/kJ, $86.7\%$ success, $+101.2\%$, $p_{\mathrm{Holm}} < 10^{-4}$), Direct Uniform-SAC-NMPC ($1.553$~Mbit/kJ, $93.3\%$ success, $p_{\mathrm{Holm}} < 10^{-4}$), and Wang~\emph{et al.} PPO-NMPC ($1.145$~Mbit/kJ, $30.0\%$ success, $+163.8\%$, $p_{\mathrm{Holm}} < 10^{-4}$). Across the 5-seed ensemble, Residual QiER outperforms live v4 \texttt{NMPC-only} on $27/30$ unseen maps (median $\Delta\mathrm{EE} = +0.172$~Mbit/kJ, max $+0.797$~Mbit/kJ on Seed~517; vs.\ $23/30$ for Residual Uniform), while Seed~42 individually wins $25/30$ maps (median $\Delta\mathrm{EE} = +0.129$~Mbit/kJ, max $+0.573$~Mbit/kJ on Seed~523).
-
-Fig.~\ref{fig:res_beta_traj} illustrates this selective trust-gating mechanism on Seed~42's highest-gain unseen map (Seed~523): $\beta_t$ remains low during open-airspace cruise (Seed~523 $\bar{\beta}_t = 0.112$, consistent with the global $150$-rollout OOD range $\bar{\beta}_t \in [0.066, 0.231]$ and $5$-seed final-checkpoint means $0.098$--$0.162$, while global validation/OOD peaks reach up to $0.988$) to inherit \texttt{NMPC-only}'s transit efficiency and arrival guarantee, and activates right over the IoT hotspot (Seed~523 $\max\,\beta_t = 0.628$) to harvest $39.13$~Mbit at $3.703$~Mbit/kJ vs.\ live v4 \texttt{NMPC-only}'s $32.99$~Mbit at $3.130$~Mbit/kJ ($+0.573$~Mbit/kJ, $0$ violations).
-
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig_residual_beta_trajectory.pdf}
-\caption{Highest-gain unseen Seed~523 rollout comparing live v4 \texttt{NMPC-only} ($3.130$~Mbit/kJ) and Residual QiER-SAC-NMPC ($3.703$~Mbit/kJ; $\bar{\beta}_t = 0.112$, $\max\,\beta_t = 0.628$): (a) 2D path with jammer beam cones and high-gate IoT dip ($\beta_t \ge 0.25$), and (b) trust gate $\beta_t$ co-localized with instantaneous throughput peaks.}
+\includegraphics[width=0.62\textwidth]{figures/fig_residual_beta_trajectory.pdf}
+\caption{Highest-gain unseen Seed~523 rollout comparing matched \texttt{NMPC-only} ($3.130$~Mbit/kJ) and Residual QiER-SAC-NMPC ($3.703$~Mbit/kJ; $\bar{\beta}_t = 0.112$, $\max\,\beta_t = 0.628$): (a) 2D path with jammer beam cones and high-gate IoT dip ($\beta_t \ge 0.25$), and (b) trust gate $\beta_t$ co-localized with instantaneous throughput peaks.}
 \label{fig:res_beta_traj}
 \end{figure*}
+Table~\ref{tab:randomized_30scenarios} and Figs.~\ref{fig:res_learning}--\ref{fig:res_30map} present results across five independent training seeds and 30 unseen six-jammer maps. Over 150 evaluation rollouts, Residual QiER achieves $100\%$ mission success, zero observed constraint violations, and an energy efficiency of $3.020 \pm 0.354$~Mbit/kJ. Compared with NMPC-only, energy efficiency and collected data increase by $6.4\%$ and $7.6\%$, respectively. Using a two-sided paired Student's $t$-test across $N=30$ paired maps ($\text{df}=29$) on 5-seed map averages with Holm--Bonferroni correction ($m=8$), the improvement is statistically significant ($p_{\text{Holm}} = 6.62 \times 10^{-5}$), with higher EE on 27 of 30 maps and a median gain of $0.172$~Mbit/kJ. Direct QiER-SAC-NMPC and PPO-NMPC (single-seed Seed~42 in Table~\ref{tab:randomized_30scenarios}, vs.\ 3-seed Mean $\pm$ SD in Table~\ref{tab:multiseed_robustness}) achieve lower mission success rates of $86.7\%$ and $30.0\%$ (while the proposed method improves EE over them by $101.2\%$ and $163.8\%$, respectively), while the adapted IBUR and SPOC baselines record $8.20$ and $1.50$ violations per episode. In Fig.~\ref{fig:res_learning}, Residual Uniform trends slightly higher late in validation training; deployed checkpoints reflect post-warmup validation selection, and the $3.043$~Mbit/kJ validation prior (Maps~700--714) is distinct from the $2.839$~Mbit/kJ test mean (Maps~500--529).
 
-\textbf{QiER vs.\ Uniform Replay Ablation Analysis:} Across the 5-seed OOD 6-jammer sweep, Residual QiER-SAC-NMPC ($3.020 \pm 0.165$~Mbit/kJ cross-seed) and Residual Uniform-SAC-NMPC ($3.043 \pm 0.177$~Mbit/kJ) are statistically equivalent ($p_{\mathrm{Holm}} = 0.5648$). Meanwhile, Residual QiER leads on the nominal 4-jammer scenario ($3.252$ vs.\ $3.206$~Mbit/kJ), expends slightly less propulsion energy ($10.48$ vs.\ $10.53$~kJ), finishes faster ($75.8$ vs.\ $76.4$~s), and exhibits tighter cross-seed standard deviation ($0.165$ vs.\ $0.177$~Mbit/kJ). This indicates that anchoring the residual policy to the feasible \texttt{NMPC-only} prior via confidence-gated convex blending and the $a_z$-priority safety filter is the primary driver of zero-violation OOD generalization, making residual learning considerably less sensitive to replay prioritization than direct policy learning (where QiER yielded $+5.2\%$ EE on 4-jammer and $3.5\times$ lower seed variance on 6-jammer).
+\subsection{Selective Trust-Gate Dynamics}
+\input{tables/table_multiseed_robustness}
+Across the 150 unseen rollouts, the mean of episode-level mean gate activations is $0.121$ (range $[0.066, 0.231]$), assigning approximately $88\%$ of the average blending weight to the NMPC prior. As illustrated in Fig.~\ref{fig:res_beta_traj}, the illustrative high-gain unseen scenario (Seed~523) exhibits a mean gate activation of $0.112$ and a peak of $0.628$, with only 14 steps reaching or exceeding $0.25$. We see several examples of Higher gate `switching' in close proximity to the IoT data collection points, demonstrating the policy's targeted control.
 
+\subsection{Residual Architecture and Experience Replay Ablation}
+\input{tables/table_sil_validation}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig_multiseed_convergence.pdf}
-\caption{Direct DRL baseline convergence across three seeds ($42, 2032, 2033$, Mean $\pm$ 1 SD) without geometric residual anchoring.}
-\label{fig:multiseed}
+\includegraphics[width=0.59\textwidth]{figures/fig_sil_validation.pdf}
+\caption{Closed-loop SIL validation on 6-jammer Seed~42 under simultaneous sensing noise, 10\% packet drop, 2-step control delay, and 1st-order actuator lag ($\alpha=0.65$, scale $0.92$): (a) 3D SIL trajectories, (b) cumulative data and rate, and (c) trust gate $\beta_t$ and SINR.}
+\label{fig:sil_validation}
 \end{figure*}
+Table~\ref{tab:multiseed_robustness} compares QiER and uniform experience replay under the same residual architecture. On unseen six-jammer maps, Residual QiER and Residual Uniform achieve $3.020$ and $3.043$~Mbit/kJ, respectively, with no statistically significant difference (Holm-adjusted $p = 0.5648$). QiER performs slightly better in the nominal scenario and records lower mean energy consumption ($10.48$ versus $10.53$~kJ), shorter flight time ($75.8$ versus $76.4$~s), and a lower observed cross-seed standard deviation ($\pm 0.165$ versus $\pm 0.177$~Mbit/kJ). These findings suggest that residual architectural anchoring contributes more to generalization than the choice of replay mechanism under the evaluated conditions.
+
+\subsection{Closed-Loop Software-in-the-Loop Impairment Validation}
+Table~\ref{tab:sil_validation} and Fig.~\ref{fig:sil_validation} evaluate the trained controllers without retraining under simultaneous $2.5$~m position noise, $0.02$~m/step bias drift, approximately $10\%$ packet loss, a two-step control delay, and first-order actuator lag ($\alpha = 0.65$, scale $0.92$) over an extended 1,200-step ($240$~s) horizon matching Wang~\emph{et al.}'s Scenario~A duration~\cite{wang2026survival} (Fig.~\ref{fig:sil_validation} illustrates the Seed~42 rollout). Across five training seeds, Residual QiER maintains $100\%$ destination arrival in both the nominal six-jammer scenario and the ten-map unseen evaluation, achieving mean energy efficiencies of $2.462$ and $2.834 \pm 0.601$~Mbit/kJ (exceeding NMPC-only by $11.3\%$ and $3.0\%$), whereas Direct QiER-SAC-NMPC achieves $90\%$ arrival and $1.471$~Mbit/kJ in the unseen evaluation. All controllers trigger pre-clipping constraint flags under the combined impairments ($116.4$ nominal and $117.0$ unseen mean flags for 5-seed Residual QiER vs.\ $103$ / $106.3$ for NMPC-only and $137$ / $229.3$ for Direct QiER-SAC-NMPC). Simulator state clamping preserves the physical flight envelope, maintaining altitudes within $[20.0, 56.3]$~m ($59.78$~m global maximum), peak speed of $15.00$~m/s, and peak acceleration of $4.60$~m/s$^2$ under this impairment configuration.
 
 % ==============================================================================
-\section{Multi-UAV APF Swarm Extension and Conclusion}
+\section{Conclusion}
 % ==============================================================================
-We extend the projected-NMPC safety architecture to decentralized cooperative dual-UAV crossing corridors (UAV~1: $(100,300,50) \to (900,700,50)$~m; UAV~2: $(100,700,50) \to (900,300,50)$~m) sharing a central $30$~dBm directional jammer at $(500,500,0)$~m under identical \texttt{SimConfig} bounds ($V_{\max}=15$~m/s, $A_{\max}=5$~m/s$^2$, $\Delta t=0.2$~s, $Z\in[20,100]$~m). Each UAV pairs an Artificial Potential Field (APF) velocity-lead repulsive filter ($d_{\text{safe}}=70$~m, $t_{\text{lead}}=1.8$~s) with a right-hand tangential swirl term ($k_{\text{swirl}}=0.45$) before projecting onto its local NMPC tracker. As summarized in Table~\ref{tab:multi_uav} and Fig.~\ref{fig:swarm}, both UAVs safely deconflict through the crossing zone in $68.0$~s ($100\%$ completion), maintaining $19.56$~m minimum inter-UAV separation ($>15.0$~m threshold) while harvesting $10.41$~Mbit ($5.20 + 5.20$~Mbit) at $0.549$~Mbit/kJ with zero collisions, zero kinematic violations, and $1.44$~ms/step concurrent NMPC runtime.
+This paper presented a Confidence-Gated Convex Residual QiER-SAC-NMPC framework for energy-efficient and survival-aware UAV-assisted IoT data collection under predictive directional jamming. With four jammers the proposed method achieved 3.252~Mbit/kJ, an improvement of 24.2\% over NMPC-only. Across five training seeds and 30 unseen six-jammer maps, it achieved a mean energy efficiency of $3.020$~Mbit/kJ, a $6.4\%$ improvement over NMPC-only, with $100\%$ mission success and zero observed constraint violations. We achieved 1.70ms computational latency per timestep and 100\% successful delivery to the target using software in the loop testing without retraining the policy.
 
-\input{tables/table_multi_uav}
+Our method has been evaluated in a simulated environment only, assuming LoS link budgets and a parametrized model of the jamming signal. We evaluate against 4 jammers with 1 random training seed, and 6 jammers with 5 different training seeds to assess the robustness of the controller to various combinations of adverse conditions, but do not demonstrate safe operation of the system nor accurate estimates of battery life. We are currently working towards hardware in the loop tests and deploying the system on a Pixhawk/Jetson-based UAV. Additionally, we are interested in addressing the case where information about the environment is incomplete, estimating the state of the jammers online, and testing our approach against more sophisticated learned jammers. We could also extend our residual controller to the case of multiple UAVs and increase the coverage and energy efficiency of the data collection mission.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig_dual_uav_swarm.pdf}
-\caption{Cooperative dual-UAV APF-NMPC crossing trajectories, inter-UAV separation margin, and concurrent projected-NMPC solve latency.}
-\label{fig:swarm}
-\end{figure}
-
-\subsection{Conclusion}
-This paper presented Confidence-Gated Residual QiER-SAC-NMPC for survival-aware and propulsion-efficient 3D UAV-assisted IoT data acquisition under moving predictive directional jammers. By coupling a 4D convex trust-gated SAC planner with permutation-invariant sorted observations, dense per-step EE shaping, $O(\log C)$ binary sum-tree QiER replay with annealed IS weighting, and an $a_z$-priority $L_2$-invariant NMPC safety filter, the proposed controller eliminates pre-clipping kinematic violations ($0.00$ across all $300$ unseen 6-jammer OOD rollouts), achieves $3.252$~Mbit/kJ ($+24.2\%$ over live v4 \texttt{NMPC-only}) on nominal four-jammer corridors, reaches $100.0\%$ completion at $3.020 \pm 0.354$~Mbit/kJ across 5-seed randomized 6-jammer benchmarks ($p_{\mathrm{Holm}} = 6.62 \times 10^{-5}$ vs.\ live v4 \texttt{NMPC-only}, $<10^{-4}$ vs.\ direct DRL baselines), and extends cleanly to collision-free dual-UAV APF swarms at $1.44$~ms/step. Future work will extend trust-gated residual coordination directly to heterogeneous multi-UAV cooperative swarms under partial observability.
-
+\def\IEEEbibitemsep{0pt}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 

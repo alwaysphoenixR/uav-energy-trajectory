@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Qualitative Comparison With Representative Related Studies}
+\label{tab:related_work}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Reference} & \textbf{Propulsion Energy} & \textbf{Predictive Jamming} & \textbf{Constrained Safety Filter} & \textbf{Residual / Prior Anchoring} & \textbf{Unseen-Map Generalization} \\
+\midrule
+Zeng \emph{et al.} (2019)~\cite{zeng2019energy} & Explicit $P(v)$ & No & Convex Opt. & No & -- \\
+Huang \& Zhu (2022)~\cite{huang2021dynamic} & No & Game Deception & No & No & -- \\
+Qu \emph{et al.} (2024)~\cite{qu2024optimal} & No & State Unpred. & MPC Formulation & No & -- \\
+Hua \emph{et al.} (2026)~\cite{hua2026utf} & Link / Power & Evasive Anti-Jam. & Non-Convex Opt. & No & -- \\
+Li \emph{et al.} (2022)~\cite{li2022path} & No & No & Action Masking & No (QiER Off-Policy) & -- \\
+Feng \emph{et al.} (2026)~\cite{feng2026energy} & Explicit Energy & No & APF Risk Map & No (MADDPG) & -- \\
+Johannink \emph{et al.} (2019)~\cite{johannink2019residual} & No & No & No & Additive Prior & Sim-to-Real \\
+Wang \emph{et al.} (2026)~\cite{wang2026survival} & No & Predictive ($k_{\text{fit}}=2$) & Projected NMPC & No (Direct PPO) & $30.0\%$ (Repro.) \\
+\textbf{Proposed (This Work)} & \textbf{Explicit $P(v)$ + EE} & \textbf{Predictive ($k_{\text{fit}}=2$)} & \textbf{$a_z$-Priority NMPC} & \textbf{Gated Convex ($\beta_t$)} & \textbf{100.0\% (30 Maps)} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

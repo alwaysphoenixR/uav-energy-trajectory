@@ -1,26 +1,29 @@
 \begin{table}[t]
 \centering
-\caption{Simulation, Channel, Jammer, and Propulsion Parameters}
+\caption{Simulation, Channel, Jammer, Reward, and Propulsion Parameters}
 \label{tab:sim_params}
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lll@{}}
 \toprule
 \textbf{Parameter} & \textbf{Symbol} & \textbf{Value} \\
 \midrule
-Airspace Volume & $X_{\max}\!\times\!Y_{\max}\!\times\!Z_{\max}$ & $1000\!\times\!1000\!\times\!300\text{ m}^3$ \\
+Airspace Volume & $X_{\max}\!\times\!Y_{\max}\!\times\!H_{\max}$ & $1000\!\times\!1000\!\times\!300\text{ m}^3$ \\
 Start / Destination & $\mathbf{p}_0, \mathbf{p}_f$ & $(100,100,20), (800,1000,50)\text{ m}$ \\
-IoT Node / Quota & $\mathbf{p}_{\text{IoT}}, R_{\text{req}}$ & $(300,400,0)\text{ m},\; 4.0\text{ Mbit}$ \\
+IoT Node / Quota / Tol. & $\mathbf{p}_{\text{IoT}}, R_{\text{req}}, d_{\text{tol}}$ & $(300,400,0)\text{ m},\; 4.0\text{ Mbit},\; 25.0\text{ m}$ \\
 Time Step / Horizon & $\Delta t, N_{\max}$ & $0.2\text{ s},\; 600$ \\
 Kinematic Limits & $V_{\max}, A_{\max}, k_d$ & $15.0\text{ m/s},\; 5.0\text{ m/s}^2,\; 0.05\text{ s}^{-1}$ \\
 Altitude Envelope & $[Z_{\min}, Z_{\max}]$ & $[20, 100]\text{ m}$ \\
 Transmit Powers & $P_{\text{IoT}}, P_{\text{jam}}$ & $1.0\text{ W},\; 3.0\text{ W}$ \\
 Channel Constants & $\rho_0, \eta, \sigma^2, B$ & $5\!\times\!10^{-4},\; 2.1,\; 10^{-10}\text{ W},\; 2\text{ MHz}$ \\
-Predictive Jammers & $M, \theta_{\text{th}}, \kappa, L_{\text{obs}}, \sigma_{\text{obs}}$ & $4,\; 25^\circ,\; 20,\; 10,\; 2.0\text{ m}$ \\
+Jammer Fleet / Order & $M, k_{\text{fit}}, L_{\text{obs}}, \sigma_{\text{obs}}$ & $4\text{ (nom.)}/6\text{ (gen.)},\; 2,\; 10,\; 2.0\text{ m}$ \\
+Jammer Beam & $\theta_{\text{th}}, \kappa$ & $25^\circ,\; 20$ \\
 NMPC Tracker & $N_{\text{mpc}}, L_{\text{step}}, Q, R$ & $5,\; 5.0\text{ m},\; 10\mathbf{I}_3,\; 1\mathbf{I}_3$ \\
+Reward Weights & $\omega_d, \omega_u, \omega_n, \omega_c, \omega_e$ & $1.0,\; 0.30,\; 0.20,\; 5.0,\; 0.12$ \\
 Hover / Profile / Ind. & $P_{\text{hover}}, P_0, P_i$ & $168.49\text{ W},\; 79.86\text{ W},\; 88.63\text{ W}$ \\
-Rotor \& Drag & $U_{\text{tip}}, v_0, d_0, s, A$ & $120\text{ m/s}, 4.03\text{ m/s}, 0.6, 0.05, 0.503\text{ m}^2$ \\
+Rotor \& Drag & $U_{\text{tip}}, v_0, d_0, \rho, s, A$ & $120\text{ m/s}, 4.03\text{ m/s}, 0.6, 1.225\text{ kg/m}^3, 0.05, 0.503\text{ m}^2$ \\
 Battery Capacity & $E_{\text{batt}}$ & $30.0\text{ kJ}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
